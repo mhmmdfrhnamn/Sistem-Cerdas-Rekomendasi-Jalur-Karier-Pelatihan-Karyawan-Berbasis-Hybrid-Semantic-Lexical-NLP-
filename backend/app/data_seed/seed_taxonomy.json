@@ -1,0 +1,257 @@
+[
+  {
+    "canonical_name": "Python",
+    "aliases": ["python", "python3", "py", "py3"],
+    "category": "Programming Languages"
+  },
+  {
+    "canonical_name": "JavaScript",
+    "aliases": ["javascript", "js", "ecmascript", "es6"],
+    "category": "Programming Languages"
+  },
+  {
+    "canonical_name": "TypeScript",
+    "aliases": ["typescript", "ts"],
+    "category": "Programming Languages"
+  },
+  {
+    "canonical_name": "Java",
+    "aliases": ["java", "openjdk", "jdk"],
+    "category": "Programming Languages"
+  },
+  {
+    "canonical_name": "Go",
+    "aliases": ["golang", "go programming", "go lang"],
+    "category": "Programming Languages"
+  },
+  {
+    "canonical_name": "PHP",
+    "aliases": ["php", "php7", "php8"],
+    "category": "Programming Languages"
+  },
+  {
+    "canonical_name": "C++",
+    "aliases": ["c++", "cpp"],
+    "category": "Programming Languages"
+  },
+  {
+    "canonical_name": "C#",
+    "aliases": ["c#", "csharp", ".net c#"],
+    "category": "Programming Languages"
+  },
+  {
+    "canonical_name": "SQL",
+    "aliases": ["sql", "structured query language", "pl/sql", "t-sql"],
+    "category": "Database & Query"
+  },
+  {
+    "canonical_name": "HTML & CSS",
+    "aliases": ["html", "html5", "css", "css3", "sass", "scss"],
+    "category": "Frontend Development"
+  },
+  {
+    "canonical_name": "React",
+    "aliases": ["react", "react.js", "reactjs", "react-native"],
+    "category": "Frontend Development"
+  },
+  {
+    "canonical_name": "Next.js",
+    "aliases": ["next.js", "nextjs", "next js"],
+    "category": "Frontend Development"
+  },
+  {
+    "canonical_name": "Vue.js",
+    "aliases": ["vue", "vue.js", "vuejs"],
+    "category": "Frontend Development"
+  },
+  {
+    "canonical_name": "Tailwind CSS",
+    "aliases": ["tailwind", "tailwindcss", "tailwind-css"],
+    "category": "Frontend Development"
+  },
+  {
+    "canonical_name": "FastAPI",
+    "aliases": ["fastapi", "fast api", "uvicorn"],
+    "category": "Backend Development"
+  },
+  {
+    "canonical_name": "Django",
+    "aliases": ["django", "django rest framework", "drf"],
+    "category": "Backend Development"
+  },
+  {
+    "canonical_name": "Flask",
+    "aliases": ["flask"],
+    "category": "Backend Development"
+  },
+  {
+    "canonical_name": "Node.js",
+    "aliases": ["node.js", "nodejs", "node js"],
+    "category": "Backend Development"
+  },
+  {
+    "canonical_name": "Express.js",
+    "aliases": ["express", "express.js", "expressjs"],
+    "category": "Backend Development"
+  },
+  {
+    "canonical_name": "Spring Boot",
+    "aliases": ["spring boot", "springboot", "spring framework"],
+    "category": "Backend Development"
+  },
+  {
+    "canonical_name": "Laravel",
+    "aliases": ["laravel", "lumen"],
+    "category": "Backend Development"
+  },
+  {
+    "canonical_name": "PostgreSQL",
+    "aliases": ["postgresql", "postgres", "psql"],
+    "category": "Database & Query"
+  },
+  {
+    "canonical_name": "MySQL",
+    "aliases": ["mysql", "mariadb"],
+    "category": "Database & Query"
+  },
+  {
+    "canonical_name": "MongoDB",
+    "aliases": ["mongodb", "mongo", "nosql mongo"],
+    "category": "Database & Query"
+  },
+  {
+    "canonical_name": "Redis",
+    "aliases": ["redis", "in-memory cache", "redis cache"],
+    "category": "Database & Query"
+  },
+  {
+    "canonical_name": "Machine Learning",
+    "aliases": ["machine learning", "ml", "supervised learning", "unsupervised learning", "pembelajaran mesin"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "Deep Learning",
+    "aliases": ["deep learning", "dl", "neural networks", "pembelajaran mendalam", "ann", "cnn", "rnn"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "Natural Language Processing",
+    "aliases": ["natural language processing", "nlp", "text mining", "text processing", "sentiment analysis", "pemrosesan bahasa alami"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "Computer Vision",
+    "aliases": ["computer vision", "cv", "opencv", "object detection", "image processing", "visi komputer"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "PyTorch",
+    "aliases": ["pytorch", "torch"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "TensorFlow",
+    "aliases": ["tensorflow", "tf", "keras"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "Scikit-Learn",
+    "aliases": ["scikit-learn", "sklearn", "scikit learn"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "Pandas & NumPy",
+    "aliases": ["pandas", "numpy", "data manipulation", "dataframe"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "Data Visualization",
+    "aliases": ["data visualization", "visualisasi data", "matplotlib", "seaborn", "plotly"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "Tableau",
+    "aliases": ["tableau", "tableau desktop", "tableau public"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "Power BI",
+    "aliases": ["power bi", "powerbi", "microsoft power bi", "dax"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "Statistics",
+    "aliases": ["statistics", "statistika", "statistical analysis", "hypothesis testing", "probability"],
+    "category": "Data Science & AI"
+  },
+  {
+    "canonical_name": "Docker",
+    "aliases": ["docker", "containerization", "docker-compose", "kontainer"],
+    "category": "DevOps & Cloud"
+  },
+  {
+    "canonical_name": "Kubernetes",
+    "aliases": ["kubernetes", "k8s"],
+    "category": "DevOps & Cloud"
+  },
+  {
+    "canonical_name": "Git",
+    "aliases": ["git", "github", "gitlab", "version control", "vcs"],
+    "category": "Software Engineering"
+  },
+  {
+    "canonical_name": "CI/CD",
+    "aliases": ["ci/cd", "continuous integration", "github actions", "gitlab ci", "jenkins"],
+    "category": "DevOps & Cloud"
+  },
+  {
+    "canonical_name": "Linux",
+    "aliases": ["linux", "ubuntu", "bash", "shell scripting", "unix"],
+    "category": "DevOps & Cloud"
+  },
+  {
+    "canonical_name": "AWS",
+    "aliases": ["aws", "amazon web services", "ec2", "s3", "lambda"],
+    "category": "DevOps & Cloud"
+  },
+  {
+    "canonical_name": "Google Cloud Platform",
+    "aliases": ["gcp", "google cloud", "google cloud platform", "bigquery"],
+    "category": "DevOps & Cloud"
+  },
+  {
+    "canonical_name": "UI/UX Design",
+    "aliases": ["ui/ux", "ui design", "ux design", "desain antarmuka", "user experience"],
+    "category": "Design & Product"
+  },
+  {
+    "canonical_name": "Figma",
+    "aliases": ["figma", "figjam"],
+    "category": "Design & Product"
+  },
+  {
+    "canonical_name": "User Research",
+    "aliases": ["user research", "usability testing", "in-depth interview", "wireframing", "prototyping"],
+    "category": "Design & Product"
+  },
+  {
+    "canonical_name": "Agile Scrum",
+    "aliases": ["scrum", "agile", "sprint planning", "kanban", "jira"],
+    "category": "Product & Management"
+  },
+  {
+    "canonical_name": "Product Management",
+    "aliases": ["product management", "product strategy", "product roadmap", "manajemen produk"],
+    "category": "Product & Management"
+  },
+  {
+    "canonical_name": "Software Testing & QA",
+    "aliases": ["qa", "quality assurance", "unit testing", "software testing", "selenium", "cypress", "pytest", "jest"],
+    "category": "Software Engineering"
+  },
+  {
+    "canonical_name": "REST API",
+    "aliases": ["rest api", "restful api", "api development", "postman", "openapi"],
+    "category": "Software Engineering"
+  }
+]

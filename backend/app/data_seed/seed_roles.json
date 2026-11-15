@@ -1,0 +1,130 @@
+[
+  {
+    "id": "role_data_analyst",
+    "title": "Data Analyst",
+    "division": "Data & Artificial Intelligence",
+    "career_level": "Junior - Mid",
+    "description": "Bertanggung jawab mengolah data mentah menjadi wawasan bisnis yang dapat ditindaklanjuti melalui teknik querying SQL, analisis statistik deskriptif, dan pembuatan dasbor visualisasi interaktif.",
+    "required_skills": ["SQL", "Python", "Tableau", "Power BI", "Pandas & NumPy", "Data Visualization", "Statistics"]
+  },
+  {
+    "id": "role_ml_engineer",
+    "title": "Machine Learning Engineer",
+    "division": "Data & Artificial Intelligence",
+    "career_level": "Mid - Senior",
+    "description": "Merancang, melatih, mengevaluasi, dan men-deploy model machine learning dan deep learning ke lingkungan produksi. Mengoptimalkan pipeline data dan inferensi model berlatensi rendah.",
+    "required_skills": ["Python", "Machine Learning", "Deep Learning", "PyTorch", "TensorFlow", "Scikit-Learn", "Docker", "Git", "SQL"]
+  },
+  {
+    "id": "role_data_scientist",
+    "title": "Data Scientist",
+    "division": "Data & Artificial Intelligence",
+    "career_level": "Mid - Senior",
+    "description": "Menerapkan metode ilmiah, algoritma pemodelan prediktif, dan machine learning untuk memecahkan masalah bisnis kompleks, melakukan eksperimen A/B testing, serta penemuan pola data besar.",
+    "required_skills": ["Python", "Statistics", "Machine Learning", "Pandas & NumPy", "SQL", "Data Visualization", "Scikit-Learn"]
+  },
+  {
+    "id": "role_ai_nlp_engineer",
+    "title": "AI & NLP Engineer",
+    "division": "Data & Artificial Intelligence",
+    "career_level": "Mid - Senior",
+    "description": "Mengembangkan solusi kecerdasan buatan berbasis Natural Language Processing (NLP), semantic search, pemodelan transformer, ekstraksi informasi dokumen, dan sistem rekomendasi berbasis teks.",
+    "required_skills": ["Python", "Natural Language Processing", "Deep Learning", "PyTorch", "Machine Learning", "Scikit-Learn", "FastAPI", "Git"]
+  },
+  {
+    "id": "role_backend_developer",
+    "title": "Backend Developer",
+    "division": "Software Engineering",
+    "career_level": "Junior - Mid",
+    "description": "Membangun arsitektur server-side yang aman dan handal, merancang RESTful API performa tinggi, mengelola relasi basis data, serta mengintegrasikan sistem antrean dan caching.",
+    "required_skills": ["Python", "FastAPI", "SQL", "PostgreSQL", "REST API", "Docker", "Git", "Redis"]
+  },
+  {
+    "id": "role_frontend_developer",
+    "title": "Frontend Developer",
+    "division": "Software Engineering",
+    "career_level": "Junior - Mid",
+    "description": "Mengimplementasikan desain antarmuka pengguna interaktif ke dalam kode web modern yang responsif, accessible, dan berkinerja tinggi menggunakan React, TypeScript, dan Tailwind CSS.",
+    "required_skills": ["JavaScript", "TypeScript", "React", "Next.js", "Tailwind CSS", "HTML & CSS", "Git", "REST API"]
+  },
+  {
+    "id": "role_fullstack_developer",
+    "title": "Full Stack Developer",
+    "division": "Software Engineering",
+    "career_level": "Mid",
+    "description": "Menguasai siklus hidup pengembangan web secara menyeluruh, dari antarmuka pengguna klien modern hingga logika backend, ORM basis data, dan konfigurasi deployment kontainer.",
+    "required_skills": ["JavaScript", "TypeScript", "React", "Node.js", "Python", "SQL", "PostgreSQL", "Docker", "Git", "REST API"]
+  },
+  {
+    "id": "role_devops_engineer",
+    "title": "DevOps & Cloud Engineer",
+    "division": "Cloud & Infrastructure",
+    "career_level": "Mid - Senior",
+    "description": "Mengotomatisasi pipeline integrasi dan deployment berkelanjutan (CI/CD), mengelola orkestrasi kluster kontainer Kubernetes, serta mengawasi infrastruktur cloud dan pemantauan sistem.",
+    "required_skills": ["Docker", "Kubernetes", "Linux", "CI/CD", "Git", "AWS", "Google Cloud Platform", "Python"]
+  },
+  {
+    "id": "role_ui_ux_designer",
+    "title": "UI/UX Designer",
+    "division": "Product & Design",
+    "career_level": "Junior - Mid",
+    "description": "Melakukan riset kebutuhan pengguna, membuat alur informasi (user flow), merancang wireframe dan prototipe interaktif high-fidelity di Figma, serta melakukan pengujian kegunaan antarmuka.",
+    "required_skills": ["UI/UX Design", "Figma", "User Research", "Agile Scrum"]
+  },
+  {
+    "id": "role_product_manager",
+    "title": "Technical Product Manager",
+    "division": "Product & Design",
+    "career_level": "Mid - Senior",
+    "description": "Menjembatani visi bisnis, kebutuhan pengguna, dan kapabilitas rekayasa teknis. Menyusun roadmap produk, memprioritaskan fitur backlog dalam siklus Agile Scrum, serta mengukur metrik adopsi produk.",
+    "required_skills": ["Product Management", "Agile Scrum", "User Research", "Data Analysis", "SQL"]
+  },
+  {
+    "id": "role_qa_engineer",
+    "title": "QA Automation Engineer",
+    "division": "Software Engineering",
+    "career_level": "Junior - Mid",
+    "description": "Menyusun skenario pengujian fungsional dan non-fungsional, membuat skrip otomatisasi pengujian unit, integrasi, dan end-to-end, serta memvalidasi kehandalan API sebelum rilis produksi.",
+    "required_skills": ["Software Testing & QA", "Python", "JavaScript", "Git", "CI/CD", "REST API"]
+  },
+  {
+    "id": "role_cloud_architect",
+    "title": "Cloud Solutions Architect",
+    "division": "Cloud & Infrastructure",
+    "career_level": "Senior",
+    "description": "Merancang cetak biru arsitektur komputasi awan yang elastis, terdistribusi, aman, dan hemat biaya untuk melayani beban kerja organisasi berskala besar.",
+    "required_skills": ["AWS", "Google Cloud Platform", "Docker", "Kubernetes", "Linux", "CI/CD", "PostgreSQL"]
+  },
+  {
+    "id": "role_bi_analyst",
+    "title": "Business Intelligence Analyst",
+    "division": "Data & Artificial Intelligence",
+    "career_level": "Junior - Mid",
+    "description": "Membangun model data analitik, metrik KPI organisasi, dan sistem pelaporan eksekutif berkala menggunakan Power BI dan Tableau yang terhubung ke data warehouse SQL.",
+    "required_skills": ["SQL", "Power BI", "Tableau", "Data Visualization", "Statistics"]
+  },
+  {
+    "id": "role_database_admin",
+    "title": "Database Administrator (DBA)",
+    "division": "Cloud & Infrastructure",
+    "career_level": "Mid - Senior",
+    "description": "Mengoptimalkan kueri dan indeks basis data, mengelola replikasi data, strategi backup & pemulihan bencana, serta menjaga keamanan akses data relasional dan NoSQL.",
+    "required_skills": ["SQL", "PostgreSQL", "MySQL", "MongoDB", "Redis", "Linux", "Docker"]
+  },
+  {
+    "id": "role_mobile_developer",
+    "title": "Mobile Application Developer",
+    "division": "Software Engineering",
+    "career_level": "Junior - Mid",
+    "description": "Membangun aplikasi mobile multi-platform (Android & iOS) yang responsif dengan integrasi REST API, manajemen state lokal, dan kinerja visual yang mulus.",
+    "required_skills": ["JavaScript", "TypeScript", "React", "REST API", "Git", "UI/UX Design"]
+  },
+  {
+    "id": "role_computer_vision_engineer",
+    "title": "Computer Vision Engineer",
+    "division": "Data & Artificial Intelligence",
+    "career_level": "Mid - Senior",
+    "description": "Mengembangkan sistem cerdas pemrosesan citra digital, deteksi objek real-time, segmentasi gambar, dan pengenalan pola visual menggunakan arsitektur CNN dan Vision Transformer.",
+    "required_skills": ["Python", "Computer Vision", "Deep Learning", "PyTorch", "TensorFlow", "Scikit-Learn", "Docker"]
+  }
+]
