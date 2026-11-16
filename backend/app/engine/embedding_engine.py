@@ -24,14 +24,17 @@ class EmbeddingEngine:
         return cls._instance
 
     def _initialize(self):
-        # Coba inisialisasi SentenceTransformer
+        # Coba inisialisasi SentenceTransformer secara dinamis
+        # agar kompatibel dengan static linter (Pyrefly / Pylance)
         try:
-            from sentence_transformers import SentenceTransformer
+            import importlib
+            st_module = importlib.import_module("sentence_transformers")
+            SentenceTransformer = getattr(st_module, "SentenceTransformer")
             # Gunakan all-MiniLM-L6-v2 (ringan, ~80MB, sangat cepat di CPU)
             self._model = SentenceTransformer(SENTENCE_MODEL_NAME)
             self._use_neural = True
             self.model_type = f"SentenceTransformer ({SENTENCE_MODEL_NAME} - 384d)"
-        except Exception as e:
+        except Exception:
             # Fallback ke TF-IDF Scikit-Learn
             self._use_neural = False
             self._tfidf_vectorizer = TfidfVectorizer(

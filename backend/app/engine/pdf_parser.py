@@ -41,9 +41,10 @@ class PDFParser:
         raw_text = ""
         engine_used = "none"
 
-        # 1. Coba pdfplumber
+        # 1. Coba pdfplumber via dynamic import
         try:
-            import pdfplumber
+            import importlib
+            pdfplumber = importlib.import_module("pdfplumber")
             with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
                 for idx, page in enumerate(pdf.pages):
                     page_text = page.extract_text() or ""
@@ -51,9 +52,10 @@ class PDFParser:
                     raw_text += page_text + "\n"
             engine_used = "pdfplumber"
         except Exception:
-            # 2. Fallback ke pypdf
+            # 2. Fallback ke pypdf via dynamic import
             try:
-                import pypdf
+                import importlib
+                pypdf = importlib.import_module("pypdf")
                 reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
                 for idx, page in enumerate(reader.pages):
                     page_text = page.extract_text() or ""

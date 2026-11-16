@@ -1,5 +1,5 @@
 import time
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Set
 from sqlalchemy.orm import Session
 from app.models import JobRole, Course
 from app.engine.embedding_engine import EmbeddingEngine
