@@ -296,19 +296,21 @@ Sistem_Cerdas_Rekomendasi_karir_berbasisNLP/
 Pengerjaan dirancang dalam **5 Sprint Terfokus** yang dapat diselesaikan secara berurutan oleh 1 orang developer dengan memanfaatkan AI code generation secara optimal:
 
 ### Sprint 1: Penyiapan Fondasi & Kurasi Data Awal (Estimasi: 1 Hari)
-- [ ] Inisialisasi struktur direktori `/backend` dan `/frontend`.
-- [ ] Buat file dataset awal di `backend/app/data_seed/`:
-  - `seed_roles.json` (15 jabatan terstruktur: Data Scientist, Backend Engineer, QA Engineer, DevOps, UI/UX Designer, Product Manager, Cloud Architect, dll).
-  - `seed_courses.json` (35+ kursus gratis terkurasi dengan URL asli).
-  - `seed_taxonomy.json` (Daftar skill dan variasi sinonimnya).
-- [ ] Buat skrip `seed.py` untuk otomatis membuat database `career_ai.db` dan meng-generate vektor embedding awal jabatan agar tersimpan di cache.
+- [x] Inisialisasi struktur direktori `/backend` dan `/frontend`.
+- [x] Buat file dataset awal di `backend/app/data_seed/`:
+  - `seed_roles.json` (16 jabatan terstruktur lengkap: Data Scientist, Backend Engineer, QA Engineer, DevOps, UI/UX Designer, Product Manager, Cloud Architect, dll).
+  - `seed_courses.json` (36 modul kursus terverifikasi dengan URL asli).
+  - `seed_taxonomy.json` (51 entri skill dan variasi sinonimnya).
+- [x] Buat skrip `seed.py` untuk otomatis membuat database `career_ai.db` dan meng-generate entri master tabel.
+- [x] Inisialisasi Git repositori dan version tracking dari awal.
+- [x] Rancang layout Frontend awal dengan Persistent Vertical Sidebar Navigation (non-AI-sentris).
 
 ### Sprint 2: Core Engine NLP & Hybrid Matching (Estimasi: 1-2 Hari)
-- [ ] Implementasikan `pdf_parser.py`: ekstrak teks halaman PDF dan bersihkan PII (email, no HP, alamat).
-- [ ] Implementasikan `taxonomy_matcher.py`: regex tokenizer + kamus sinonim untuk mendeteksi keahlian langsung dari teks.
-- [ ] Implementasikan `embedding_engine.py`: load model `all-MiniLM-L6-v2` (cache lokal di memori) untuk inferensi vektor.
-- [ ] Implementasikan `hybrid_matcher.py`: logika penggabungan skor leksikal (Jaccard) dan skor semantik (Cosine), deteksi `missing_skills`, serta pemetaan ke pelatihan.
-- [ ] Jalankan pengujian mandiri menggunakan 3 contoh file PDF resume untuk memverifikasi akurasi ekstraksi.
+- [x] Implementasikan `pdf_parser.py`: ekstrak teks halaman PDF dan bersihkan PII (email, no HP, NIK).
+- [x] Implementasikan `taxonomy_matcher.py`: regex tokenizer + kamus sinonim untuk mendeteksi keahlian langsung dari teks.
+- [x] Implementasikan `embedding_engine.py`: representasi vektor semantik dengan fallback Scikit-Learn TF-IDF / MiniLM.
+- [x] Implementasikan `hybrid_matcher.py`: logika penggabungan skor leksikal (Jaccard) dan skor semantik (Cosine), deteksi `missing_skills`, serta pemetaan ke pelatihan.
+- [x] Jalankan pengujian mandiri unit test NLP (`test_nlp_engine.py`) untuk memverifikasi akurasi ekstraksi dan presisi rekomendasi.
 
 ### Sprint 3: REST API Backend dengan FastAPI (Estimasi: 1 Hari)
 - [ ] Setup FastAPI server di `main.py` dengan CORS middleware untuk frontend.
