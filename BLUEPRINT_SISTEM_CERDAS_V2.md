@@ -320,16 +320,18 @@ Pengerjaan dirancang dalam **5 Sprint Terfokus** yang dapat diselesaikan secara 
 - [x] Verifikasi seluruh endpoint melalui skema OpenAPI `/docs` dan test suite otomatis (`test_api_endpoints.py`).
 
 ### Sprint 4: Frontend UI dengan Sidebar Navigasi Vertikal (Estimasi: 2 Hari)
-- [ ] Setup proyek Vite + React + TypeScript + Tailwind CSS.
-- [ ] Bangun komponen `Sidebar.tsx`:
+- [x] Setup proyek Vite + React + TypeScript + Tailwind CSS.
+- [x] Bangun komponen `Sidebar.tsx`:
   - Panel samping tetap (kiri) dengan logo, status sistem cerdas, link navigasi aktif dengan visual indicator yang elegan.
-  - Role switcher di bagian bawah (Karyawan / HRD / Admin).
-- [ ] Bangun halaman `AnalysisPage.tsx`:
+  - Role switcher di bagian bawah (Karyawan / HRD / Admin) untuk kemudahan presentasi UTS.
+- [x] Bangun antarmuka `AnalysisPage`:
   - Komponen Upload CV dengan preview nama file dan tombol aksi.
   - Tampilan indikator loading analisis dengan tahapan pemrosesan (Parsing $\rightarrow$ Normalisasi $\rightarrow$ Vector Matching).
-  - Area hasil: 3 kartu rekomendasi posisi teratas, persentase kecocokan, komponen `CompetencyRadar` (menggunakan Recharts), dan lencana *Matched vs Missing Skills*.
+  - Area hasil: 3 kartu rekomendasi posisi teratas, persentase kecocokan, dan lencana *Matched vs Missing Skills*.
   - Bagian *Rekomendasi Pelatihan Personalisasi* dengan tombol tautan langsung ke modul kursus.
-- [ ] Bangun halaman `DashboardPage.tsx` dan `CareerPathPage.tsx` untuk melengkapi sistem informasi.
+  - Live Skill Inspector (UC-03) untuk koreksi manual.
+- [x] Bangun halaman `DashboardPage`, `CareerPathPage`, dan `CoursesPage` untuk melengkapi sistem informasi.
+- [x] Integrasikan REST API client (`frontend/src/services/api.ts`) dan verifikasi build produksi TypeScript (`npm run build`).
 
 ### Sprint 5: Refinement, Validasi Akademis & Materi Presentasi (Estimasi: 1 Hari)
 - [ ] Uji skenario eksepsi: CV format scan gambar (teks tidak terdeteksi) $\rightarrow$ tampilkan notifikasi ramah & sediakan mode input skill manual.
