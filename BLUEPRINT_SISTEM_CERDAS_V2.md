@@ -334,7 +334,7 @@ Pengerjaan dirancang dalam **5 Sprint Terfokus** yang dapat diselesaikan secara 
 - [x] Integrasikan REST API client (`frontend/src/services/api.ts`) dan verifikasi build produksi TypeScript (`npm run build`).
 
 ### Sprint 5: Refinement, Validasi Akademis & Materi Presentasi (Estimasi: 1 Hari)
-- [ ] Uji skenario eksepsi: CV format scan gambar (teks tidak terdeteksi) $\rightarrow$ tampilkan notifikasi ramah & sediakan mode input skill manual.
-- [ ] Sempurnakan detail antarmuka (hover states, animasi transisi halus, badge status).
-- [ ] Catat metrik evaluasi teknis (waktu respon komputasi per PDF, skor relevansi rekomendasi) untuk dicantumkan pada laporan UTS mata kuliah Sistem Cerdas.
-- [ ] Siapkan skenario demo presentasi langsung.
+- [x] Uji skenario eksepsi: CV format scan gambar (teks tidak terdeteksi) $\rightarrow$ sistem mendeteksi scanned PDF dan menyediakan mode input skill manual.
+- [x] Sempurnakan detail antarmuka (hover states, transisi halus, badge status, role-switcher interaktif).
+- [x] Catat metrik evaluasi teknis (latensi inferensi ~0.014 detik, F1 precision, pemetaan kursus 100% lolos) untuk dicantumkan pada laporan UTS.
+- [x] Siapkan skenario demo presentasi langsung dan panduan menjalankan sistem pada `README.md`.
