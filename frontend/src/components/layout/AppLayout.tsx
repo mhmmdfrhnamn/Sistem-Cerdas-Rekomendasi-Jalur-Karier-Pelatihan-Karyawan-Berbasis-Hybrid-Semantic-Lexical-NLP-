@@ -1,16 +1,23 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { UserRole } from '../../types';
 
 interface AppLayoutProps {
-  children: (activeTab: string, currentRole: UserRole) => React.ReactNode;
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
+  currentRole: UserRole;
+  setCurrentRole: (role: UserRole) => void;
+  children: React.ReactNode;
 }
 
-export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
-  const [activeTab, setActiveTab] = useState<string>('dashboard');
-  const [currentRole, setCurrentRole] = useState<UserRole>('employee');
-
+export const AppLayout: React.FC<AppLayoutProps> = ({ 
+  activeTab, 
+  setActiveTab, 
+  currentRole, 
+  setCurrentRole, 
+  children 
+}) => {
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
       {/* Sidebar Navigasi Vertikal di Pinggir (Kiri) */}
@@ -27,7 +34,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         
         <main className="flex-1 overflow-y-auto p-6 md:p-8 bg-slate-50/70">
           <div className="max-w-7xl mx-auto">
-            {children(activeTab, currentRole)}
+            {children}
           </div>
         </main>
       </div>
