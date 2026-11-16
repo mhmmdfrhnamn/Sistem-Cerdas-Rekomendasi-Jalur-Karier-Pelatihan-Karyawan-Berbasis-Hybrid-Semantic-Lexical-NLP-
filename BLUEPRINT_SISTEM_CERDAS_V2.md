@@ -313,11 +313,11 @@ Pengerjaan dirancang dalam **5 Sprint Terfokus** yang dapat diselesaikan secara 
 - [x] Jalankan pengujian mandiri unit test NLP (`test_nlp_engine.py`) untuk memverifikasi akurasi ekstraksi dan presisi rekomendasi.
 
 ### Sprint 3: REST API Backend dengan FastAPI (Estimasi: 1 Hari)
-- [ ] Setup FastAPI server di `main.py` dengan CORS middleware untuk frontend.
-- [ ] Implementasikan router `/api/analyze`: menerima berkas PDF multipart/form-data, mengeksekusi pipeline NLP, mengembalikan hasil rekomendasi terstruktur dalam format JSON.
-- [ ] Implementasikan router `/api/roles` dan `/api/courses` untuk keperluan data master.
-- [ ] Implementasikan router `/api/analytics` untuk metrik ringkasan agregat gap skill.
-- [ ] Verifikasi seluruh endpoint melalui Swagger UI otomatis di `http://127.0.0.1:8000/docs`.
+- [x] Setup FastAPI server di `main.py` dengan CORS middleware untuk frontend.
+- [x] Implementasikan router `/api/analyze`: menerima berkas PDF multipart/form-data dan input manual skills, mengeksekusi pipeline NLP, mengembalikan hasil rekomendasi terstruktur dalam format JSON.
+- [x] Implementasikan router `/api/roles` dan `/api/courses` untuk keperluan data master.
+- [x] Implementasikan router `/api/analytics` untuk metrik ringkasan agregat gap skill.
+- [x] Verifikasi seluruh endpoint melalui skema OpenAPI `/docs` dan test suite otomatis (`test_api_endpoints.py`).
 
 ### Sprint 4: Frontend UI dengan Sidebar Navigasi Vertikal (Estimasi: 2 Hari)
 - [ ] Setup proyek Vite + React + TypeScript + Tailwind CSS.
