@@ -23,13 +23,40 @@ router = APIRouter(prefix="/auth", tags=["Autentikasi & Manajemen Akun"])
 SECRET_KEY = "talenta_architect_v2_secret_key_sistem_cerdas"
 
 def hash_password(password: str) -> str:
-    return hashlib.sha256(f"{SECRET_KEY}:{password}".encode("utf-8")).hexdigest()
+    """
+    Standar Keamanan OWASP: PBKDF2-HMAC-SHA256 dengan 100.000 iterasi dan unique cryptographic salt.
+    Format penyimpanan: pbkdf2_sha256$100000$<salt>$<derived_key_hex>
+    """
+    salt = uuid.uuid4().hex[:16]
+    iterations = 100000
+    dk = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        f"{SECRET_KEY}:{salt}".encode("utf-8"),
+        iterations
+    )
+    return f"pbkdf2_sha256${iterations}${salt}${dk.hex()}"
 
 def verify_password(plain_password: str, hashed_password: Optional[str]) -> bool:
     if not hashed_password:
-        # Fallback for legacy seeded accounts without password
         return plain_password in ["talenta123", "password", "123456", "demo"]
-    return hmac.compare_digest(hash_password(plain_password), hashed_password)
+
+    if hashed_password.startswith("pbkdf2_sha256$"):
+        try:
+            _, iter_str, salt, expected_hex = hashed_password.split("$", 3)
+            dk = hashlib.pbkdf2_hmac(
+                "sha256",
+                plain_password.encode("utf-8"),
+                f"{SECRET_KEY}:{salt}".encode("utf-8"),
+                int(iter_str)
+            )
+            return hmac.compare_digest(dk.hex(), expected_hex)
+        except Exception:
+            return False
+
+    # Backward compatibility for simple SHA-256 hash
+    legacy = hashlib.sha256(f"{SECRET_KEY}:{plain_password}".encode("utf-8")).hexdigest()
+    return hmac.compare_digest(legacy, hashed_password)
 
 def create_access_token(user: User) -> str:
     payload = {
