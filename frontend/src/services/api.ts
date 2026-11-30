@@ -1,5 +1,13 @@
 import axios from 'axios';
-import { AnalysisResult, JobRole, Course } from '../types';
+import {
+  AnalysisResult,
+  AnalysisHistoryItem,
+  AuthResponse,
+  JobRole,
+  Course,
+  SkillTaxonomy,
+  UserRole,
+} from '../types';
 
 const API_BASE_URL = '/api';
 
@@ -12,16 +20,46 @@ export const apiClient = axios.create({
 });
 
 export const apiService = {
-  // 1. Upload dan Analisis Resume PDF
+  // === AUTENTIKASI & SESI ===
+  async login(email: string, password: string): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/auth/login', { email, password });
+    return response.data;
+  },
+
+  async register(
+    fullName: string,
+    email: string,
+    password: string,
+    role: UserRole = 'employee',
+    currentTitle: string = 'Kandidat / Karyawan'
+  ): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/auth/register', {
+      full_name: fullName,
+      email,
+      password,
+      role,
+      current_title: currentTitle,
+    });
+    return response.data;
+  },
+
+  async demoLogin(role: UserRole): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/auth/demo', { role });
+    return response.data;
+  },
+
+  // === ANALISIS CV & REKOMENDASI KARIER ===
   async uploadResume(
-    file: File, 
-    candidateName: string = 'Kandidat Pengguna', 
-    alphaWeight: number = 0.6
+    file: File,
+    candidateName: string = 'Kandidat Pengguna',
+    alphaWeight: number = 0.6,
+    userId?: string
   ): Promise<AnalysisResult> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('candidate_name', candidateName);
     formData.append('alpha_weight', alphaWeight.toString());
+    if (userId) formData.append('user_id', userId);
 
     const response = await apiClient.post<AnalysisResult>('/analyze/resume', formData, {
       headers: {
@@ -31,29 +69,59 @@ export const apiService = {
     return response.data;
   },
 
-  // 2. Evaluasi Berdasarkan Daftar Skill Manual (UC-03)
   async analyzeSkills(
-    skills: string[], 
+    skills: string[],
     candidateName: string = 'Kandidat Mandiri',
-    userContext?: string, 
-    alphaWeight: number = 0.6
+    userContext?: string,
+    alphaWeight: number = 0.6,
+    userId?: string,
+    saveHistory: boolean = true
   ): Promise<AnalysisResult> {
     const response = await apiClient.post<AnalysisResult>('/analyze/skills', {
+      user_id: userId,
       candidate_name: candidateName,
       skills,
       user_context: userContext,
       alpha_weight: alphaWeight,
+      save_history: saveHistory,
     });
     return response.data;
   },
 
-  // 3. Ambil Seluruh Data Master Posisi Jabatan
-  async getRoles(): Promise<JobRole[]> {
-    const response = await apiClient.get<JobRole[]>('/roles');
+  async getAnalysisHistory(userId?: string, limit: number = 30): Promise<AnalysisHistoryItem[]> {
+    const params: Record<string, any> = { limit };
+    if (userId) params.user_id = userId;
+    const response = await apiClient.get<AnalysisHistoryItem[]>('/analyze/history', { params });
     return response.data;
   },
 
-  // 4. Ambil Modul Pelatihan Terkurasi
+  async deleteAnalysisHistory(recordId: string): Promise<void> {
+    await apiClient.delete(`/analyze/history/${recordId}`);
+  },
+
+  // === MASTER POSISI JABATAN (CRUD) ===
+  async getRoles(includeInactive: boolean = false): Promise<JobRole[]> {
+    const response = await apiClient.get<JobRole[]>('/roles', {
+      params: { include_inactive: includeInactive },
+    });
+    return response.data;
+  },
+
+  async createRole(payload: Omit<JobRole, 'id'> & { id?: string }): Promise<JobRole> {
+    const response = await apiClient.post<JobRole>('/roles', payload);
+    return response.data;
+  },
+
+  async updateRole(roleId: string, payload: Partial<JobRole>): Promise<JobRole> {
+    const response = await apiClient.put<JobRole>(`/roles/${roleId}`, payload);
+    return response.data;
+  },
+
+  async deleteRole(roleId: string): Promise<void> {
+    await apiClient.delete(`/roles/${roleId}`);
+  },
+
+  // === KATALOG KURSUS PELATIHAN (CRUD) ===
   async getCourses(skill?: string, platform?: string): Promise<Course[]> {
     const params: Record<string, string> = {};
     if (skill) params.skill = skill;
@@ -62,7 +130,44 @@ export const apiService = {
     return response.data;
   },
 
-  // 5. Ambil Ringkasan Metrik Analitik Organisasi
+  async createCourse(payload: Omit<Course, 'id'> & { id?: string }): Promise<Course> {
+    const response = await apiClient.post<Course>('/courses', payload);
+    return response.data;
+  },
+
+  async updateCourse(courseId: string, payload: Partial<Course>): Promise<Course> {
+    const response = await apiClient.put<Course>(`/courses/${courseId}`, payload);
+    return response.data;
+  },
+
+  async deleteCourse(courseId: string): Promise<void> {
+    await apiClient.delete(`/courses/${courseId}`);
+  },
+
+  // === KAMUS KATA KUNCI & SINONIM SKILL (CRUD) ===
+  async getTaxonomies(category?: string, search?: string): Promise<SkillTaxonomy[]> {
+    const params: Record<string, string> = {};
+    if (category) params.category = category;
+    if (search) params.search = search;
+    const response = await apiClient.get<SkillTaxonomy[]>('/taxonomies', { params });
+    return response.data;
+  },
+
+  async createTaxonomy(payload: Omit<SkillTaxonomy, 'id'>): Promise<SkillTaxonomy> {
+    const response = await apiClient.post<SkillTaxonomy>('/taxonomies', payload);
+    return response.data;
+  },
+
+  async updateTaxonomy(taxId: string, payload: Partial<SkillTaxonomy>): Promise<SkillTaxonomy> {
+    const response = await apiClient.put<SkillTaxonomy>(`/taxonomies/${taxId}`, payload);
+    return response.data;
+  },
+
+  async deleteTaxonomy(taxId: string): Promise<void> {
+    await apiClient.delete(`/taxonomies/${taxId}`);
+  },
+
+  // === ANALITIK HRD & RINGKASAN SISTEM ===
   async getAnalyticsSummary() {
     const response = await apiClient.get('/analytics/summary');
     return response.data;

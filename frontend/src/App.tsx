@@ -1,51 +1,86 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AppLayout } from './components/layout/AppLayout';
-import { 
-  FileUp, 
-  CheckCircle2, 
-  AlertCircle, 
-  TrendingUp, 
-  Briefcase, 
-  GraduationCap, 
-  Layers, 
-  ExternalLink, 
-  ArrowRight, 
-  Search, 
-  Plus, 
-  X, 
-  ShieldCheck, 
+import {
+  FileUp,
+  CheckCircle2,
+  AlertCircle,
+  TrendingUp,
+  Briefcase,
+  GraduationCap,
+  Layers,
+  ExternalLink,
+  ArrowRight,
+  Search,
+  Plus,
+  X,
+  ShieldCheck,
   RefreshCw,
   Sliders,
   Check,
   Printer,
-  Sparkles,
   Zap,
-  FileText
+  FileText,
+  Trash2,
 } from 'lucide-react';
-import { RoleRecommendation, Course, JobRole, AnalysisResult, UserRole } from './types';
+import {
+  Course,
+  JobRole,
+  AnalysisResult,
+  AnalysisHistoryItem,
+  SkillTaxonomy,
+  UserProfile,
+  UserRole,
+} from './types';
 import { apiService } from './services/api';
 import { CompetencyRadar } from './components/analysis/CompetencyRadar';
 import { ExplainableScoreCard } from './components/analysis/ExplainableScoreCard';
 import { IDPPrintReport } from './components/analysis/IDPPrintReport';
 import { HRDAnalyticsView } from './components/dashboard/HRDAnalyticsView';
 import { AdminSystemView } from './components/dashboard/AdminSystemView';
+import { AuthView } from './components/auth/AuthView';
+import { RolesCrudView } from './components/admin/RolesCrudView';
+import { TaxonomyCrudView } from './components/admin/TaxonomyCrudView';
+import { HistoryView } from './components/analysis/HistoryView';
 
 export const App: React.FC = () => {
+  // Authentication & Session State
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
+    try {
+      const saved = localStorage.getItem('talenta_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
   // Navigation & Role State
   const [activeTab, setActiveTab] = useState<string>('dashboard');
-  const [currentRole, setCurrentRole] = useState<UserRole>('employee');
+  const [currentRole, setCurrentRole] = useState<UserRole>(
+    currentUser?.role || 'employee'
+  );
   const [roles, setRoles] = useState<JobRole[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
+  const [taxonomies, setTaxonomies] = useState<SkillTaxonomy[]>([]);
+  const [historyItems, setHistoryItems] = useState<AnalysisHistoryItem[]>([]);
+  const [topMissingSkills, setTopMissingSkills] = useState<Array<{ skill: string; count: number }>>(
+    []
+  );
+  const [recentEvaluations, setRecentEvaluations] = useState<Array<any>>([]);
   const [analyticsStats, setAnalyticsStats] = useState<any>({
     total_job_roles: 16,
     total_courses: 36,
     total_taxonomy_terms: 51,
-    ai_accuracy_target: '88.5%'
+    total_evaluations_run: 4,
+    avg_gap_per_candidate: 1.8,
+    qualified_percentage: 75.0,
+    ai_accuracy_target: '88.5%',
   });
 
   // Analysis & Engine Parameter States
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [candidateName, setCandidateName] = useState<string>('Andi Pratama');
+  const [candidateName, setCandidateName] = useState<string>(
+    currentUser?.full_name || 'Andi Pratama'
+  );
   const [alphaWeight, setAlphaWeight] = useState<number>(0.6);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isRecalculating, setIsRecalculating] = useState(false);
@@ -54,70 +89,113 @@ export const App: React.FC = () => {
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const [isIDPModalOpen, setIsIDPModalOpen] = useState(false);
 
-  // Interactive Live Skill Inspector (UC-03)
+  // Interactive Skill Editor
   const [editableSkills, setEditableSkills] = useState<string[]>([
-    'Python', 'FastAPI', 'PostgreSQL', 'Docker', 'Git', 'REST API'
+    'Python',
+    'FastAPI',
+    'PostgreSQL',
+    'Docker',
+    'Git',
+    'REST API',
   ]);
   const [newSkillInput, setNewSkillInput] = useState('');
   const [courseFilter, setCourseFilter] = useState('');
   const [roleSearch, setRoleSearch] = useState('');
 
-  // 1-Click Demo Presets for Zero-Friction Presentations
+  // Modal Tambah Kursus (Admin)
+  const [isCourseModalOpen, setIsCourseModalOpen] = useState(false);
+  const [newCourseTitle, setNewCourseTitle] = useState('');
+  const [newCoursePlatform, setNewCoursePlatform] = useState('Dicoding');
+  const [newCourseSkill, setNewCourseSkill] = useState('');
+  const [newCourseHours, setNewCourseHours] = useState(12);
+  const [newCourseUrl, setNewCourseUrl] = useState('https://www.dicoding.com');
+
+  // 1-Click Demo Presets
   const demoPresets = [
     {
       label: 'Andi (Backend Dev)',
       name: 'Andi Pratama',
       skills: ['Python', 'FastAPI', 'PostgreSQL', 'Docker', 'Git', 'REST API'],
-      targetRole: 'Backend Developer'
     },
     {
       label: 'Salsabila (Data Analyst)',
       name: 'Salsabila Putri',
       skills: ['Python', 'SQL', 'Tableau', 'Pandas & NumPy', 'Data Visualization', 'Statistics'],
-      targetRole: 'Data Analyst'
     },
     {
       label: 'Kevin (UI/UX Designer)',
       name: 'Kevin Sanjaya',
       skills: ['UI/UX Design', 'Figma', 'User Research', 'Agile Scrum'],
-      targetRole: 'UI/UX Designer'
-    }
+    },
   ];
 
-  // Initial Data Fetch from FastAPI backend
-  useEffect(() => {
-    const loadInitialData = async () => {
-      try {
-        const [rolesData, coursesData, summaryData] = await Promise.all([
-          apiService.getRoles().catch(() => []),
-          apiService.getCourses().catch(() => []),
-          apiService.getAnalyticsSummary().catch(() => null)
-        ]);
-        if (rolesData.length) setRoles(rolesData);
-        if (coursesData.length) setCourses(coursesData);
-        if (summaryData?.stats) setAnalyticsStats(summaryData.stats);
-      } catch (err) {
-        console.warn('Backend API standby, using seed cache.');
+  // Fetch all live data from FastAPI backend
+  const loadInitialData = useCallback(async () => {
+    try {
+      const [rolesData, coursesData, taxData, summaryData, historyData] = await Promise.all([
+        apiService.getRoles().catch(() => []),
+        apiService.getCourses().catch(() => []),
+        apiService.getTaxonomies().catch(() => []),
+        apiService.getAnalyticsSummary().catch(() => null),
+        apiService.getAnalysisHistory().catch(() => []),
+      ]);
+      if (rolesData.length) setRoles(rolesData);
+      if (coursesData.length) setCourses(coursesData);
+      if (taxData.length) setTaxonomies(taxData);
+      if (historyData.length) setHistoryItems(historyData);
+      if (summaryData) {
+        if (summaryData.stats) setAnalyticsStats(summaryData.stats);
+        if (summaryData.top_missing_skills) setTopMissingSkills(summaryData.top_missing_skills);
+        if (summaryData.recent_evaluations) setRecentEvaluations(summaryData.recent_evaluations);
       }
-    };
-    loadInitialData();
+    } catch {
+      console.warn('Backend API standby, using local state.');
+    }
   }, []);
 
+  useEffect(() => {
+    loadInitialData();
+  }, [loadInitialData]);
+
+  // Handle Login / Demo Auth
+  const handleAuthSuccess = (user: UserProfile, token: string) => {
+    setCurrentUser(user);
+    setCurrentRole(user.role);
+    setCandidateName(user.full_name);
+    localStorage.setItem('talenta_user', JSON.stringify(user));
+    localStorage.setItem('talenta_token', token);
+    loadInitialData();
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    localStorage.removeItem('talenta_user');
+    localStorage.removeItem('talenta_token');
+  };
+
   // Handle Preset Load
-  const handleLoadPreset = async (preset: typeof demoPresets[0]) => {
+  const handleLoadPreset = async (preset: (typeof demoPresets)[0]) => {
     setSelectedFile(null);
     setCandidateName(preset.name);
     setEditableSkills(preset.skills);
-    setInspectorNotice(`Preset '${preset.name}' dimuat. Menjalankan inferensi hybrid matching...`);
+    setInspectorNotice(`Profil sampel '${preset.name}' dimuat. Menghitung kecocokan karier...`);
     setIsRecalculating(true);
     setAnalysisError(null);
 
     try {
-      const res = await apiService.analyzeSkills(preset.skills, preset.name, undefined, alphaWeight);
+      const res = await apiService.analyzeSkills(
+        preset.skills,
+        preset.name,
+        undefined,
+        alphaWeight,
+        currentUser?.id,
+        true
+      );
       setAnalysisResult(res);
-      setInspectorNotice(`Preset '${preset.name}' berhasil dievaluasi.`);
+      setInspectorNotice(`Rekomendasi karier untuk '${preset.name}' berhasil ditampilkan.`);
+      loadInitialData();
     } catch (err) {
-      console.warn('Backend API call failed, generating fallback result:', err);
+      console.warn('Backend API call failed:', err);
     } finally {
       setIsRecalculating(false);
     }
@@ -138,10 +216,10 @@ export const App: React.FC = () => {
     }
   };
 
-  // 1. Ekstraksi Asli Berkas PDF
+  // 1. Upload & Analyze PDF Resume
   const handleUploadAndAnalyzePdf = async () => {
     if (!selectedFile) {
-      setAnalysisError('Harap pilih berkas PDF terlebih dahulu.');
+      setAnalysisError('Harap pilih berkas CV PDF terlebih dahulu.');
       return;
     }
 
@@ -150,26 +228,37 @@ export const App: React.FC = () => {
     setInspectorNotice(null);
 
     try {
-      const res = await apiService.uploadResume(selectedFile, candidateName, alphaWeight);
+      const res = await apiService.uploadResume(
+        selectedFile,
+        candidateName,
+        alphaWeight,
+        currentUser?.id
+      );
       setAnalysisResult(res);
       if (res.extracted_skills && res.extracted_skills.length > 0) {
         setEditableSkills(res.extracted_skills);
-        setInspectorNotice(`Berhasil mengekstrak ${res.extracted_skills.length} keahlian dari berkas ${selectedFile.name}.`);
+        setInspectorNotice(
+          `Berhasil menemukan ${res.extracted_skills.length} keahlian dari CV ${selectedFile.name}.`
+        );
       } else {
-        setInspectorNotice('Tidak ada keahlian terstandarisasi yang terdeteksi dari PDF. Silakan tambahkan keahlian Anda secara manual di bawah.');
+        setInspectorNotice(
+          'Belum ada keahlian standar yang terbaca otomatis dari PDF. Silakan tambahkan keahlian Anda secara manual di bawah.'
+        );
       }
-    } catch (err: any) {
-      console.warn('Gagal memproses PDF pada server:', err);
-      setAnalysisError('Gagal memproses PDF pada server. Pastikan backend FastAPI berjalan di port 8000.');
+      loadInitialData();
+    } catch {
+      setAnalysisError(
+        'Gagal memproses PDF pada server. Pastikan server backend FastAPI aktif di port 8000.'
+      );
     } finally {
       setIsAnalyzing(false);
     }
   };
 
-  // 2. Hitung Ulang Berdasarkan Live Skill Inspector (UC-03)
-  const handleRecalculateSkills = async (customAlpha?: number) => {
+  // 2. Recalculate Based on Edited Skills
+  const handleRecalculateSkills = async (customAlpha?: number, saveToHistory: boolean = true) => {
     if (editableSkills.length === 0) {
-      setAnalysisError('Daftar keahlian di Live Skill Inspector tidak boleh kosong.');
+      setAnalysisError('Daftar keahlian Anda tidak boleh kosong.');
       return;
     }
 
@@ -178,21 +267,30 @@ export const App: React.FC = () => {
     const activeAlpha = customAlpha !== undefined ? customAlpha : alphaWeight;
 
     try {
-      const res = await apiService.analyzeSkills(editableSkills, candidateName, undefined, activeAlpha);
+      const res = await apiService.analyzeSkills(
+        editableSkills,
+        candidateName,
+        undefined,
+        activeAlpha,
+        currentUser?.id,
+        saveToHistory
+      );
       setAnalysisResult(res);
-      setInspectorNotice(`Rekomendasi dihitung ulang berdasarkan ${editableSkills.length} keahlian aktif (Bobot α = ${activeAlpha.toFixed(2)}).`);
-    } catch (err: any) {
-      console.warn('Backend call failed, using client update:', err);
+      setInspectorNotice(
+        `Rekomendasi karier berhasil diperbarui berdasarkan ${editableSkills.length} keahlian Anda.`
+      );
+      if (saveToHistory) loadInitialData();
+    } catch (err) {
+      console.warn('Backend call failed:', err);
     } finally {
       setIsRecalculating(false);
     }
   };
 
-  // Dynamic Alpha Change Handler
   const handleAlphaChange = (newAlpha: number) => {
     setAlphaWeight(newAlpha);
     if (analysisResult) {
-      handleRecalculateSkills(newAlpha);
+      handleRecalculateSkills(newAlpha, false);
     }
   };
 
@@ -202,111 +300,213 @@ export const App: React.FC = () => {
       const updated = [...editableSkills, trimmed];
       setEditableSkills(updated);
       setNewSkillInput('');
-      setInspectorNotice(`Keahlian '${trimmed}' ditambahkan. Klik 'Hitung Ulang' untuk memperbarui skor.`);
+      setInspectorNotice(
+        `Keahlian '${trimmed}' ditambahkan. Klik 'Perbarui Rekomendasi' untuk melihat skor terbaru.`
+      );
     }
   };
 
   const handleRemoveSkill = (skill: string) => {
-    const updated = editableSkills.filter(s => s !== skill);
+    const updated = editableSkills.filter((s) => s !== skill);
     setEditableSkills(updated);
-    setInspectorNotice(`Keahlian '${skill}' dihapus. Klik 'Hitung Ulang' untuk memperbarui skor.`);
+    setInspectorNotice(
+      `Keahlian '${skill}' dihapus. Klik 'Perbarui Rekomendasi' untuk melihat skor terbaru.`
+    );
   };
 
-  const filteredCourses = courses.filter(c => 
-    !courseFilter || 
-    c.title.toLowerCase().includes(courseFilter.toLowerCase()) ||
-    c.target_skill.toLowerCase().includes(courseFilter.toLowerCase()) ||
-    c.platform.toLowerCase().includes(courseFilter.toLowerCase())
+  const handleReloadFromHistory = async (name: string, skills: string[]) => {
+    setCandidateName(name);
+    setEditableSkills(skills);
+    setActiveTab('analysis');
+    setIsRecalculating(true);
+    try {
+      const res = await apiService.analyzeSkills(
+        skills,
+        name,
+        undefined,
+        alphaWeight,
+        currentUser?.id,
+        false
+      );
+      setAnalysisResult(res);
+      setInspectorNotice(`Memuat kembali hasil analisis milik '${name}'.`);
+    } finally {
+      setIsRecalculating(false);
+    }
+  };
+
+  const handleDeleteHistory = async (recordId: string) => {
+    try {
+      await apiService.deleteAnalysisHistory(recordId);
+      loadInitialData();
+    } catch {
+      console.warn('Gagal menghapus riwayat.');
+    }
+  };
+
+  const handleCreateCourse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCourseTitle.trim() || !newCourseSkill.trim()) return;
+    try {
+      await apiService.createCourse({
+        title: newCourseTitle,
+        platform: newCoursePlatform,
+        target_skill: newCourseSkill,
+        level: 'Intermediate',
+        duration_hours: Number(newCourseHours) || 10,
+        course_url: newCourseUrl || 'https://www.dicoding.com',
+        is_free: true,
+        rating: 4.8,
+      });
+      setIsCourseModalOpen(false);
+      setNewCourseTitle('');
+      setNewCourseSkill('');
+      loadInitialData();
+    } catch {
+      console.warn('Gagal menambah kursus.');
+    }
+  };
+
+  const handleDeleteCourse = async (courseId: string, title: string) => {
+    if (!window.confirm(`Hapus kursus "${title}"?`)) return;
+    try {
+      await apiService.deleteCourse(courseId);
+      loadInitialData();
+    } catch {
+      console.warn('Gagal menghapus kursus.');
+    }
+  };
+
+  // Show Login / Register Screen if not logged in
+  if (!currentUser) {
+    return <AuthView onAuthSuccess={handleAuthSuccess} />;
+  }
+
+  const filteredCourses = courses.filter(
+    (c) =>
+      !courseFilter ||
+      c.title.toLowerCase().includes(courseFilter.toLowerCase()) ||
+      c.target_skill.toLowerCase().includes(courseFilter.toLowerCase()) ||
+      c.platform.toLowerCase().includes(courseFilter.toLowerCase())
   );
 
-  const filteredRoles = roles.filter(r => 
-    !roleSearch || 
-    r.title.toLowerCase().includes(roleSearch.toLowerCase()) ||
-    r.division.toLowerCase().includes(roleSearch.toLowerCase())
+  const filteredRoles = roles.filter(
+    (r) =>
+      !roleSearch ||
+      r.title.toLowerCase().includes(roleSearch.toLowerCase()) ||
+      r.division.toLowerCase().includes(roleSearch.toLowerCase())
   );
 
   return (
-    <AppLayout 
-      activeTab={activeTab} 
-      setActiveTab={setActiveTab} 
-      currentRole={currentRole} 
+    <AppLayout
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+      currentRole={currentRole}
       setCurrentRole={setCurrentRole}
+      currentUser={currentUser}
+      onLogout={handleLogout}
+      rolesCount={roles.length || analyticsStats.total_job_roles}
+      coursesCount={courses.length || analyticsStats.total_courses}
+      taxonomiesCount={taxonomies.length || analyticsStats.total_taxonomy_terms}
     >
       <div className="space-y-6">
         {/* ========================================================= */}
-        {/* TAB 1: RINGKASAN DASBOR (ROLE-BASED VIEW)                 */}
+        {/* TAB 1: BERANDA & RINGKASAN (ROLE-BASED VIEW)              */}
         {/* ========================================================= */}
         {activeTab === 'dashboard' && (
           <>
-            {/* View Khusus Mode HRD (UC-08) */}
             {currentRole === 'hrd' && (
-              <HRDAnalyticsView stats={analyticsStats} />
+              <HRDAnalyticsView
+                stats={analyticsStats}
+                topMissingSkills={topMissingSkills}
+                recentEvaluations={recentEvaluations}
+              />
             )}
 
-            {/* View Khusus Mode Administrator */}
             {currentRole === 'admin' && (
-              <AdminSystemView stats={analyticsStats} />
+              <AdminSystemView stats={analyticsStats} onNavigateTab={setActiveTab} />
             )}
 
-            {/* View Standar Mode Karyawan / Kandidat */}
             {currentRole === 'employee' && (
               <div className="space-y-6">
-                {/* Metric Stats Cards */}
+                {/* Friendly Metric Stats Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-subtle hover:border-slate-300 transition-all">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Standar Jabatan</span>
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Pilihan Karier
+                      </span>
                       <div className="p-2 rounded-lg bg-sky-50 text-sky-600">
                         <Briefcase className="w-4 h-4" />
                       </div>
                     </div>
                     <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-bold font-heading text-slate-900">{analyticsStats.total_job_roles}</span>
-                      <span className="text-xs text-slate-500 font-medium">Posisi Industri</span>
+                      <span className="text-2xl font-bold font-heading text-slate-900">
+                        {roles.length || analyticsStats.total_job_roles}
+                      </span>
+                      <span className="text-xs text-slate-500 font-medium">Posisi Jabatan</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-400">Software, Data, AI, Cloud & Produk</p>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Software, Data, AI, Cloud & Desain Produk
+                    </p>
                   </div>
 
                   <div className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-subtle hover:border-slate-300 transition-all">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Modul Upskilling</span>
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Kursus Gratis
+                      </span>
                       <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
                         <GraduationCap className="w-4 h-4" />
                       </div>
                     </div>
                     <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-bold font-heading text-slate-900">{analyticsStats.total_courses}</span>
-                      <span className="text-xs text-slate-500 font-medium">Kursus Terbuka</span>
+                      <span className="text-2xl font-bold font-heading text-slate-900">
+                        {courses.length || analyticsStats.total_courses}
+                      </span>
+                      <span className="text-xs text-slate-500 font-medium">Materi Belajar</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-400">Coursera, Dicoding, freeCodeCamp, dll</p>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Dicoding, Coursera, freeCodeCamp & Kaggle
+                    </p>
                   </div>
 
                   <div className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-subtle hover:border-slate-300 transition-all">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Taksonomi NLP</span>
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Kamus Keahlian
+                      </span>
                       <div className="p-2 rounded-lg bg-purple-50 text-purple-600">
                         <Layers className="w-4 h-4" />
                       </div>
                     </div>
                     <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-bold font-heading text-slate-900">{analyticsStats.total_taxonomy_terms}</span>
-                      <span className="text-xs text-slate-500 font-medium">Istilah Kanonikal</span>
+                      <span className="text-2xl font-bold font-heading text-slate-900">
+                        {taxonomies.length || analyticsStats.total_taxonomy_terms}
+                      </span>
+                      <span className="text-xs text-slate-500 font-medium">Skill Dikenali</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-400">Aturan normalisasi sinonim & regex</p>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Otomatis mengenali berbagai singkatan di CV
+                    </p>
                   </div>
 
                   <div className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-subtle hover:border-slate-300 transition-all">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Target Akurasi (F1)</span>
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Kecepatan Analisis
+                      </span>
                       <div className="p-2 rounded-lg bg-amber-50 text-amber-600">
                         <TrendingUp className="w-4 h-4" />
                       </div>
                     </div>
                     <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-bold font-heading text-slate-900">{analyticsStats.ai_accuracy_target}</span>
-                      <span className="text-xs text-emerald-600 font-medium font-mono">Latensi &le;0.05s</span>
+                      <span className="text-2xl font-bold font-heading text-slate-900">Instan</span>
+                      <span className="text-xs text-emerald-600 font-medium">&le; 1 Detik</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-400">Model Hybrid 60% Lexical + 40% Vector</p>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Mencocokkan skill wajib & pengalaman kerja
+                    </p>
                   </div>
                 </div>
 
@@ -315,20 +515,20 @@ export const App: React.FC = () => {
                   <div className="space-y-1.5 max-w-2xl">
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-medium border border-sky-500/30">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Decision Support System Berstandar Korporat</span>
+                      <span>Halo, {currentUser.full_name} 👋 • Privasi CV Dijamin Aman</span>
                     </div>
                     <h2 className="text-lg md:text-xl font-bold font-heading text-white">
-                      Petakan Celah Kompetensi (Skill-Gap) & Rekomendasi Karir Berbasis AI
+                      Cek Kecocokan CV Anda & Temukan Keahlian yang Perlu Dipelajari
                     </h2>
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Sistem mengekstrak keahlian kandidat secara objektif, menyensor data pribadi sensitif secara lokal, dan mengidentifikasi modul pelatihan penutup gap secara presisi.
+                      Cukup unggah CV PDF Anda atau pilih keahlian yang Anda miliki. Sistem akan merekomendasikan 3 posisi karier paling cocok beserta kursus gratis untuk melengkapi skill Anda.
                     </p>
                   </div>
                   <button
                     onClick={() => setActiveTab('analysis')}
                     className="px-5 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition-all flex items-center gap-2 whitespace-nowrap shadow-sm cursor-pointer"
                   >
-                    <span>Mulai Unggah Resume PDF</span>
+                    <span>Mulai Cek Kecocokan CV</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -337,25 +537,39 @@ export const App: React.FC = () => {
                 <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-subtle">
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900 font-heading">Katalog Posisi Standar Industri Terdaftar</h3>
-                      <p className="text-xs text-slate-500">16 Posisi acuan yang dievaluasi mesin hybrid matching</p>
+                      <h3 className="text-sm font-bold text-slate-900 font-heading">
+                        Daftar Pilihan Karier Populer
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Klik menu Eksplorasi Jalur Karier untuk melihat seluruh {roles.length || 16} posisi lengkap
+                      </p>
                     </div>
-                    <span className="text-xs font-mono text-slate-500 bg-slate-100 px-2.5 py-1 rounded">
-                      Engine: SQLite 3NF
-                    </span>
+                    <button
+                      onClick={() => setActiveTab('career-path')}
+                      className="text-xs font-semibold text-sky-600 hover:text-sky-700 cursor-pointer"
+                    >
+                      Lihat Semua &rarr;
+                    </button>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                     {roles.slice(0, 8).map((role) => (
-                      <div key={role.id} className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-slate-300 transition-all">
+                      <div
+                        key={role.id}
+                        className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-slate-300 transition-all"
+                      >
                         <span className="text-[10px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100 uppercase">
                           {role.career_level}
                         </span>
-                        <h4 className="text-xs font-bold text-slate-900 font-heading mt-2">{role.title}</h4>
+                        <h4 className="text-xs font-bold text-slate-900 font-heading mt-2">
+                          {role.title}
+                        </h4>
                         <p className="text-[11px] text-slate-500 mt-0.5">{role.division}</p>
                         <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-200/80">
                           <span>Syarat Keahlian:</span>
-                          <span className="font-semibold text-slate-700">{role.required_skills.length} skills</span>
+                          <span className="font-semibold text-slate-700">
+                            {role.required_skills.length} Skill
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -367,17 +581,70 @@ export const App: React.FC = () => {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 2: ANALISIS CV & GAP SKILL (FITUR UTAMA)              */}
+        {/* TAB 2: CEK KECOCOKAN CV & SKILL (GUIDED 3-STEP FLOW)      */}
         {/* ========================================================= */}
         {activeTab === 'analysis' && (
           <div className="space-y-6">
-            {/* Quick Demo Presets Bar (Penyelamat Waktu Saat Sidang/Demo UTS) */}
+            {/* Visual 3-Step Guided Tracker (Zero-Learning-Curve UX) */}
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-subtle grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="flex items-center gap-3 p-2.5 rounded-lg bg-sky-50/80 border border-sky-200">
+                <span className="w-6 h-6 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
+                  1
+                </span>
+                <div>
+                  <div className="text-xs font-bold text-slate-900">1. Pilih CV / Sampel</div>
+                  <div className="text-[10px] text-slate-500">Unggah PDF atau klik profil sampel</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 p-2.5 rounded-lg bg-sky-50/80 border border-sky-200">
+                <span className="w-6 h-6 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
+                  2
+                </span>
+                <div>
+                  <div className="text-xs font-bold text-slate-900">2. Cek & Edit Skill Anda</div>
+                  <div className="text-[10px] text-slate-500">
+                    Tambah atau hapus skill sesuai kemampuan
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className={`flex items-center gap-3 p-2.5 rounded-lg border ${
+                  analysisResult
+                    ? 'bg-emerald-50/80 border-emerald-200'
+                    : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <span
+                  className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 ${
+                    analysisResult ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700'
+                  }`}
+                >
+                  3
+                </span>
+                <div>
+                  <div className="text-xs font-bold text-slate-900">
+                    3. Lihat Rekomendasi Karier
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    Top-3 karier cocok & kursus gratis
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Demo Presets Bar */}
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-amber-500" />
+                <Zap className="w-4 h-4 text-amber-500 flex-shrink-0" />
                 <div>
-                  <span className="text-xs font-bold text-slate-900 font-heading">Muat Sampel Cepat (1-Click Demo Presets):</span>
-                  <p className="text-[11px] text-slate-500">Gunakan sampel profil untuk demonstrasi langsung tanpa repot mencari file PDF</p>
+                  <span className="text-xs font-bold text-slate-900 font-heading">
+                    Coba Cepat Tanpa Upload File (1-Klik Sampel Profil):
+                  </span>
+                  <p className="text-[11px] text-slate-500">
+                    Klik salah satu nama di samping untuk langsung melihat contoh hasil analisis karier
+                  </p>
                 </div>
               </div>
 
@@ -386,30 +653,37 @@ export const App: React.FC = () => {
                   <button
                     key={idx}
                     onClick={() => handleLoadPreset(preset)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      candidateName === preset.name
+                        ? 'bg-sky-50 border-sky-300 text-sky-800 font-semibold'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
+                    }`}
                   >
-                    <FileText className="w-3.5 h-3.5 text-slate-500" />
+                    <FileText className="w-3.5 h-3.5 text-sky-600" />
                     <span>{preset.label}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Box Unggah Dokumen PDF */}
+            {/* Step 1: Upload PDF Resume */}
             <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle">
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 font-heading">Unggah Berkas Resume (PDF)</h3>
+                  <h3 className="text-sm font-bold text-slate-900 font-heading">
+                    Langkah 1: Unggah Berkas CV PDF Anda
+                  </h3>
                   <p className="text-xs text-slate-500">
-                    Sistem mengekstraksi teks mentah, melakukan redaksi data sensitif (PII: Email, Nomor Telepon, NIK), lalu memetakan keahlian.
+                    Sistem membaca daftar keahlian dari CV Anda dan otomatis menyensor Email serta Nomor HP demi privasi.
                   </p>
                 </div>
-                <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200">
-                  Zero-Retention Safe
+                <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 inline-flex items-center gap-1 w-fit">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Privasi Aman: Kontak Pribadi Disensor Otomatis</span>
                 </span>
               </div>
 
-              <div className="border-2 border-dashed border-slate-300 hover:border-slate-400 rounded-xl p-8 text-center transition-colors bg-slate-50/50">
+              <div className="border-2 border-dashed border-sky-300 hover:border-sky-400 rounded-xl p-7 text-center transition-colors bg-sky-50/30">
                 <input
                   type="file"
                   id="resume-upload"
@@ -418,22 +692,24 @@ export const App: React.FC = () => {
                   className="hidden"
                 />
                 <label htmlFor="resume-upload" className="cursor-pointer block">
-                  <div className="mx-auto w-12 h-12 rounded-full bg-sky-50 flex items-center justify-center text-sky-600 mb-3">
+                  <div className="mx-auto w-12 h-12 rounded-full bg-sky-100 flex items-center justify-center text-sky-600 mb-3">
                     <FileUp className="w-6 h-6" />
                   </div>
                   {selectedFile ? (
                     <div>
                       <p className="text-xs font-bold text-slate-900">{selectedFile.name}</p>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        {(selectedFile.size / 1024).toFixed(1)} KB &bull; Klik di sini untuk mengganti berkas PDF
+                        {(selectedFile.size / 1024).toFixed(1)} KB &bull; Klik di sini jika ingin mengganti file PDF
                       </p>
                     </div>
                   ) : (
                     <div>
                       <p className="text-xs font-semibold text-slate-700">
-                        Klik untuk memilih berkas resume PDF atau tarik berkas ke sini
+                        Klik di sini untuk memilih berkas CV PDF dari perangkat Anda
                       </p>
-                      <p className="text-[11px] text-slate-400 mt-1">Maksimal ukuran file: 5 MB (Teks PDF)</p>
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        Format: Dokumen PDF (.pdf) &bull; Ukuran maksimal 5 MB
+                      </p>
                     </div>
                   )}
                 </label>
@@ -445,21 +721,21 @@ export const App: React.FC = () => {
                   </div>
                 )}
 
-                <div className="mt-5 flex items-center justify-center gap-3">
+                <div className="mt-4 flex items-center justify-center">
                   <button
                     onClick={handleUploadAndAnalyzePdf}
                     disabled={isAnalyzing || !selectedFile}
-                    className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isAnalyzing ? (
                       <>
                         <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                        <span>Mengekstrak Teks & Menganalisis PDF...</span>
+                        <span>Membaca Keahlian dari CV PDF...</span>
                       </>
                     ) : (
                       <>
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>Mulai Analisis Berkas PDF</span>
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Analisis Berkas CV PDF Sekarang</span>
                       </>
                     )}
                   </button>
@@ -467,40 +743,40 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            {/* Live Skill Inspector (UC-03) */}
+            {/* Step 2: Interactive Skill Editor */}
             <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <Sliders className="w-4 h-4 text-sky-600" />
                     <h3 className="text-sm font-bold text-slate-900 font-heading">
-                      Live Skill Inspector (UC-03: Koreksi & Penambahan Manual)
+                      Langkah 2: Keahlian Anda Saat Ini (Bisa Ditambah atau Dihapus)
                     </h3>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Keahlian di bawah adalah input aktif untuk perhitungan rekomendasi. Tambah atau hapus tag keahlian, lalu klik <strong>"Hitung Ulang Rekomendasi"</strong>.
+                    Tambahkan keahlian lain yang Anda kuasai atau hapus yang kurang sesuai, lalu klik{' '}
+                    <strong>"Lihat Rekomendasi Karier Saya"</strong>.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">
-                    {editableSkills.length} Keahlian Aktif
+                    {editableSkills.length} Skill Dipilih
                   </span>
                   <button
                     onClick={() => handleRecalculateSkills()}
                     disabled={isRecalculating}
-                    className="text-xs px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer disabled:opacity-50"
+                    className="text-xs px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer disabled:opacity-50"
                   >
                     {isRecalculating ? (
                       <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                     ) : (
                       <RefreshCw className="w-3.5 h-3.5" />
                     )}
-                    <span>Hitung Ulang Rekomendasi</span>
+                    <span>Lihat Rekomendasi Karier Saya</span>
                   </button>
                 </div>
               </div>
 
-              {/* Status Notice Feedback */}
               {inspectorNotice && (
                 <div className="mb-3 px-3 py-2 rounded-lg bg-sky-50 border border-sky-100 text-[11px] text-sky-800 flex items-center gap-2">
                   <Check className="w-3.5 h-3.5 text-sky-600 flex-shrink-0" />
@@ -508,7 +784,7 @@ export const App: React.FC = () => {
                 </div>
               )}
 
-              {/* Skill Badges List */}
+              {/* Skill Chips */}
               <div className="flex flex-wrap gap-2 pt-2 pb-4">
                 {editableSkills.map((skill) => (
                   <span
@@ -534,7 +810,7 @@ export const App: React.FC = () => {
                   value={newSkillInput}
                   onChange={(e) => setNewSkillInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleAddSkill()}
-                  placeholder="Ketik keahlian tambahan (contoh: Tableau, Power BI, Redis, Kubernetes)..."
+                  placeholder="+ Ketik keahlian tambahan (contoh: Redis, Flutter, Tableau, Kubernetes)..."
                   className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-xs outline-none focus:border-sky-500 focus:bg-white transition-all"
                 />
                 <button
@@ -547,27 +823,27 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            {/* Results Section with Radar Chart, Explainable AI, and Print Button */}
+            {/* Step 3: Results Section */}
             {analysisResult && (
               <div className="space-y-6">
-                {/* Result Header & Actions */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-base font-bold text-slate-900 font-heading">
-                      Peringkat 3 Posisi Paling Sesuai (Top-3 Career Matches)
+                      Langkah 3: 3 Posisi Karier Paling Cocok untuk Anda
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Kandidat: <strong className="text-slate-900">{candidateName}</strong> &bull; Latensi: {analysisResult.inference_time_seconds}s
+                      Kandidat: <strong className="text-slate-900">{candidateName}</strong> &bull;
+                      Selesai dihitung dalam {analysisResult.inference_time_seconds} detik
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setIsIDPModalOpen(true)}
-                      className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                     >
                       <Printer className="w-3.5 h-3.5" />
-                      <span>Cetak / Ekspor Laporan IDP</span>
+                      <span>Cetak / Unduh Rencana Belajar (IDP)</span>
                     </button>
                   </div>
                 </div>
@@ -575,14 +851,29 @@ export const App: React.FC = () => {
                 {/* Top Role Cards */}
                 <div className="space-y-4">
                   {analysisResult.top_recommendations.map((rec, idx) => (
-                    <div key={rec.role_id} className="bg-white rounded-xl border border-slate-200 p-5 shadow-subtle hover:border-slate-300 transition-all">
+                    <div
+                      key={rec.role_id}
+                      className={`bg-white rounded-xl border p-5 shadow-subtle transition-all ${
+                        idx === 0
+                          ? 'border-sky-300 ring-1 ring-sky-100'
+                          : 'border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center">
-                              {idx + 1}
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                                idx === 0
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-slate-900 text-white'
+                              }`}
+                            >
+                              #{idx + 1} {idx === 0 ? 'Paling Cocok' : 'Alternatif'}
                             </span>
-                            <h4 className="text-base font-bold text-slate-900 font-heading">{rec.role_title}</h4>
+                            <h4 className="text-base font-bold text-slate-900 font-heading">
+                              {rec.role_title}
+                            </h4>
                             <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium border border-slate-200">
                               {rec.career_level}
                             </span>
@@ -592,14 +883,26 @@ export const App: React.FC = () => {
 
                         <div className="flex items-center gap-6">
                           <div className="text-right">
-                            <div className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Skor Hibrida</div>
+                            <div className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">
+                              Tingkat Kecocokan
+                            </div>
                             <div className="text-2xl font-bold font-heading text-emerald-600">
-                              {rec.overall_match_percentage}%
+                              {rec.overall_match_percentage}% Cocok
                             </div>
                           </div>
                           <div className="hidden sm:block text-right border-l border-slate-200 pl-4 text-[11px] text-slate-500">
-                            <div>Leksikal: <span className="font-semibold text-slate-800">{rec.lexical_match_percentage}%</span></div>
-                            <div>Semantik: <span className="font-semibold text-slate-800">{rec.semantic_match_percentage}%</span></div>
+                            <div>
+                              Skill Wajib:{' '}
+                              <span className="font-semibold text-slate-800">
+                                {rec.lexical_match_percentage}%
+                              </span>
+                            </div>
+                            <div>
+                              Pengalaman:{' '}
+                              <span className="font-semibold text-slate-800">
+                                {rec.semantic_match_percentage}%
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -613,17 +916,24 @@ export const App: React.FC = () => {
                         <div>
                           <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 mb-2">
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Keahlian Terpenuhi ({rec.matched_skills.length})</span>
+                            <span>
+                              Keahlian yang Sudah Anda Miliki ({rec.matched_skills.length})
+                            </span>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {rec.matched_skills.length > 0 ? (
                               rec.matched_skills.map((s) => (
-                                <span key={s} className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[11px] font-medium border border-emerald-200">
-                                  {s}
+                                <span
+                                  key={s}
+                                  className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[11px] font-medium border border-emerald-200"
+                                >
+                                  ✓ {s}
                                 </span>
                               ))
                             ) : (
-                              <span className="text-[11px] text-slate-400 italic">Belum ada keahlian yang cocok</span>
+                              <span className="text-[11px] text-slate-400 italic">
+                                Belum ada keahlian wajib yang cocok
+                              </span>
                             )}
                           </div>
                         </div>
@@ -631,17 +941,30 @@ export const App: React.FC = () => {
                         <div>
                           <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-700 mb-2">
                             <AlertCircle className="w-3.5 h-3.5" />
-                            <span>Celah Keahlian / Gap ({rec.missing_skills.length})</span>
+                            <span>
+                              Keahlian yang Perlu Dipelajari ({rec.missing_skills.length})
+                            </span>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {rec.missing_skills.length > 0 ? (
                               rec.missing_skills.map((s) => (
-                                <span key={s} className="px-2 py-0.5 rounded bg-rose-50 text-rose-800 text-[11px] font-medium border border-rose-200">
-                                  {s}
-                                </span>
+                                <button
+                                  key={s}
+                                  type="button"
+                                  onClick={() => {
+                                    setCourseFilter(s);
+                                    setActiveTab('courses');
+                                  }}
+                                  title={`Klik untuk mencari kursus ${s}`}
+                                  className="px-2.5 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-800 text-[11px] font-medium border border-rose-200 transition-colors cursor-pointer"
+                                >
+                                  + Pelajari {s} &rarr;
+                                </button>
                               ))
                             ) : (
-                              <span className="text-[11px] text-emerald-600 font-semibold">Semua kualifikasi dasar terpenuhi (Zero Gap)!</span>
+                              <span className="text-[11px] text-emerald-600 font-semibold">
+                                Semua keahlian wajib untuk jabatan ini sudah Anda kuasai!
+                              </span>
                             )}
                           </div>
                         </div>
@@ -650,26 +973,30 @@ export const App: React.FC = () => {
                   ))}
                 </div>
 
-                {/* Dua Kolom Berdampingan: Visual Competency Radar & Explainable AI Tuning Card */}
+                {/* Radar Chart & Career Match Style Tuning */}
                 {analysisResult.top_recommendations.length > 0 && (
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {/* Visual Competency Radar Chart */}
                     <CompetencyRadar
                       userSkills={editableSkills}
                       targetRoleTitle={analysisResult.top_recommendations[0].role_title}
                       targetRoleSkills={[
                         ...analysisResult.top_recommendations[0].matched_skills,
-                        ...analysisResult.top_recommendations[0].missing_skills
+                        ...analysisResult.top_recommendations[0].missing_skills,
                       ]}
                     />
 
-                    {/* Explainable AI Formula & Alpha Tuning Slider */}
                     <ExplainableScoreCard
                       alphaWeight={alphaWeight}
                       onAlphaChange={handleAlphaChange}
-                      lexicalScore={analysisResult.top_recommendations[0].lexical_match_percentage}
-                      semanticScore={analysisResult.top_recommendations[0].semantic_match_percentage}
-                      overallScore={analysisResult.top_recommendations[0].overall_match_percentage}
+                      lexicalScore={
+                        analysisResult.top_recommendations[0].lexical_match_percentage
+                      }
+                      semanticScore={
+                        analysisResult.top_recommendations[0].semantic_match_percentage
+                      }
+                      overallScore={
+                        analysisResult.top_recommendations[0].overall_match_percentage
+                      }
                       roleTitle={analysisResult.top_recommendations[0].role_title}
                     />
                   </div>
@@ -679,20 +1006,23 @@ export const App: React.FC = () => {
                 <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle space-y-4">
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 font-heading">
-                      Rekomendasi Modul Pelatihan Terarah (Upskilling Roadmap)
+                      Rekomendasi Kursus Gratis untuk Menutup Kekurangan Skill Anda
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Modul materi terbuka yang dipetakan secara khusus untuk menutup celah keahlian terdeteksi
+                      Pelajari modul di bawah ini untuk melengkapi keahlian yang belum Anda kuasai
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {analysisResult.recommended_courses.map((crs) => (
-                      <div key={crs.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
+                      <div
+                        key={crs.id}
+                        className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between"
+                      >
                         <div>
                           <div className="flex items-center justify-between text-[10px] text-slate-500 mb-1.5">
                             <span className="font-semibold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-100">
-                              Fokus: {crs.target_skill}
+                              Mempelajari: {crs.target_skill}
                             </span>
                             <span>{crs.platform}</span>
                           </div>
@@ -702,14 +1032,16 @@ export const App: React.FC = () => {
                         </div>
 
                         <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-                          <span className="text-[11px] text-slate-500">{crs.duration_hours} Jam Belajar</span>
+                          <span className="text-[11px] text-slate-500">
+                            {crs.duration_hours} Jam Belajar
+                          </span>
                           <a
                             href={crs.course_url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-900 hover:text-sky-600 transition-colors"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-600 transition-colors"
                           >
-                            <span>Akses Kursus</span>
+                            <span>Mulai Belajar</span>
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         </div>
@@ -718,7 +1050,6 @@ export const App: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Modal Print Laporan IDP */}
                 {analysisResult.top_recommendations.length > 0 && (
                   <IDPPrintReport
                     isOpen={isIDPModalOpen}
@@ -735,15 +1066,27 @@ export const App: React.FC = () => {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 3: PETA JALUR KARIR                                   */}
+        {/* TAB 3: EKSPLORASI JALUR KARIER                            */}
         {/* ========================================================= */}
         {activeTab === 'career-path' && (
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle space-y-4">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 font-heading">Eksplorasi Matriks Jalur Karir</h3>
-              <p className="text-xs text-slate-500">
-                Daftar seluruh 16 posisi standar industri teknologi beserta syarat keahlian wajib tiap tingkatan
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 font-heading">
+                  Eksplorasi Standar Posisi Karier ({roles.length} Jabatan)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Pelajari keahlian wajib yang dibutuhkan untuk setiap posisi karier di industri teknologi
+                </p>
+              </div>
+              {(currentRole === 'admin' || currentRole === 'hrd') && (
+                <button
+                  onClick={() => setActiveTab('roles')}
+                  className="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer"
+                >
+                  + Kelola / Tambah Jabatan
+                </button>
+              )}
             </div>
 
             <div className="relative">
@@ -752,27 +1095,39 @@ export const App: React.FC = () => {
                 type="text"
                 value={roleSearch}
                 onChange={(e) => setRoleSearch(e.target.value)}
-                placeholder="Cari posisi jabatan (contoh: Machine Learning, Frontend, Cloud)..."
+                placeholder="Cari nama karier atau divisi (contoh: Backend, Data, UI/UX, Cloud)..."
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-xs outline-none focus:border-sky-500 focus:bg-white"
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
               {filteredRoles.map((role) => (
-                <div key={role.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                <div
+                  key={role.id}
+                  className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white transition-all"
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100 uppercase">
                       {role.division}
                     </span>
                     <span className="text-xs font-medium text-slate-500">{role.career_level}</span>
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900 font-heading mt-2">{role.title}</h4>
-                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{role.description}</p>
+                  <h4 className="text-sm font-bold text-slate-900 font-heading mt-2">
+                    {role.title}
+                  </h4>
+                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                    {role.description}
+                  </p>
                   <div className="mt-3 pt-3 border-t border-slate-200">
-                    <div className="text-[11px] font-semibold text-slate-700 mb-1.5">Syarat Keahlian Wajib:</div>
+                    <div className="text-[11px] font-semibold text-slate-700 mb-1.5">
+                      Keahlian Wajib ({role.required_skills.length} Skill):
+                    </div>
                     <div className="flex flex-wrap gap-1.5">
                       {role.required_skills.map((s) => (
-                        <span key={s} className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-medium border border-slate-200">
+                        <span
+                          key={s}
+                          className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-medium border border-slate-200"
+                        >
                           {s}
                         </span>
                       ))}
@@ -785,77 +1140,219 @@ export const App: React.FC = () => {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 4: KATALOG PELATIHAN                                  */}
+        {/* TAB 4: KATALOG KURSUS PELATIHAN                           */}
         {/* ========================================================= */}
         {activeTab === 'courses' && (
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 font-heading">Katalog Modul Pelatihan Upskilling Terbuka</h3>
+                <h3 className="text-sm font-bold text-slate-900 font-heading">
+                  Katalog Kursus & Pelatihan Gratis ({courses.length} Modul)
+                </h3>
                 <p className="text-xs text-slate-500">
-                  36 Modul kursus dari platform terpercaya (Dicoding, freeCodeCamp, Coursera Audit, Kaggle Learn)
+                  Pilih materi kursus dari platform terpercaya (Dicoding, freeCodeCamp, Coursera, Kaggle)
                 </p>
               </div>
-              <div className="w-full sm:w-64">
-                <input
-                  type="text"
-                  value={courseFilter}
-                  onChange={(e) => setCourseFilter(e.target.value)}
-                  placeholder="Filter nama kursus atau skill..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs outline-none focus:border-sky-500 focus:bg-white"
-                />
+              <div className="flex items-center gap-2">
+                <div className="w-full sm:w-64">
+                  <input
+                    type="text"
+                    value={courseFilter}
+                    onChange={(e) => setCourseFilter(e.target.value)}
+                    placeholder="Cari kursus atau nama skill..."
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-sky-500 focus:bg-white"
+                  />
+                </div>
+                {(currentRole === 'admin' || currentRole === 'hrd') && (
+                  <button
+                    onClick={() => setIsCourseModalOpen(true)}
+                    className="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Tambah Kursus</span>
+                  </button>
+                )}
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
               {filteredCourses.map((crs) => (
-                <div key={crs.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
+                <div
+                  key={crs.id}
+                  className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between"
+                >
                   <div>
                     <div className="flex items-center justify-between text-[10px] text-slate-500 mb-1.5">
                       <span className="font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
-                        {crs.target_skill}
+                        Skill: {crs.target_skill}
                       </span>
                       <span>{crs.platform}</span>
                     </div>
-                    <h4 className="text-xs font-bold text-slate-900 font-heading mt-1">{crs.title}</h4>
-                    <p className="text-[11px] text-slate-500 mt-1">Level: {crs.level} &bull; Rating: {crs.rating}/5.0</p>
+                    <h4 className="text-xs font-bold text-slate-900 font-heading mt-1">
+                      {crs.title}
+                    </h4>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Tingkat: {crs.level} &bull; Rating: {crs.rating}/5.0
+                    </p>
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-                    <span className="text-[11px] text-slate-500">{crs.duration_hours} Jam Belajar</span>
-                    <a
-                      href={crs.course_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-900 hover:text-sky-600 transition-colors"
-                    >
-                      <span>Buka Materi</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
+                    <span className="text-[11px] text-slate-500">
+                      {crs.duration_hours} Jam Belajar
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {(currentRole === 'admin' || currentRole === 'hrd') && (
+                        <button
+                          onClick={() => handleDeleteCourse(crs.id, crs.title)}
+                          title="Hapus Kursus"
+                          className="p-1 text-rose-500 hover:text-rose-700 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <a
+                        href={crs.course_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-600 transition-colors"
+                      >
+                        <span>Buka Materi</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
+
+            {/* Modal Tambah Kursus Baru */}
+            {isCourseModalOpen && (
+              <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-6 space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h3 className="text-base font-bold text-slate-900 font-heading">
+                      Tambah Kursus Pelatihan Baru
+                    </h3>
+                    <button
+                      onClick={() => setIsCourseModalOpen(false)}
+                      className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleCreateCourse} className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Judul Kursus
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newCourseTitle}
+                        onChange={(e) => setNewCourseTitle(e.target.value)}
+                        placeholder="Contoh: Belajar Fundamental Aplikasi Flutter"
+                        className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Target Keahlian
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={newCourseSkill}
+                          onChange={(e) => setNewCourseSkill(e.target.value)}
+                          placeholder="Contoh: Flutter"
+                          className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Penyedia / Platform
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={newCoursePlatform}
+                          onChange={(e) => setNewCoursePlatform(e.target.value)}
+                          placeholder="Dicoding / Coursera"
+                          className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Durasi (Jam)
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          value={newCourseHours}
+                          onChange={(e) => setNewCourseHours(Number(e.target.value))}
+                          className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Tautan URL Kursus
+                        </label>
+                        <input
+                          type="url"
+                          required
+                          value={newCourseUrl}
+                          onChange={(e) => setNewCourseUrl(e.target.value)}
+                          className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                        />
+                      </div>
+                    </div>
+                    <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsCourseModalOpen(false)}
+                        className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Simpan Kursus
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         {/* ========================================================= */}
-        {/* TAB 5 & 6: ROLES & TAXONOMY (STANDAR DATA)               */}
+        {/* TAB 5: RIWAYAT ANALISIS SAYA                              */}
         {/* ========================================================= */}
-        {(activeTab === 'roles' || activeTab === 'taxonomy') && (
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle space-y-4">
-            <h3 className="text-sm font-bold text-slate-900 font-heading">
-              {activeTab === 'roles' ? 'Master Posisi Jabatan Standar' : 'Kamus Taksonomi Keahlian NLP'}
-            </h3>
-            <p className="text-xs text-slate-500">
-              {activeTab === 'roles'
-                ? 'Tersedia 16 posisi jabatan lengkap dengan kualifikasi keahlian terstruktur di database SQLite.'
-                : 'Tersedia 51 istilah kanonikal dengan daftar alias sinonim untuk normalisasi regex.'}
-            </p>
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700">
-              Status: Database terhubung aktif di backend/career_ai.db (Tabel: {activeTab === 'roles' ? 'job_roles' : 'skill_taxonomies'})
-            </div>
-          </div>
+        {activeTab === 'history' && (
+          <HistoryView
+            historyItems={historyItems}
+            onReloadSkills={handleReloadFromHistory}
+            onDeleteRecord={handleDeleteHistory}
+            onGoToAnalyze={() => setActiveTab('analysis')}
+          />
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB 6: KELOLA POSISI JABATAN (FULL CRUD ADMIN)            */}
+        {/* ========================================================= */}
+        {activeTab === 'roles' && <RolesCrudView roles={roles} onRefresh={loadInitialData} />}
+
+        {/* ========================================================= */}
+        {/* TAB 7: KELOLA KAMUS KATA KUNCI SKILL (FULL CRUD ADMIN)    */}
+        {/* ========================================================= */}
+        {activeTab === 'taxonomy' && (
+          <TaxonomyCrudView taxonomies={taxonomies} onRefresh={loadInitialData} />
         )}
       </div>
     </AppLayout>
