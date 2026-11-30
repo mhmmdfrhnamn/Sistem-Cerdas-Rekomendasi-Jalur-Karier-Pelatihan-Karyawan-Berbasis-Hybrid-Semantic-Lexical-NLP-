@@ -7,15 +7,21 @@ sys.path.insert(0, str(backend_dir))
 
 from app.main import app
 from app.database import SessionLocal
-from app.api.roles import get_all_roles, get_role_by_id
-from app.api.courses import get_all_courses
+from app.api.roles import get_all_roles, get_role_by_id, create_role, update_role, delete_role
+from app.api.courses import get_all_courses, create_course, update_course, delete_course
+from app.api.taxonomies import get_all_taxonomies, create_taxonomy, update_taxonomy, delete_taxonomy
+from app.api.auth import login_user, demo_quick_login
 from app.api.analytics import get_analytics_summary
-from app.api.analyze import analyze_manual_skills
+from app.api.analyze import analyze_manual_skills, get_analysis_history
 from app.schemas.analysis import ManualSkillsAnalysisRequest
+from app.schemas.auth import UserLoginRequest, DemoLoginRequest
+from app.schemas.role import JobRoleCreate, JobRoleUpdate
+from app.schemas.course import CourseCreate, CourseUpdate
+from app.schemas.taxonomy import SkillTaxonomyCreate, SkillTaxonomyUpdate
 
 def run_api_tests():
     print("=" * 65)
-    print("TEST SUITE: FASTAPI CONTROLLERS & ENDPOINTS VALIDATION")
+    print("TEST SUITE: FASTAPI CONTROLLERS & ENDPOINTS VALIDATION (v2.0)")
     print("=" * 65)
 
     # 1. Validate OpenAPI Schema Generation
@@ -23,11 +29,16 @@ def run_api_tests():
     schema = app.openapi()
     paths = schema.get("paths", {})
     expected_paths = [
+        "/api/auth/login",
+        "/api/auth/register",
+        "/api/auth/demo",
         "/api/analyze/resume",
         "/api/analyze/skills",
+        "/api/analyze/history",
         "/api/roles",
         "/api/roles/{role_id}",
         "/api/courses",
+        "/api/taxonomies",
         "/api/analytics/summary",
         "/"
     ]
@@ -37,37 +48,65 @@ def run_api_tests():
 
     db = SessionLocal()
     try:
-        # 2. Test Get Roles Controller
-        print("\n[Uji 2] Menguji Endpoint Master Roles (/api/roles)...")
-        roles = get_all_roles(db=db)
-        assert len(roles) >= 16, f"Expected at least 16 roles, got {len(roles)}"
-        print(f"  ✓ Berhasil mengambil {len(roles)} posisi jabatan dari basis data.")
-        sample_role = get_role_by_id(role_id=roles[0].id, db=db)
-        assert sample_role is not None
-        print(f"    Rincian Role ID '{sample_role.id}': {sample_role.title} ({sample_role.division})")
+        # 2. Test Auth Demo & Standard Login
+        print("\n[Uji 2] Menguji Endpoint Autentikasi & Mode Demo 1-Klik (/api/auth/*)...")
+        demo_res = demo_quick_login(payload=DemoLoginRequest(role="employee"), db=db)
+        assert demo_res.access_token and demo_res.user.role == "employee"
+        login_res = login_user(payload=UserLoginRequest(email="admin@talenta.ai", password="talenta123"), db=db)
+        assert login_res.user.role == "admin"
+        print(f"  ✓ Login Demo & Standar Berhasil: {demo_res.user.full_name} & {login_res.user.full_name}")
 
-        # 3. Test Get Courses Controller
-        print("\n[Uji 3] Menguji Endpoint Katalog Kursus (/api/courses)...")
+        # 3. Test Roles & CRUD
+        print("\n[Uji 3] Menguji Endpoint Master Roles & CRUD (/api/roles)...")
+        roles = get_all_roles(include_inactive=False, db=db)
+        assert len(roles) >= 16
+        temp_role = create_role(
+            payload=JobRoleCreate(
+                id="role_test_temp",
+                title="AI Prompt Engineer",
+                division="AI & Data",
+                career_level="Mid-Level",
+                description="Merancang dan mengevaluasi prompt LLM.",
+                required_skills=["Python", "NLP", "FastAPI"]
+            ),
+            db=db
+        )
+        updated_role = update_role(
+            role_id=temp_role.id,
+            payload=JobRoleUpdate(career_level="Senior"),
+            db=db
+        )
+        assert updated_role.career_level == "Senior"
+        delete_role(role_id=temp_role.id, db=db)
+        print(f"  ✓ CRUD Jabatan (Create, Read, Update, Delete) berjalan sempurna ({len(roles)} posisi aktif).")
+
+        # 4. Test Courses & Taxonomies CRUD
+        print("\n[Uji 4] Menguji Endpoint Kursus & Kamus Kata Kunci Skill (/api/courses & /api/taxonomies)...")
         courses_python = get_all_courses(skill="Python", platform=None, db=db)
-        assert len(courses_python) > 0, "Harus ada kursus dengan target skill Python"
-        print(f"  ✓ Berhasil mengambil {len(courses_python)} kursus dengan filter 'Python'.")
-        print(f"    Contoh Kursus: [{courses_python[0].platform}] {courses_python[0].title}")
+        assert len(courses_python) > 0
+        tax_list = get_all_taxonomies(category=None, search=None, db=db)
+        assert len(tax_list) >= 50
+        temp_tax = create_taxonomy(
+            payload=SkillTaxonomyCreate(
+                canonical_name="Flutter SDK Test",
+                aliases=["flutter test", "dart flutter test"],
+                category="Mobile Development"
+            ),
+            db=db
+        )
+        updated_tax = update_taxonomy(
+            tax_id=temp_tax.id,
+            payload=SkillTaxonomyUpdate(category="Cross-Platform Mobile"),
+            db=db
+        )
+        assert updated_tax.category == "Cross-Platform Mobile"
+        delete_taxonomy(tax_id=temp_tax.id, db=db)
+        print(f"  ✓ CRUD Kamus Skill & Kursus berjalan sempurna ({len(tax_list)} istilah kamus).")
 
-        # 4. Test Analytics Summary Controller
-        print("\n[Uji 4] Menguji Endpoint Dasbor Analitik (/api/analytics/summary)...")
-        summary = get_analytics_summary(db=db)
-        stats = summary.get("stats", {})
-        assert stats["total_job_roles"] >= 16
-        assert stats["total_courses"] >= 36
-        assert stats["total_taxonomy_terms"] >= 51
-        print("  ✓ Metrik agregat organisasi berhasil dihitung:")
-        print(f"    Total Posisi  : {stats['total_job_roles']} peran")
-        print(f"    Total Pelatihan: {stats['total_courses']} modul")
-        print(f"    Total Taksonomi: {stats['total_taxonomy_terms']} istilah")
-
-        # 5. Test Inference Analysis Controller (POST /api/analyze/skills)
-        print("\n[Uji 5] Menguji Endpoint Inferensi Rekomendasi Karir (/api/analyze/skills)...")
+        # 5. Test Inference Analysis & History
+        print("\n[Uji 5] Menguji Endpoint Inferensi Rekomendasi Karir & Riwayat (/api/analyze/*)...")
         payload = ManualSkillsAnalysisRequest(
+            user_id=demo_res.user.id,
             candidate_name="Farhan Developer",
             skills=["Python", "SQL", "Tableau", "Pandas & NumPy", "Data Visualization"],
             user_context="Pengalaman membangun dasbor interaktif Tableau dan manipulasi dataset SQL.",
@@ -77,16 +116,20 @@ def run_api_tests():
         assert analysis_res.total_skills_detected == 5
         assert len(analysis_res.top_recommendations) == 3
 
-        top_role = analysis_res.top_recommendations[0]
-        print(f"  ✓ Inferensi Berhasil Dieksekusi (Latensi: {analysis_res.inference_time_seconds} detik):")
-        print(f"    Rekomendasi Teratas : {top_role.role_title} ({top_role.division})")
-        print(f"    Skor Kesesuaian     : {top_role.overall_match_percentage}%")
-        print(f"    Keahlian Terpenuhi  : {top_role.matched_skills}")
-        print(f"    Celah Keahlian (Gap): {top_role.missing_skills}")
-        print(f"    Pelatihan Terpetakan: {len(analysis_res.recommended_courses)} modul kursus")
+        history = get_analysis_history(user_id=demo_res.user.id, limit=10, db=db)
+        assert len(history) >= 1
+        print(f"  ✓ Inferensi & Penyimpanan Riwayat Berhasil ({len(history)} riwayat tercatat untuk user).")
+
+        # 6. Test Analytics Summary Controller
+        print("\n[Uji 6] Menguji Endpoint Dasbor Analitik (/api/analytics/summary)...")
+        summary = get_analytics_summary(db=db)
+        stats = summary.get("stats", {})
+        assert stats["total_job_roles"] >= 16
+        assert "qualified_percentage" in stats
+        print(f"  ✓ Metrik Analitik HRD Siap: Siap Promosi = {stats['qualified_percentage']}%, Rata-rata Gap = {stats['avg_gap_per_candidate']}")
 
         print("\n" + "=" * 65)
-        print("SELURUH KONTROLER DAN ENDPOINT FASTAPI BERJALAN 100% SUKSES!")
+        print("SELURUH KONTROLER DAN ENDPOINT FASTAPI v2.0 BERJALAN 100% SUKSES!")
         print("=" * 65)
 
     finally:

@@ -3,17 +3,17 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
 from app.config import PROJECT_NAME, PROJECT_VERSION, API_V1_STR
-from app.api import analyze, roles, courses, analytics
+from app.api import analyze, roles, courses, analytics, auth, taxonomies
 
 app = FastAPI(
     title=PROJECT_NAME,
     version=PROJECT_VERSION,
-    description="REST API Sistem Cerdas Rekomendasi Jalur Karir & Pelatihan Karyawan berbasis Hybrid Semantic-Lexical NLP (Tugas Besar Sistem Cerdas - Semester 7)",
+    description="REST API Sistem Cerdas Rekomendasi Jalur Karir & Pelatihan Karyawan berbasis Hybrid Semantic-Lexical NLP (Web React & Mobile Flutter)",
     docs_url="/docs",
     redoc_url="/redoc"
 )
 
-# Konfigurasi Cross-Origin Resource Sharing (CORS) untuk koneksi ke Frontend React
+# Konfigurasi Cross-Origin Resource Sharing (CORS) untuk koneksi ke Web React & Mobile Flutter
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -23,9 +23,11 @@ app.add_middleware(
 )
 
 # Mounting Routers
+app.include_router(auth.router, prefix=API_V1_STR)
 app.include_router(analyze.router, prefix=API_V1_STR)
 app.include_router(roles.router, prefix=API_V1_STR)
 app.include_router(courses.router, prefix=API_V1_STR)
+app.include_router(taxonomies.router, prefix=API_V1_STR)
 app.include_router(analytics.router, prefix=API_V1_STR)
 
 @app.get("/", tags=["Health Check"])
@@ -36,13 +38,18 @@ def root():
         "version": PROJECT_VERSION,
         "documentation": "/docs",
         "endpoints": {
+            "auth_login": f"{API_V1_STR}/auth/login",
+            "auth_register": f"{API_V1_STR}/auth/register",
+            "auth_demo": f"{API_V1_STR}/auth/demo",
             "analyze_resume": f"{API_V1_STR}/analyze/resume",
             "analyze_manual_skills": f"{API_V1_STR}/analyze/skills",
+            "analyze_history": f"{API_V1_STR}/analyze/history",
             "roles": f"{API_V1_STR}/roles",
             "courses": f"{API_V1_STR}/courses",
+            "taxonomies": f"{API_V1_STR}/taxonomies",
             "analytics_summary": f"{API_V1_STR}/analytics/summary"
         }
     }
 
 if __name__ == "__main__":
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)

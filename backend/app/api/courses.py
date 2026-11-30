@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, Query
+import uuid
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.database import get_db
 from app.models import Course
-from app.schemas.course import CourseResponse
+from app.schemas.course import CourseResponse, CourseCreate, CourseUpdate
 
 router = APIRouter(prefix="/courses", tags=["Katalog Pelatihan Terkurasi"])
 
@@ -21,3 +22,66 @@ def get_all_courses(
     if platform:
         query = query.filter(Course.platform.ilike(f"%{platform}%"))
     return query.all()
+
+@router.post("", response_model=CourseResponse, status_code=status.HTTP_201_CREATED)
+def create_course(payload: CourseCreate, db: Session = Depends(get_db)):
+    """Menambahkan modul kursus pelatihan baru (Admin)"""
+    course_id = payload.id.strip() if payload.id else f"crs_{uuid.uuid4().hex[:6]}"
+    existing = db.query(Course).filter(Course.id == course_id).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="ID kursus sudah terdaftar.")
+
+    new_course = Course(
+        id=course_id,
+        title=payload.title.strip(),
+        platform=payload.platform.strip(),
+        target_skill=payload.target_skill.strip(),
+        level=payload.level.strip(),
+        duration_hours=payload.duration_hours,
+        course_url=payload.course_url.strip(),
+        is_free=payload.is_free,
+        rating=payload.rating
+    )
+    db.add(new_course)
+    db.commit()
+    db.refresh(new_course)
+    return new_course
+
+@router.put("/{course_id}", response_model=CourseResponse)
+def update_course(course_id: str, payload: CourseUpdate, db: Session = Depends(get_db)):
+    """Memperbarui informasi modul kursus pelatihan (Admin)"""
+    course = db.query(Course).filter(Course.id == course_id).first()
+    if not course:
+        raise HTTPException(status_code=404, detail="Kursus pelatihan tidak ditemukan.")
+
+    if payload.title is not None:
+        course.title = payload.title.strip()
+    if payload.platform is not None:
+        course.platform = payload.platform.strip()
+    if payload.target_skill is not None:
+        course.target_skill = payload.target_skill.strip()
+    if payload.level is not None:
+        course.level = payload.level.strip()
+    if payload.duration_hours is not None:
+        course.duration_hours = payload.duration_hours
+    if payload.course_url is not None:
+        course.course_url = payload.course_url.strip()
+    if payload.is_free is not None:
+        course.is_free = payload.is_free
+    if payload.rating is not None:
+        course.rating = payload.rating
+
+    db.commit()
+    db.refresh(course)
+    return course
+
+@router.delete("/{course_id}")
+def delete_course(course_id: str, db: Session = Depends(get_db)):
+    """Menghapus modul kursus pelatihan (Admin)"""
+    course = db.query(Course).filter(Course.id == course_id).first()
+    if not course:
+        raise HTTPException(status_code=404, detail="Kursus pelatihan tidak ditemukan.")
+
+    db.delete(course)
+    db.commit()
+    return {"status": "deleted", "id": course_id, "title": course.title}

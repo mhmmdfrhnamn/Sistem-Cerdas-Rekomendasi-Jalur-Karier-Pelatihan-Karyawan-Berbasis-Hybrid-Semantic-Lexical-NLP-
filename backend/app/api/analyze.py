@@ -1,30 +1,43 @@
 import uuid
-from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from typing import Optional, List
-import json
 
 from app.database import get_db
-from app.models import AnalysisRecord
-from app.schemas.analysis import AnalysisResponse, ManualSkillsAnalysisRequest
+from app.models import AnalysisRecord, SkillTaxonomy
+from app.schemas.analysis import AnalysisResponse, ManualSkillsAnalysisRequest, AnalysisHistoryItem
 from app.engine.pdf_parser import PDFParser
 from app.engine.taxonomy_matcher import TaxonomyMatcher
 from app.engine.hybrid_matcher import HybridMatcher
 
 router = APIRouter(prefix="/analyze", tags=["Analisis & Inferensi Rekomendasi"])
 
+def _get_live_taxonomy_data(db: Session):
+    db_taxonomies = db.query(SkillTaxonomy).all()
+    if not db_taxonomies:
+        return None
+    return [
+        {
+            "canonical_name": t.canonical_name,
+            "aliases": t.aliases or [t.canonical_name.lower()],
+            "category": t.category
+        }
+        for t in db_taxonomies
+    ]
+
 @router.post("/resume", response_model=AnalysisResponse)
 async def analyze_pdf_resume(
     file: UploadFile = File(...),
     candidate_name: Optional[str] = Form("Kandidat Anonim"),
     alpha_weight: Optional[float] = Form(0.6),
+    user_id: Optional[str] = Form(None),
     db: Session = Depends(get_db)
 ):
     """
     Endpoint utama untuk menerima berkas resume PDF:
     1. Validasi ekstensi dan tipe file
     2. Ekstraksi teks & Redaksi data pribadi (PII)
-    3. Deteksi keahlian kanonikal via taksonomi regex
+    3. Deteksi keahlian kanonikal via kamus taksonomi terbaru di database
     4. Evaluasi kemiripan hibrida (Hybrid Semantic-Lexical Matching)
     5. Penyimpanan riwayat analisis ke database
     """
@@ -47,7 +60,7 @@ async def analyze_pdf_resume(
         return AnalysisResponse(
             candidate_name=candidate_name,
             is_scanned_pdf=True,
-            warning="Dokumen PDF berupa hasil scan/gambar tanpa lapisan teks. Silakan gunakan fitur input skill manual di bawah.",
+            warning="Dokumen PDF berupa hasil scan/gambar tanpa lapisan teks. Silakan gunakan fitur input keahlian manual di bawah.",
             total_skills_detected=0,
             extracted_skills=[],
             pii_redacted_stats={"emails_redacted": 0, "phones_redacted": 0, "nik_redacted": 0},
@@ -60,8 +73,8 @@ async def analyze_pdf_resume(
     clean_text = parse_result["clean_text"]
     pii_stats = parse_result.get("pii_stats", {})
 
-    # 2. Ekstraksi Keahlian
-    matcher = TaxonomyMatcher()
+    # 2. Ekstraksi Keahlian menggunakan kamus taksonomi aktif dari database
+    matcher = TaxonomyMatcher(taxonomy_data=_get_live_taxonomy_data(db))
     tax_result = matcher.extract_skills(clean_text)
     extracted_skills = tax_result["skills"]
 
@@ -82,7 +95,7 @@ async def analyze_pdf_resume(
     record_id = f"anl_{uuid.uuid4().hex[:10]}"
     new_record = AnalysisRecord(
         id=record_id,
-        user_id=None,
+        user_id=user_id,
         candidate_name=candidate_name,
         extracted_skills=extracted_skills,
         top_role_id=top_role_id,
@@ -97,6 +110,7 @@ async def analyze_pdf_resume(
     db.commit()
 
     return AnalysisResponse(
+        record_id=record_id,
         candidate_name=candidate_name,
         is_scanned_pdf=False,
         warning=None if extracted_skills else "Tidak ada keahlian standar yang terdeteksi secara otomatis. Silakan tambahkan keahlian Anda secara manual.",
@@ -115,7 +129,7 @@ def analyze_manual_skills(
     db: Session = Depends(get_db)
 ):
     """
-    Endpoint untuk evaluasi langsung berdasarkan daftar keahlian (UC-03).
+    Endpoint untuk evaluasi langsung berdasarkan daftar keahlian.
     Berguna setelah pengguna mengedit atau menambah tag keahlian secara manual.
     """
     if not payload.skills:
@@ -132,7 +146,28 @@ def analyze_manual_skills(
     )
 
     top_recs = match_result["top_recommendations"]
+    record_id = None
+
+    if payload.save_history and top_recs:
+        record_id = f"anl_{uuid.uuid4().hex[:10]}"
+        new_record = AnalysisRecord(
+            id=record_id,
+            user_id=payload.user_id,
+            candidate_name=payload.candidate_name or "Kandidat Mandiri",
+            extracted_skills=payload.skills,
+            top_role_id=top_recs[0]["role_id"],
+            top_role_title=top_recs[0]["role_title"],
+            overall_match_score=top_recs[0]["overall_match_percentage"],
+            lexical_score=top_recs[0]["lexical_match_percentage"],
+            semantic_score=top_recs[0]["semantic_match_percentage"],
+            missing_skills=top_recs[0]["missing_skills"],
+            recommended_course_ids=[c["id"] for c in match_result["recommended_courses"]]
+        )
+        db.add(new_record)
+        db.commit()
+
     return AnalysisResponse(
+        record_id=record_id,
         candidate_name=payload.candidate_name or "Kandidat Mandiri",
         is_scanned_pdf=False,
         warning=None,
@@ -144,3 +179,25 @@ def analyze_manual_skills(
         inference_time_seconds=match_result["inference_time_seconds"],
         engine_model=match_result["engine_model"]
     )
+
+@router.get("/history", response_model=List[AnalysisHistoryItem])
+def get_analysis_history(
+    user_id: Optional[str] = Query(None, description="Filter riwayat berdasarkan ID pengguna"),
+    limit: int = Query(30, description="Batas jumlah riwayat yang ditampilkan"),
+    db: Session = Depends(get_db)
+):
+    """Mengambil daftar riwayat evaluasi kecocokan CV / Keahlian"""
+    query = db.query(AnalysisRecord)
+    if user_id:
+        query = query.filter(AnalysisRecord.user_id == user_id)
+    return query.order_by(AnalysisRecord.created_at.desc()).limit(limit).all()
+
+@router.delete("/history/{record_id}")
+def delete_analysis_history(record_id: str, db: Session = Depends(get_db)):
+    """Menghapus satu entri riwayat analisis"""
+    record = db.query(AnalysisRecord).filter(AnalysisRecord.id == record_id).first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Riwayat analisis tidak ditemukan.")
+    db.delete(record)
+    db.commit()
+    return {"status": "deleted", "id": record_id}

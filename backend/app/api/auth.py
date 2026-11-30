@@ -1,0 +1,175 @@
+import uuid
+import hashlib
+import hmac
+import base64
+import json
+from datetime import datetime, timedelta
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Header, status
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import User
+from app.schemas.auth import (
+    UserLoginRequest,
+    UserRegisterRequest,
+    DemoLoginRequest,
+    UserResponse,
+    AuthResponse
+)
+
+router = APIRouter(prefix="/auth", tags=["Autentikasi & Manajemen Akun"])
+
+SECRET_KEY = "talenta_architect_v2_secret_key_sistem_cerdas"
+
+def hash_password(password: str) -> str:
+    return hashlib.sha256(f"{SECRET_KEY}:{password}".encode("utf-8")).hexdigest()
+
+def verify_password(plain_password: str, hashed_password: Optional[str]) -> bool:
+    if not hashed_password:
+        # Fallback for legacy seeded accounts without password
+        return plain_password in ["talenta123", "password", "123456", "demo"]
+    return hmac.compare_digest(hash_password(plain_password), hashed_password)
+
+def create_access_token(user: User) -> str:
+    payload = {
+        "sub": user.id,
+        "email": user.email,
+        "role": user.role,
+        "full_name": user.full_name,
+        "exp": (datetime.utcnow() + timedelta(days=7)).isoformat()
+    }
+    raw_json = json.dumps(payload).encode("utf-8")
+    b64_payload = base64.urlsafe_b64encode(raw_json).decode("utf-8").rstrip("=")
+    sig = hmac.new(SECRET_KEY.encode("utf-8"), b64_payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{b64_payload}.{sig}"
+
+def decode_access_token(token: str) -> Optional[dict]:
+    try:
+        parts = token.split(".")
+        if len(parts) != 2:
+            return None
+        b64_payload, sig = parts
+        expected_sig = hmac.new(SECRET_KEY.encode("utf-8"), b64_payload.encode("utf-8"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected_sig):
+            return None
+        padded = b64_payload + "=" * (-len(b64_payload) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
+        return payload
+    except Exception:
+        return None
+
+@router.post("/login", response_model=AuthResponse)
+def login_user(payload: UserLoginRequest, db: Session = Depends(get_db)):
+    """Masuk menggunakan alamat email dan kata sandi"""
+    user = db.query(User).filter(User.email.ilike(payload.email.strip())).first()
+    if not user or not verify_password(payload.password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email atau kata sandi tidak sesuai. Silakan coba lagi atau gunakan Mode Demo 1-Klik."
+        )
+    token = create_access_token(user)
+    return AuthResponse(access_token=token, user=user)
+
+@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+def register_user(payload: UserRegisterRequest, db: Session = Depends(get_db)):
+    """Pendaftaran akun baru (Kandidat / Karyawan, HRD, atau Admin)"""
+    email_clean = payload.email.strip().lower()
+    existing = db.query(User).filter(User.email.ilike(email_clean)).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Alamat email sudah terdaftar. Silakan langsung masuk."
+        )
+
+    valid_roles = ["employee", "hrd", "admin"]
+    role = payload.role if payload.role in valid_roles else "employee"
+
+    new_user = User(
+        id=f"usr_{uuid.uuid4().hex[:8]}",
+        full_name=payload.full_name.strip(),
+        email=email_clean,
+        hashed_password=hash_password(payload.password),
+        role=role,
+        current_title=payload.current_title or "Kandidat / Karyawan"
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    token = create_access_token(new_user)
+    return AuthResponse(access_token=token, user=new_user)
+
+@router.post("/demo", response_model=AuthResponse)
+def demo_quick_login(payload: DemoLoginRequest, db: Session = Depends(get_db)):
+    """
+    Mode Demo 1-Klik (Zero-Friction Login untuk Pengujian / Sidang):
+    Otomatis masuk sebagai Kandidat (employee), Manajer HRD (hrd), atau Admin Sistem (admin).
+    """
+    role_map = {
+        "employee": {
+            "id": "usr_karyawan_01",
+            "full_name": "Andi Pratama",
+            "email": "karyawan@talenta.ai",
+            "role": "employee",
+            "current_title": "Kandidat / Karyawan"
+        },
+        "hrd": {
+            "id": "usr_hrd_01",
+            "full_name": "Siti Nurhaliza, M.Psi",
+            "email": "hrd@talenta.ai",
+            "role": "hrd",
+            "current_title": "Manajer HRD & Pelatihan"
+        },
+        "admin": {
+            "id": "usr_admin_01",
+            "full_name": "Admin Sistem Talenta",
+            "email": "admin@talenta.ai",
+            "role": "admin",
+            "current_title": "Administrator Sistem & Data"
+        }
+    }
+
+    target_role = payload.role if payload.role in role_map else "employee"
+    user = db.query(User).filter(User.role == target_role).first()
+
+    if not user:
+        info = role_map[target_role]
+        user = User(
+            id=info["id"],
+            full_name=info["full_name"],
+            email=info["email"],
+            hashed_password=hash_password("talenta123"),
+            role=info["role"],
+            current_title=info["current_title"]
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
+    token = create_access_token(user)
+    return AuthResponse(access_token=token, user=user)
+
+@router.get("/me", response_model=UserResponse)
+def get_current_user_profile(
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(get_db)
+):
+    """Mengambil profil pengguna yang sedang login dari header Authorization Bearer"""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token autentikasi tidak ditemukan.")
+
+    token = authorization.split(" ", 1)[1].strip()
+    data = decode_access_token(token)
+    if not data:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesi login tidak valid atau telah berakhir.")
+
+    user = db.query(User).filter(User.id == data.get("sub")).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pengguna tidak ditemukan.")
+    return user
+
+@router.get("/users", response_model=List[UserResponse])
+def get_all_users(db: Session = Depends(get_db)):
+    """Daftar seluruh akun pengguna terdaftar (Untuk panel Admin)"""
+    return db.query(User).order_by(User.created_at.desc()).all()

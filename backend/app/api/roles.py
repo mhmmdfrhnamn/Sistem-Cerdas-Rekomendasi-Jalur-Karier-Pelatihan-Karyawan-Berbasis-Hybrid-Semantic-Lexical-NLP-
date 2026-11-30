@@ -1,17 +1,24 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+import uuid
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from typing import List
 
 from app.database import get_db
 from app.models import JobRole
-from app.schemas.role import JobRoleResponse, JobRoleCreate
+from app.schemas.role import JobRoleResponse, JobRoleCreate, JobRoleUpdate
 
 router = APIRouter(prefix="/roles", tags=["Master Posisi Jabatan"])
 
 @router.get("", response_model=List[JobRoleResponse])
-def get_all_roles(db: Session = Depends(get_db)):
-    """Mengambil seluruh daftar posisi jabatan aktif"""
-    return db.query(JobRole).filter(JobRole.is_active == True).all()
+def get_all_roles(
+    include_inactive: bool = Query(False, description="Tampilkan juga jabatan non-aktif untuk Admin"),
+    db: Session = Depends(get_db)
+):
+    """Mengambil seluruh daftar posisi jabatan"""
+    query = db.query(JobRole)
+    if not include_inactive:
+        query = query.filter(JobRole.is_active == True)
+    return query.all()
 
 @router.get("/{role_id}", response_model=JobRoleResponse)
 def get_role_by_id(role_id: str, db: Session = Depends(get_db)):
@@ -24,20 +31,56 @@ def get_role_by_id(role_id: str, db: Session = Depends(get_db)):
 @router.post("", response_model=JobRoleResponse, status_code=status.HTTP_201_CREATED)
 def create_role(payload: JobRoleCreate, db: Session = Depends(get_db)):
     """Menambahkan posisi jabatan baru (Hak Akses HRD / Admin)"""
-    existing = db.query(JobRole).filter(JobRole.id == payload.id).first()
+    role_id = payload.id.strip() if payload.id else f"role_{uuid.uuid4().hex[:6]}"
+    existing = db.query(JobRole).filter(JobRole.id == role_id).first()
     if existing:
         raise HTTPException(status_code=400, detail="ID jabatan sudah terdaftar.")
 
     new_role = JobRole(
-        id=payload.id,
-        title=payload.title,
-        division=payload.division,
-        career_level=payload.career_level,
-        description=payload.description,
-        required_skills=payload.required_skills,
+        id=role_id,
+        title=payload.title.strip(),
+        division=payload.division.strip(),
+        career_level=payload.career_level.strip(),
+        description=payload.description.strip(),
+        required_skills=[s.strip() for s in payload.required_skills if s.strip()],
         is_active=payload.is_active
     )
     db.add(new_role)
     db.commit()
     db.refresh(new_role)
     return new_role
+
+@router.put("/{role_id}", response_model=JobRoleResponse)
+def update_role(role_id: str, payload: JobRoleUpdate, db: Session = Depends(get_db)):
+    """Memperbarui rincian atau syarat keahlian posisi jabatan (Admin)"""
+    role = db.query(JobRole).filter(JobRole.id == role_id).first()
+    if not role:
+        raise HTTPException(status_code=404, detail="Posisi jabatan tidak ditemukan.")
+
+    if payload.title is not None:
+        role.title = payload.title.strip()
+    if payload.division is not None:
+        role.division = payload.division.strip()
+    if payload.career_level is not None:
+        role.career_level = payload.career_level.strip()
+    if payload.description is not None:
+        role.description = payload.description.strip()
+    if payload.required_skills is not None:
+        role.required_skills = [s.strip() for s in payload.required_skills if s.strip()]
+    if payload.is_active is not None:
+        role.is_active = payload.is_active
+
+    db.commit()
+    db.refresh(role)
+    return role
+
+@router.delete("/{role_id}")
+def delete_role(role_id: str, db: Session = Depends(get_db)):
+    """Menghapus posisi jabatan dari database (Admin)"""
+    role = db.query(JobRole).filter(JobRole.id == role_id).first()
+    if not role:
+        raise HTTPException(status_code=404, detail="Posisi jabatan tidak ditemukan.")
+
+    db.delete(role)
+    db.commit()
+    return {"status": "deleted", "id": role_id, "title": role.title}
