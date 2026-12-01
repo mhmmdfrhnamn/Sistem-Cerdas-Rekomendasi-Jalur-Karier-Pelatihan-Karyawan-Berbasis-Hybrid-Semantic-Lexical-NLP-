@@ -19,6 +19,19 @@ export const apiClient = axios.create({
   timeout: 30000,
 });
 
+// Otomatis lampirkan token Bearer pada setiap request API jika pengguna sudah login
+apiClient.interceptors.request.use((config) => {
+  try {
+    const token = localStorage.getItem('talenta_token');
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {
+    // Abaikan jika localStorage tidak tersedia
+  }
+  return config;
+});
+
 export const apiService = {
   // === AUTENTIKASI & SESI ===
   async login(email: string, password: string): Promise<AuthResponse> {
