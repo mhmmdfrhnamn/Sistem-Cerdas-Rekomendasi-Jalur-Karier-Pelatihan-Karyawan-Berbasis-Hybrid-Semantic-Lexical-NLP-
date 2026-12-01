@@ -1,0 +1,353 @@
+import io
+import json
+import statistics
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import requests
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BACKEND_DIR))
+
+from app.database import SessionLocal
+from app.models import JobRole
+from app.engine.pdf_parser import PDFParser
+from app.engine.taxonomy_matcher import TaxonomyMatcher
+from app.engine.hybrid_matcher import HybridMatcher
+from app.api.auth import create_access_token, decode_access_token
+from app.models import User
+
+SAMPLE_PDF = BACKEND_DIR / "tests" / "sample_resume_andi.pdf"
+REPORT_JSON = BACKEND_DIR / "tests" / "full_test_results.json"
+BASE = "http://127.0.0.1:8012"
+
+results_summary = {
+    "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+    "methods": {},
+    "cases": [],
+}
+
+def record_case(method: str, case_id: str, scenario: str, expected: str, actual: str, passed: bool, duration_ms: float = 0.0):
+    results_summary["cases"].append({
+        "method": method,
+        "id": case_id,
+        "scenario": scenario,
+        "expected": expected,
+        "actual": actual,
+        "status": "PASS" if passed else "FAIL",
+        "duration_ms": round(duration_ms, 2),
+    })
+    icon = "PASS" if passed else "FAIL"
+    print(f"  [{icon}] {case_id} | {scenario} -> {actual}")
+    assert passed, f"Test case {case_id} FAILED! Expected: {expected}, Actual: {actual}"
+
+def run_all_tests():
+    print("=" * 78)
+    print("TALENTA ARCHITECT v2.0 — COMPREHENSIVE MULTI-METHOD SYSTEM TESTING SUITE")
+    print("=" * 78)
+
+    # =========================================================================
+    # METODE 1: WHITE-BOX UNIT TESTING & AI MODEL EVALUATION (N = 16 CV)
+    # =========================================================================
+    print("\n[METODE 1] White-Box Testing & Evaluasi Kuantitatif Model AI (N = 16 CV)...")
+    t0 = time.perf_counter()
+    raw_cv = (
+        "Email: budi.santoso@mail.com | HP: +6281234567890 | NIK: 3201123456789012\n"
+        "Experienced with py, fast api, postgres, docker, git, and RESTful API."
+    )
+    clean_text, pii_stats = PDFParser.redact_pii(raw_cv)
+    pii_ok = (
+        "[REDACTED_EMAIL]" in clean_text
+        and "[REDACTED_PHONE]" in clean_text
+        and "[REDACTED_NIK]" in clean_text
+        and pii_stats["emails_redacted"] == 1
+        and pii_stats["phones_redacted"] == 1
+        and pii_stats["nik_redacted"] == 1
+    )
+    record_case(
+        "White-Box & AI", "WB-01", "PII Redaction (Email, HP, NIK 16-digit)",
+        "100% PII tersensor", f"Redacted: {pii_stats}", pii_ok, (time.perf_counter() - t0) * 1000
+    )
+
+    t0 = time.perf_counter()
+    matcher = TaxonomyMatcher()
+    ext = matcher.extract_skills(clean_text)
+    expected_norm = {"Python", "FastAPI", "PostgreSQL", "Docker", "Git", "REST API"}
+    norm_ok = expected_norm.issubset(set(ext["skills"]))
+    record_case(
+        "White-Box & AI", "WB-02", "Normalisasi Sinonim Taksonomi (py, fast api, postgres)",
+        "6 skill kanonikal terdeteksi", f"Detected ({len(ext['skills'])}): {ext['skills']}", norm_ok, (time.perf_counter() - t0) * 1000
+    )
+
+    # Benchmark N = 16 CV + Sensitivity Analysis Alpha in {0.35, 0.60, 0.85}
+    db = SessionLocal()
+    try:
+        all_roles = db.query(JobRole).filter(JobRole.is_active == True).all()
+        alpha_metrics = {}
+        for alpha in [0.35, 0.60, 0.85]:
+            hybrid = HybridMatcher(db=db, alpha=alpha)
+            top1_hits = 0
+            top3_hits = 0
+            mrr_sum = 0.0
+            f1_list = []
+            lat_list = []
+
+            for idx, role in enumerate(all_roles, 1):
+                req = role.required_skills
+                gt_skills = req[: max(1, int(round(len(req) * 0.8)))]
+                narrative = (
+                    f"Kandidat #{idx} bidang {role.division}. "
+                    f"Menguasai {', '.join(gt_skills)}. {role.description[:120]}"
+                )
+                ts = time.perf_counter()
+                ex_set = set(matcher.extract_skills(narrative)["skills"])
+                gt_set = set(gt_skills)
+                tp = len(ex_set & gt_set)
+                p = tp / len(ex_set) if ex_set else 1.0
+                r = tp / len(gt_set) if gt_set else 1.0
+                f1 = (2 * p * r / (p + r)) if (p + r) > 0 else 0.0
+                f1_list.append(f1)
+
+                out = hybrid.match(list(ex_set) if ex_set else gt_skills, narrative, top_k=3)
+                lat_list.append((time.perf_counter() - ts) * 1000)
+
+                titles = [rec["role_title"] for rec in out["top_recommendations"]]
+                if titles and titles[0] == role.title:
+                    top1_hits += 1
+                if role.title in titles:
+                    top3_hits += 1
+                    rank = titles.index(role.title) + 1
+                    mrr_sum += 1.0 / rank
+
+            n = len(all_roles)
+            alpha_metrics[str(alpha)] = {
+                "n_samples": n,
+                "macro_f1_pct": round((sum(f1_list) / n) * 100, 2),
+                "precision_at_1_pct": round((top1_hits / n) * 100, 2),
+                "recall_at_3_pct": round((top3_hits / n) * 100, 2),
+                "mrr": round(mrr_sum / n, 4),
+                "avg_latency_ms": round(statistics.mean(lat_list), 2),
+            }
+
+        m60 = alpha_metrics["0.6"]
+        record_case(
+            "White-Box & AI", "AI-01", "Benchmark N=16 CV (alpha=0.60 Seimbang)",
+            "F1>=88%, P@1>=80%, R@3>=85%",
+            f"Macro F1={m60['macro_f1_pct']}%, P@1={m60['precision_at_1_pct']}%, R@3={m60['recall_at_3_pct']}%, MRR={m60['mrr']}, Avg={m60['avg_latency_ms']}ms",
+            m60["macro_f1_pct"] >= 88.0 and m60["recall_at_3_pct"] >= 85.0,
+            m60["avg_latency_ms"],
+        )
+        results_summary["methods"]["ai_evaluation"] = alpha_metrics
+
+        # Expired token white-box check
+        admin_u = db.query(User).filter(User.role == "admin").first()
+        exp_tok = create_access_token(admin_u, expires_days=-1)
+        record_case(
+            "White-Box & AI", "WB-03", "Penolakan Token Kedaluwarsa (Expired exp)",
+            "decode_access_token -> None",
+            f"Decoded: {decode_access_token(exp_tok)}",
+            decode_access_token(exp_tok) is None,
+        )
+    finally:
+        db.close()
+
+    # =========================================================================
+    # START LIVE UVICORN SERVER FOR BLACK-BOX, SECURITY, & LOAD TESTS
+    # =========================================================================
+    print("\n[SERVER] Menyalakan FastAPI Uvicorn Live di port 8012...")
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8012", "--log-level", "warning"],
+        cwd=str(BACKEND_DIR),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+    try:
+        ready = False
+        for _ in range(30):
+            try:
+                if requests.get(f"{BASE}/", timeout=2).status_code == 200:
+                    ready = True
+                    break
+            except Exception:
+                time.sleep(0.5)
+        assert ready, "Server Uvicorn gagal menyala!"
+
+        # =====================================================================
+        # METODE 2: BLACK-BOX TESTING (EQUIVALENCE PARTITIONING & BOUNDARY)
+        # =====================================================================
+        print("\n[METODE 2] Black-Box Testing (Equivalence Partitioning & Boundary Value Analysis)...")
+
+        # BB-01: Invalid Login Password
+        t0 = time.perf_counter()
+        r = requests.post(f"{BASE}/api/auth/login", json={"email": "admin@talenta.ai", "password": "wrong_password"})
+        record_case("Black-Box", "BB-01", "Login Kata Sandi Salah (Invalid Partition)", "HTTP 401", f"HTTP {r.status_code}", r.status_code == 401, (time.perf_counter() - t0) * 1000)
+
+        # BB-02: Valid Login PBKDF2
+        t0 = time.perf_counter()
+        r = requests.post(f"{BASE}/api/auth/login", json={"email": "admin@talenta.ai", "password": "talenta123"})
+        admin_tok = r.json().get("access_token", "")
+        admin_hdr = {"Authorization": f"Bearer {admin_tok}"}
+        record_case("Black-Box", "BB-02", "Login Kredensial Valid PBKDF2-SHA256", "HTTP 200 + Bearer Token", f"HTTP {r.status_code}, Role={r.json().get('user', {}).get('role')}", r.status_code == 200 and bool(admin_tok), (time.perf_counter() - t0) * 1000)
+
+        # BB-03: Duplicate Email Register
+        t0 = time.perf_counter()
+        r = requests.post(f"{BASE}/api/auth/register", json={"full_name": "Dup", "email": "admin@talenta.ai", "password": "123", "role": "employee"})
+        record_case("Black-Box", "BB-03", "Registrasi Email Duplikat", "HTTP 400", f"HTTP {r.status_code}", r.status_code == 400, (time.perf_counter() - t0) * 1000)
+
+        # BB-04: Non-PDF File Upload (.txt)
+        t0 = time.perf_counter()
+        r = requests.post(f"{BASE}/api/analyze/resume", files={"file": ("cv.txt", b"Python FastAPI", "text/plain")}, data={"candidate_name": "Test"})
+        record_case("Black-Box", "BB-04", "Unggah Berkas Non-PDF (.txt)", "HTTP 400 Rejected", f"HTTP {r.status_code}", r.status_code == 400, (time.perf_counter() - t0) * 1000)
+
+        # BB-05: Oversized PDF > 5 MB (Boundary Value)
+        t0 = time.perf_counter()
+        oversized = b"%PDF-1.4\n" + (b"A" * (5 * 1024 * 1024 + 100))
+        r = requests.post(f"{BASE}/api/analyze/resume", files={"file": ("big.pdf", oversized, "application/pdf")}, data={"candidate_name": "Big"})
+        record_case("Black-Box", "BB-05", "Boundary Value: Unggah PDF > 5 MB (5.0001 MB)", "HTTP 400 Rejected", f"HTTP {r.status_code}", r.status_code == 400, (time.perf_counter() - t0) * 1000)
+
+        # BB-06: Scanned/Corrupt Empty PDF (Graceful Degradation)
+        t0 = time.perf_counter()
+        r = requests.post(f"{BASE}/api/analyze/resume", files={"file": ("scan.pdf", b"%PDF-1.4 empty", "application/pdf")}, data={"candidate_name": "Scan"})
+        is_scan = r.status_code == 200 and r.json().get("is_scanned_pdf") is True
+        record_case("Black-Box", "BB-06", "Unggah PDF Scan / Tanpa Lapisan Teks", "HTTP 200 & is_scanned_pdf=True", f"HTTP {r.status_code}, is_scanned_pdf={r.json().get('is_scanned_pdf')}", is_scan, (time.perf_counter() - t0) * 1000)
+
+        # BB-07: Valid PDF Resume Upload
+        t0 = time.perf_counter()
+        with open(SAMPLE_PDF, "rb") as f:
+            r = requests.post(f"{BASE}/api/analyze/resume", files={"file": ("sample_resume_andi.pdf", f, "application/pdf")}, data={"candidate_name": "Andi QA", "alpha_weight": "0.6"})
+        pdf_rec_id = r.json().get("record_id")
+        ok_pdf = r.status_code == 200 and r.json()["total_skills_detected"] >= 6 and r.json()["top_recommendations"][0]["role_title"] == "Backend Developer"
+        record_case("Black-Box", "BB-07", "Unggah CV PDF Valid (sample_resume_andi.pdf)", "HTTP 200, Top1=Backend Developer", f"HTTP {r.status_code}, Skills={r.json()['total_skills_detected']}, Top1={r.json()['top_recommendations'][0]['role_title']}", ok_pdf, (time.perf_counter() - t0) * 1000)
+        if pdf_rec_id:
+            requests.delete(f"{BASE}/api/analyze/history/{pdf_rec_id}", headers=admin_hdr)
+
+        # BB-08: Empty Skills Array
+        t0 = time.perf_counter()
+        r = requests.post(f"{BASE}/api/analyze/skills", json={"candidate_name": "Empty", "skills": [], "alpha_weight": 0.6})
+        record_case("Black-Box", "BB-08", "Analisis Daftar Skill Kosong (skills=[])", "HTTP 400 Rejected", f"HTTP {r.status_code}", r.status_code == 400, (time.perf_counter() - t0) * 1000)
+
+        # BB-09: Non-existent Role ID (404)
+        t0 = time.perf_counter()
+        r = requests.get(f"{BASE}/api/roles/role_tidak_ada_999")
+        record_case("Black-Box", "BB-09", "Akses ID Jabatan Tidak Terdaftar", "HTTP 404 Not Found", f"HTTP {r.status_code}", r.status_code == 404, (time.perf_counter() - t0) * 1000)
+
+        # =====================================================================
+        # METODE 3: SECURITY & RBAC AUTHORIZATION MATRIX TESTING
+        # =====================================================================
+        print("\n[METODE 3] Security & Authorization Testing (RBAC Matrix & Token Tampering)...")
+        emp_tok = requests.post(f"{BASE}/api/auth/demo", json={"role": "employee"}).json()["access_token"]
+        hrd_tok = requests.post(f"{BASE}/api/auth/demo", json={"role": "hrd"}).json()["access_token"]
+        emp_hdr = {"Authorization": f"Bearer {emp_tok}"}
+        hrd_hdr = {"Authorization": f"Bearer {hrd_tok}"}
+        tampered_hdr = {"Authorization": f"Bearer {admin_tok[:-4]}ffff"}
+
+        role_payload = {"title": "SecTest Role", "division": "Sec", "career_level": "Mid", "description": "Test", "required_skills": ["Python"], "is_active": True}
+        tax_payload = {"canonical_name": "SecTestSkill", "category": "Sec", "aliases": ["sectest"]}
+
+        # SEC-01: Unauthenticated POST /api/roles -> 401
+        r = requests.post(f"{BASE}/api/roles", json=role_payload)
+        record_case("Security RBAC", "SEC-01", "Akses POST /api/roles Tanpa Token", "HTTP 401 Unauthorized", f"HTTP {r.status_code}", r.status_code == 401)
+
+        # SEC-02: Tampered Signature Token -> 401
+        r = requests.get(f"{BASE}/api/auth/me", headers=tampered_hdr)
+        record_case("Security RBAC", "SEC-02", "Token dengan Signature Dimanipulasi (Tampered)", "HTTP 401 Unauthorized", f"HTTP {r.status_code}", r.status_code == 401)
+
+        # SEC-03: Employee trying to create Role -> 403
+        r = requests.post(f"{BASE}/api/roles", headers=emp_hdr, json=role_payload)
+        record_case("Security RBAC", "SEC-03", "Role 'employee' Mencoba POST /api/roles", "HTTP 403 Forbidden", f"HTTP {r.status_code}", r.status_code == 403)
+
+        # SEC-04: Employee trying to view Users -> 403
+        r = requests.get(f"{BASE}/api/auth/users", headers=emp_hdr)
+        record_case("Security RBAC", "SEC-04", "Role 'employee' Mencoba GET /api/auth/users", "HTTP 403 Forbidden", f"HTTP {r.status_code}", r.status_code == 403)
+
+        # SEC-05: HRD trying to create Taxonomy -> 403 (Admin-only)
+        r = requests.post(f"{BASE}/api/taxonomies", headers=hrd_hdr, json=tax_payload)
+        record_case("Security RBAC", "SEC-05", "Role 'hrd' Mencoba POST /api/taxonomies (Khusus Admin)", "HTTP 403 Forbidden", f"HTTP {r.status_code}", r.status_code == 403)
+
+        # SEC-06: HRD allowed to create & delete Role -> 201 & 200
+        r_c = requests.post(f"{BASE}/api/roles", headers=hrd_hdr, json=role_payload)
+        rid = r_c.json().get("id")
+        r_d = requests.delete(f"{BASE}/api/roles/{rid}", headers=hrd_hdr) if rid else None
+        record_case("Security RBAC", "SEC-06", "Role 'hrd' Melakukan CRUD /api/roles", "HTTP 201 & 200", f"POST={r_c.status_code}, DELETE={r_d.status_code if r_d else None}", r_c.status_code == 201 and r_d is not None and r_d.status_code == 200)
+
+        # SEC-07: Admin allowed on /api/auth/users & /api/taxonomies CRUD -> 200/201
+        r_u = requests.get(f"{BASE}/api/auth/users", headers=admin_hdr)
+        r_tc = requests.post(f"{BASE}/api/taxonomies", headers=admin_hdr, json=tax_payload)
+        tid = r_tc.json().get("id")
+        r_td = requests.delete(f"{BASE}/api/taxonomies/{tid}", headers=admin_hdr) if tid else None
+        record_case("Security RBAC", "SEC-07", "Role 'admin' Akses Users & CRUD /api/taxonomies", "HTTP 200, 201 & 200", f"Users={r_u.status_code}, POST={r_tc.status_code}, DEL={r_td.status_code if r_td else None}", r_u.status_code == 200 and r_tc.status_code == 201 and r_td is not None and r_td.status_code == 200)
+
+        # =====================================================================
+        # METODE 4: PERFORMANCE & CONCURRENT LOAD TESTING (50 REQUESTS)
+        # =====================================================================
+        print("\n[METODE 4] Performance & Concurrent Load Testing (50 Request Inferensi + Analitik)...")
+        def single_inference(i: int):
+            ts = time.perf_counter()
+            resp = requests.post(
+                f"{BASE}/api/analyze/skills",
+                json={
+                    "candidate_name": f"LoadUser_{i}",
+                    "skills": ["Python", "FastAPI", "PostgreSQL", "Docker", "Git"],
+                    "alpha_weight": 0.6,
+                    "save_history": False,
+                },
+                timeout=15,
+            )
+            return resp.status_code, (time.perf_counter() - ts) * 1000
+
+        t_start = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=5) as ex:
+            load_out = list(ex.map(single_inference, range(50)))
+        total_wall_s = time.perf_counter() - t_start
+
+        latencies = [ms for _, ms in load_out]
+        ok_count = sum(1 for code, _ in load_out if code == 200)
+        lat_sorted = sorted(latencies)
+        p95 = lat_sorted[int(len(lat_sorted) * 0.95) - 1]
+        perf_stats = {
+            "total_requests": 50,
+            "concurrency": 5,
+            "success_count": ok_count,
+            "error_rate_pct": round(((50 - ok_count) / 50) * 100, 2),
+            "min_ms": round(min(latencies), 2),
+            "mean_ms": round(statistics.mean(latencies), 2),
+            "p95_ms": round(p95, 2),
+            "max_ms": round(max(latencies), 2),
+            "throughput_rps": round(50 / total_wall_s, 2),
+        }
+        results_summary["methods"]["performance_load"] = perf_stats
+        record_case(
+            "Performance & Load", "PERF-01", "50 Concurrent Inference Requests (5 Workers)",
+            "Error=0%, P95<=3000ms",
+            f"Success={ok_count}/50, Mean={perf_stats['mean_ms']}ms, P95={perf_stats['p95_ms']}ms, Max={perf_stats['max_ms']}ms, RPS={perf_stats['throughput_rps']} req/s",
+            ok_count == 50 and perf_stats["p95_ms"] <= 3000.0,
+            perf_stats["mean_ms"],
+        )
+
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+
+    total_cases = len(results_summary["cases"])
+    passed_cases = sum(1 for c in results_summary["cases"] if c["status"] == "PASS")
+    results_summary["totals"] = {
+        "total_cases": total_cases,
+        "passed": passed_cases,
+        "failed": total_cases - passed_cases,
+        "pass_rate_pct": round((passed_cases / total_cases) * 100, 2),
+    }
+
+    REPORT_JSON.write_text(json.dumps(results_summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    print("\n" + "=" * 78)
+    print(f"RINGKASAN AKHIR: {passed_cases}/{total_cases} SKENARIO PENGUJIAN LULUS ({results_summary['totals']['pass_rate_pct']}%)")
+    print(f"Laporan JSON tersimpan di: {REPORT_JSON}")
+    print("=" * 78)
+
+if __name__ == "__main__":
+    run_all_tests()

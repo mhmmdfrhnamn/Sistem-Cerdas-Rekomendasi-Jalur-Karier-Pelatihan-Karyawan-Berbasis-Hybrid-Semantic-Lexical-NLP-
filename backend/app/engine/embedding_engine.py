@@ -1,4 +1,5 @@
 import os
+import threading
 import numpy as np
 from typing import List, Union
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -7,20 +8,24 @@ from app.config import SENTENCE_MODEL_NAME
 
 class EmbeddingEngine:
     """
-    Mesin representasi vektor semantik.
+    Mesin representasi vektor semantik (Thread-Safe Singleton).
     Mendukung model Sentence-Transformers ('all-MiniLM-L6-v2') dengan
     fallback cerdas ke TF-IDF Vectorizer + L2 Normalization jika model neural belum terunduh.
     """
 
     _instance = None
+    _init_lock = threading.Lock()
+    _encode_lock = threading.Lock()
     _model = None
     _use_neural = False
     _tfidf_vectorizer = None
 
     def __new__(cls):
         if cls._instance is None:
-            cls._instance = super(EmbeddingEngine, cls).__new__(cls)
-            cls._instance._initialize()
+            with cls._init_lock:
+                if cls._instance is None:
+                    cls._instance = super(EmbeddingEngine, cls).__new__(cls)
+                    cls._instance._initialize()
         return cls._instance
 
     def _initialize(self):
@@ -57,35 +62,32 @@ class EmbeddingEngine:
             dim = 384 if self._use_neural else 100
             return np.zeros((len(texts), dim), dtype=np.float32)
 
-        if self._use_neural and self._model:
-            try:
-                embeddings = self._model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
-                return np.array(embeddings, dtype=np.float32)
-            except Exception:
-                pass
+        with self._encode_lock:
+            if self._use_neural and self._model:
+                try:
+                    embeddings = self._model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+                    return np.array(embeddings, dtype=np.float32)
+                except Exception:
+                    pass
 
-        # Fallback TF-IDF
-        if self._tfidf_vectorizer:
-            try:
-                # Fit atau transform
-                if not hasattr(self._tfidf_vectorizer, "vocabulary_"):
-                    # Fit pada teks yang masuk
+            # Fallback TF-IDF (thread-safe)
+            if self._tfidf_vectorizer:
+                try:
+                    if not hasattr(self._tfidf_vectorizer, "vocabulary_"):
+                        matrix = self._tfidf_vectorizer.fit_transform(texts)
+                    else:
+                        matrix = self._tfidf_vectorizer.transform(texts)
+
+                    dense = matrix.toarray().astype(np.float32)
+                    norms = np.linalg.norm(dense, axis=1, keepdims=True)
+                    norms[norms == 0] = 1.0
+                    return dense / norms
+                except Exception:
                     matrix = self._tfidf_vectorizer.fit_transform(texts)
-                else:
-                    matrix = self._tfidf_vectorizer.transform(texts)
-                
-                dense = matrix.toarray().astype(np.float32)
-                # L2 normalize
-                norms = np.linalg.norm(dense, axis=1, keepdims=True)
-                norms[norms == 0] = 1.0
-                return dense / norms
-            except Exception:
-                # Fit transform ulang jika ada vocabulary baru
-                matrix = self._tfidf_vectorizer.fit_transform(texts)
-                dense = matrix.toarray().astype(np.float32)
-                norms = np.linalg.norm(dense, axis=1, keepdims=True)
-                norms[norms == 0] = 1.0
-                return dense / norms
+                    dense = matrix.toarray().astype(np.float32)
+                    norms = np.linalg.norm(dense, axis=1, keepdims=True)
+                    norms[norms == 0] = 1.0
+                    return dense / norms
 
         return np.zeros((len(texts), 384), dtype=np.float32)
 

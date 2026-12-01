@@ -1,0 +1,239 @@
+{
+  "timestamp": "2026-12-02 01:08:05",
+  "methods": {
+    "ai_evaluation": {
+      "0.35": {
+        "n_samples": 16,
+        "macro_f1_pct": 98.63,
+        "precision_at_1_pct": 100.0,
+        "recall_at_3_pct": 100.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 42.71
+      },
+      "0.6": {
+        "n_samples": 16,
+        "macro_f1_pct": 98.63,
+        "precision_at_1_pct": 100.0,
+        "recall_at_3_pct": 100.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 42.82
+      },
+      "0.85": {
+        "n_samples": 16,
+        "macro_f1_pct": 98.63,
+        "precision_at_1_pct": 100.0,
+        "recall_at_3_pct": 100.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 67.24
+      }
+    },
+    "performance_load": {
+      "total_requests": 50,
+      "concurrency": 5,
+      "success_count": 50,
+      "error_rate_pct": 0.0,
+      "min_ms": 135.99,
+      "mean_ms": 415.29,
+      "p95_ms": 584.36,
+      "max_ms": 709.85,
+      "throughput_rps": 11.82
+    }
+  },
+  "cases": [
+    {
+      "method": "White-Box & AI",
+      "id": "WB-01",
+      "scenario": "PII Redaction (Email, HP, NIK 16-digit)",
+      "expected": "100% PII tersensor",
+      "actual": "Redacted: {'emails_redacted': 1, 'phones_redacted': 1, 'nik_redacted': 1}",
+      "status": "PASS",
+      "duration_ms": 0.12
+    },
+    {
+      "method": "White-Box & AI",
+      "id": "WB-02",
+      "scenario": "Normalisasi Sinonim Taksonomi (py, fast api, postgres)",
+      "expected": "6 skill kanonikal terdeteksi",
+      "actual": "Detected (6): ['Docker', 'FastAPI', 'Git', 'PostgreSQL', 'Python', 'REST API']",
+      "status": "PASS",
+      "duration_ms": 40.6
+    },
+    {
+      "method": "White-Box & AI",
+      "id": "AI-01",
+      "scenario": "Benchmark N=16 CV (alpha=0.60 Seimbang)",
+      "expected": "F1>=88%, P@1>=80%, R@3>=85%",
+      "actual": "Macro F1=98.63%, P@1=100.0%, R@3=100.0%, MRR=1.0, Avg=42.82ms",
+      "status": "PASS",
+      "duration_ms": 42.82
+    },
+    {
+      "method": "White-Box & AI",
+      "id": "WB-03",
+      "scenario": "Penolakan Token Kedaluwarsa (Expired exp)",
+      "expected": "decode_access_token -> None",
+      "actual": "Decoded: None",
+      "status": "PASS",
+      "duration_ms": 0.0
+    },
+    {
+      "method": "Black-Box",
+      "id": "BB-01",
+      "scenario": "Login Kata Sandi Salah (Invalid Partition)",
+      "expected": "HTTP 401",
+      "actual": "HTTP 401",
+      "status": "PASS",
+      "duration_ms": 245.42
+    },
+    {
+      "method": "Black-Box",
+      "id": "BB-02",
+      "scenario": "Login Kredensial Valid PBKDF2-SHA256",
+      "expected": "HTTP 200 + Bearer Token",
+      "actual": "HTTP 200, Role=admin",
+      "status": "PASS",
+      "duration_ms": 188.42
+    },
+    {
+      "method": "Black-Box",
+      "id": "BB-03",
+      "scenario": "Registrasi Email Duplikat",
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "status": "PASS",
+      "duration_ms": 16.41
+    },
+    {
+      "method": "Black-Box",
+      "id": "BB-04",
+      "scenario": "Unggah Berkas Non-PDF (.txt)",
+      "expected": "HTTP 400 Rejected",
+      "actual": "HTTP 400",
+      "status": "PASS",
+      "duration_ms": 18.43
+    },
+    {
+      "method": "Black-Box",
+      "id": "BB-05",
+      "scenario": "Boundary Value: Unggah PDF > 5 MB (5.0001 MB)",
+      "expected": "HTTP 400 Rejected",
+      "actual": "HTTP 400",
+      "status": "PASS",
+      "duration_ms": 147.77
+    },
+    {
+      "method": "Black-Box",
+      "id": "BB-06",
+      "scenario": "Unggah PDF Scan / Tanpa Lapisan Teks",
+      "expected": "HTTP 200 & is_scanned_pdf=True",
+      "actual": "HTTP 200, is_scanned_pdf=True",
+      "status": "PASS",
+      "duration_ms": 1240.49
+    },
+    {
+      "method": "Black-Box",
+      "id": "BB-07",
+      "scenario": "Unggah CV PDF Valid (sample_resume_andi.pdf)",
+      "expected": "HTTP 200, Top1=Backend Developer",
+      "actual": "HTTP 200, Skills=9, Top1=Backend Developer",
+      "status": "PASS",
+      "duration_ms": 443.28
+    },
+    {
+      "method": "Black-Box",
+      "id": "BB-08",
+      "scenario": "Analisis Daftar Skill Kosong (skills=[])",
+      "expected": "HTTP 400 Rejected",
+      "actual": "HTTP 400",
+      "status": "PASS",
+      "duration_ms": 12.79
+    },
+    {
+      "method": "Black-Box",
+      "id": "BB-09",
+      "scenario": "Akses ID Jabatan Tidak Terdaftar",
+      "expected": "HTTP 404 Not Found",
+      "actual": "HTTP 404",
+      "status": "PASS",
+      "duration_ms": 18.46
+    },
+    {
+      "method": "Security RBAC",
+      "id": "SEC-01",
+      "scenario": "Akses POST /api/roles Tanpa Token",
+      "expected": "HTTP 401 Unauthorized",
+      "actual": "HTTP 401",
+      "status": "PASS",
+      "duration_ms": 0.0
+    },
+    {
+      "method": "Security RBAC",
+      "id": "SEC-02",
+      "scenario": "Token dengan Signature Dimanipulasi (Tampered)",
+      "expected": "HTTP 401 Unauthorized",
+      "actual": "HTTP 401",
+      "status": "PASS",
+      "duration_ms": 0.0
+    },
+    {
+      "method": "Security RBAC",
+      "id": "SEC-03",
+      "scenario": "Role 'employee' Mencoba POST /api/roles",
+      "expected": "HTTP 403 Forbidden",
+      "actual": "HTTP 403",
+      "status": "PASS",
+      "duration_ms": 0.0
+    },
+    {
+      "method": "Security RBAC",
+      "id": "SEC-04",
+      "scenario": "Role 'employee' Mencoba GET /api/auth/users",
+      "expected": "HTTP 403 Forbidden",
+      "actual": "HTTP 403",
+      "status": "PASS",
+      "duration_ms": 0.0
+    },
+    {
+      "method": "Security RBAC",
+      "id": "SEC-05",
+      "scenario": "Role 'hrd' Mencoba POST /api/taxonomies (Khusus Admin)",
+      "expected": "HTTP 403 Forbidden",
+      "actual": "HTTP 403",
+      "status": "PASS",
+      "duration_ms": 0.0
+    },
+    {
+      "method": "Security RBAC",
+      "id": "SEC-06",
+      "scenario": "Role 'hrd' Melakukan CRUD /api/roles",
+      "expected": "HTTP 201 & 200",
+      "actual": "POST=201, DELETE=200",
+      "status": "PASS",
+      "duration_ms": 0.0
+    },
+    {
+      "method": "Security RBAC",
+      "id": "SEC-07",
+      "scenario": "Role 'admin' Akses Users & CRUD /api/taxonomies",
+      "expected": "HTTP 200, 201 & 200",
+      "actual": "Users=200, POST=201, DEL=200",
+      "status": "PASS",
+      "duration_ms": 0.0
+    },
+    {
+      "method": "Performance & Load",
+      "id": "PERF-01",
+      "scenario": "50 Concurrent Inference Requests (5 Workers)",
+      "expected": "Error=0%, P95<=3000ms",
+      "actual": "Success=50/50, Mean=415.29ms, P95=584.36ms, Max=709.85ms, RPS=11.82 req/s",
+      "status": "PASS",
+      "duration_ms": 415.29
+    }
+  ],
+  "totals": {
+    "total_cases": 21,
+    "passed": 21,
+    "failed": 0,
+    "pass_rate_pct": 100.0
+  }
+}
