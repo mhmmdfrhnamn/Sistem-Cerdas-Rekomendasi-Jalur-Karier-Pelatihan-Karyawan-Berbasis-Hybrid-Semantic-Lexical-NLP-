@@ -10,7 +10,7 @@ from app.database import SessionLocal
 from app.api.roles import get_all_roles, get_role_by_id, create_role, update_role, delete_role
 from app.api.courses import get_all_courses, create_course, update_course, delete_course
 from app.api.taxonomies import get_all_taxonomies, create_taxonomy, update_taxonomy, delete_taxonomy
-from app.api.auth import login_user, demo_quick_login
+from app.api.auth import login_user, demo_quick_login, create_access_token, decode_access_token
 from app.api.analytics import get_analytics_summary
 from app.api.analyze import analyze_manual_skills, get_analysis_history
 from app.schemas.analysis import ManualSkillsAnalysisRequest
@@ -48,13 +48,15 @@ def run_api_tests():
 
     db = SessionLocal()
     try:
-        # 2. Test Auth Demo & Standard Login
-        print("\n[Uji 2] Menguji Endpoint Autentikasi & Mode Demo 1-Klik (/api/auth/*)...")
+        # 2. Test Auth Demo, Standard Login & Expired Token Rejection
+        print("\n[Uji 2] Menguji Autentikasi, Mode Demo 1-Klik & Validasi Exp Token (/api/auth/*)...")
         demo_res = demo_quick_login(payload=DemoLoginRequest(role="employee"), db=db)
         assert demo_res.access_token and demo_res.user.role == "employee"
         login_res = login_user(payload=UserLoginRequest(email="admin@talenta.ai", password="talenta123"), db=db)
         assert login_res.user.role == "admin"
-        print(f"  ✓ Login Demo & Standar Berhasil: {demo_res.user.full_name} & {login_res.user.full_name}")
+        expired_tok = create_access_token(login_res.user, expires_days=-1)
+        assert decode_access_token(expired_tok) is None, "Token kedaluwarsa harus ditolak!"
+        print(f"  ✓ Login Demo, Standar & Tolak Token Kedaluwarsa Berhasil: {demo_res.user.full_name} & {login_res.user.full_name}")
 
         # 3. Test Roles & CRUD
         print("\n[Uji 3] Menguji Endpoint Master Roles & CRUD (/api/roles)...")
@@ -69,15 +71,17 @@ def run_api_tests():
                 description="Merancang dan mengevaluasi prompt LLM.",
                 required_skills=["Python", "NLP", "FastAPI"]
             ),
-            db=db
+            db=db,
+            _actor=login_res.user
         )
         updated_role = update_role(
             role_id=temp_role.id,
             payload=JobRoleUpdate(career_level="Senior"),
-            db=db
+            db=db,
+            _actor=login_res.user
         )
         assert updated_role.career_level == "Senior"
-        delete_role(role_id=temp_role.id, db=db)
+        delete_role(role_id=temp_role.id, db=db, _actor=login_res.user)
         print(f"  ✓ CRUD Jabatan (Create, Read, Update, Delete) berjalan sempurna ({len(roles)} posisi aktif).")
 
         # 4. Test Courses & Taxonomies CRUD
@@ -92,15 +96,17 @@ def run_api_tests():
                 aliases=["flutter test", "dart flutter test"],
                 category="Mobile Development"
             ),
-            db=db
+            db=db,
+            _actor=login_res.user
         )
         updated_tax = update_taxonomy(
             tax_id=temp_tax.id,
             payload=SkillTaxonomyUpdate(category="Cross-Platform Mobile"),
-            db=db
+            db=db,
+            _actor=login_res.user
         )
         assert updated_tax.category == "Cross-Platform Mobile"
-        delete_taxonomy(tax_id=temp_tax.id, db=db)
+        delete_taxonomy(tax_id=temp_tax.id, db=db, _actor=login_res.user)
         print(f"  ✓ CRUD Kamus Skill & Kursus berjalan sempurna ({len(tax_list)} istilah kamus).")
 
         # 5. Test Inference Analysis & History

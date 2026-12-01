@@ -176,6 +176,19 @@ export const App: React.FC = () => {
     localStorage.removeItem('talenta_token');
   };
 
+  // Sinkronkan perpindahan peran di Sidebar dengan token Bearer resmi dari backend
+  const handleRoleSwitch = async (newRole: UserRole) => {
+    setCurrentRole(newRole);
+    try {
+      const res = await apiService.demoLogin(newRole);
+      setCurrentUser(res.user);
+      localStorage.setItem('talenta_user', JSON.stringify(res.user));
+      localStorage.setItem('talenta_token', res.access_token);
+    } catch {
+      // Fallback tetap pindah tampilan jika backend sedang offline
+    }
+  };
+
   // Handle Preset Load
   const handleLoadPreset = async (preset: (typeof demoPresets)[0]) => {
     setSelectedFile(null);
@@ -439,7 +452,7 @@ export const App: React.FC = () => {
       activeTab={activeTab}
       setActiveTab={setActiveTab}
       currentRole={currentRole}
-      setCurrentRole={setCurrentRole}
+      setCurrentRole={handleRoleSwitch}
       currentUser={currentUser}
       onLogout={handleLogout}
       rolesCount={roles.length || analyticsStats.total_job_roles}

@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from app.database import get_db
-from app.models import JobRole
+from app.models import JobRole, User
 from app.schemas.role import JobRoleResponse, JobRoleCreate, JobRoleUpdate
+from app.api.auth import require_roles
 
 router = APIRouter(prefix="/roles", tags=["Master Posisi Jabatan"])
 
@@ -29,7 +30,11 @@ def get_role_by_id(role_id: str, db: Session = Depends(get_db)):
     return role
 
 @router.post("", response_model=JobRoleResponse, status_code=status.HTTP_201_CREATED)
-def create_role(payload: JobRoleCreate, db: Session = Depends(get_db)):
+def create_role(
+    payload: JobRoleCreate,
+    db: Session = Depends(get_db),
+    _actor: User = Depends(require_roles(["admin", "hrd"]))
+):
     """Menambahkan posisi jabatan baru (Hak Akses HRD / Admin)"""
     role_id = payload.id.strip() if payload.id else f"role_{uuid.uuid4().hex[:6]}"
     existing = db.query(JobRole).filter(JobRole.id == role_id).first()
@@ -51,8 +56,13 @@ def create_role(payload: JobRoleCreate, db: Session = Depends(get_db)):
     return new_role
 
 @router.put("/{role_id}", response_model=JobRoleResponse)
-def update_role(role_id: str, payload: JobRoleUpdate, db: Session = Depends(get_db)):
-    """Memperbarui rincian atau syarat keahlian posisi jabatan (Admin)"""
+def update_role(
+    role_id: str,
+    payload: JobRoleUpdate,
+    db: Session = Depends(get_db),
+    _actor: User = Depends(require_roles(["admin", "hrd"]))
+):
+    """Memperbarui rincian atau syarat keahlian posisi jabatan (Hak Akses HRD / Admin)"""
     role = db.query(JobRole).filter(JobRole.id == role_id).first()
     if not role:
         raise HTTPException(status_code=404, detail="Posisi jabatan tidak ditemukan.")
@@ -75,8 +85,12 @@ def update_role(role_id: str, payload: JobRoleUpdate, db: Session = Depends(get_
     return role
 
 @router.delete("/{role_id}")
-def delete_role(role_id: str, db: Session = Depends(get_db)):
-    """Menghapus posisi jabatan dari database (Admin)"""
+def delete_role(
+    role_id: str,
+    db: Session = Depends(get_db),
+    _actor: User = Depends(require_roles(["admin", "hrd"]))
+):
+    """Menghapus posisi jabatan dari database (Hak Akses HRD / Admin)"""
     role = db.query(JobRole).filter(JobRole.id == role_id).first()
     if not role:
         raise HTTPException(status_code=404, detail="Posisi jabatan tidak ditemukan.")

@@ -1,3 +1,4 @@
+import os
 import uuid
 import hashlib
 import hmac
@@ -20,7 +21,10 @@ from app.schemas.auth import (
 
 router = APIRouter(prefix="/auth", tags=["Autentikasi & Manajemen Akun"])
 
-SECRET_KEY = "talenta_architect_v2_secret_key_sistem_cerdas"
+SECRET_KEY = os.getenv(
+    "TALENTA_SECRET_KEY",
+    "talenta_architect_v2_secret_key_sistem_cerdas"
+)
 
 def hash_password(password: str) -> str:
     """
@@ -54,17 +58,16 @@ def verify_password(plain_password: str, hashed_password: Optional[str]) -> bool
         except Exception:
             return False
 
-    # Backward compatibility for simple SHA-256 hash
     legacy = hashlib.sha256(f"{SECRET_KEY}:{plain_password}".encode("utf-8")).hexdigest()
     return hmac.compare_digest(legacy, hashed_password)
 
-def create_access_token(user: User) -> str:
+def create_access_token(user: User, expires_days: int = 7) -> str:
     payload = {
         "sub": user.id,
         "email": user.email,
         "role": user.role,
         "full_name": user.full_name,
-        "exp": (datetime.utcnow() + timedelta(days=7)).isoformat()
+        "exp": (datetime.utcnow() + timedelta(days=expires_days)).isoformat()
     }
     raw_json = json.dumps(payload).encode("utf-8")
     b64_payload = base64.urlsafe_b64encode(raw_json).decode("utf-8").rstrip("=")
@@ -82,9 +85,55 @@ def decode_access_token(token: str) -> Optional[dict]:
             return None
         padded = b64_payload + "=" * (-len(b64_payload) % 4)
         payload = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
+
+        # Validasi masa berlaku token (expiration check)
+        exp_str = payload.get("exp")
+        if exp_str:
+            exp_dt = datetime.fromisoformat(exp_str)
+            if datetime.utcnow() > exp_dt:
+                return None
+
         return payload
     except Exception:
         return None
+
+def get_current_user(
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(get_db)
+) -> User:
+    """Dependency FastAPI untuk memverifikasi Bearer token & mengembalikan User aktif"""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token autentikasi tidak ditemukan. Harap masuk terlebih dahulu."
+        )
+
+    token = authorization.split(" ", 1)[1].strip()
+    data = decode_access_token(token)
+    if not data:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sesi login tidak valid atau telah kedaluwarsa. Silakan masuk ulang."
+        )
+
+    user = db.query(User).filter(User.id == data.get("sub")).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Akun pengguna tidak ditemukan."
+        )
+    return user
+
+def require_roles(allowed_roles: List[str]):
+    """Dependency factory RBAC server-side untuk mengunci endpoint sensitif berdasarkan peran"""
+    def _role_checker(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Akses ditolak: fitur ini hanya diperbolehkan untuk peran {', '.join(allowed_roles)}."
+            )
+        return current_user
+    return _role_checker
 
 @router.post("/login", response_model=AuthResponse)
 def login_user(payload: UserLoginRequest, db: Session = Depends(get_db)):
@@ -178,25 +227,14 @@ def demo_quick_login(payload: DemoLoginRequest, db: Session = Depends(get_db)):
     return AuthResponse(access_token=token, user=user)
 
 @router.get("/me", response_model=UserResponse)
-def get_current_user_profile(
-    authorization: Optional[str] = Header(None),
-    db: Session = Depends(get_db)
-):
+def get_current_user_profile(current_user: User = Depends(get_current_user)):
     """Mengambil profil pengguna yang sedang login dari header Authorization Bearer"""
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token autentikasi tidak ditemukan.")
-
-    token = authorization.split(" ", 1)[1].strip()
-    data = decode_access_token(token)
-    if not data:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesi login tidak valid atau telah berakhir.")
-
-    user = db.query(User).filter(User.id == data.get("sub")).first()
-    if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pengguna tidak ditemukan.")
-    return user
+    return current_user
 
 @router.get("/users", response_model=List[UserResponse])
-def get_all_users(db: Session = Depends(get_db)):
-    """Daftar seluruh akun pengguna terdaftar (Untuk panel Admin)"""
+def get_all_users(
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_roles(["admin"]))
+):
+    """Daftar seluruh akun pengguna terdaftar (Khusus Admin Sistem)"""
     return db.query(User).order_by(User.created_at.desc()).all()

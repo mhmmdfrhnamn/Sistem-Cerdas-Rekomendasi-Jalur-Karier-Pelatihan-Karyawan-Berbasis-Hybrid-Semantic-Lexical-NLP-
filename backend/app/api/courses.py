@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.database import get_db
-from app.models import Course
+from app.models import Course, User
 from app.schemas.course import CourseResponse, CourseCreate, CourseUpdate
+from app.api.auth import require_roles
 
 router = APIRouter(prefix="/courses", tags=["Katalog Pelatihan Terkurasi"])
 
@@ -24,8 +25,12 @@ def get_all_courses(
     return query.all()
 
 @router.post("", response_model=CourseResponse, status_code=status.HTTP_201_CREATED)
-def create_course(payload: CourseCreate, db: Session = Depends(get_db)):
-    """Menambahkan modul kursus pelatihan baru (Admin)"""
+def create_course(
+    payload: CourseCreate,
+    db: Session = Depends(get_db),
+    _actor: User = Depends(require_roles(["admin", "hrd"]))
+):
+    """Menambahkan modul kursus pelatihan baru (Hak Akses HRD / Admin)"""
     course_id = payload.id.strip() if payload.id else f"crs_{uuid.uuid4().hex[:6]}"
     existing = db.query(Course).filter(Course.id == course_id).first()
     if existing:
@@ -48,8 +53,13 @@ def create_course(payload: CourseCreate, db: Session = Depends(get_db)):
     return new_course
 
 @router.put("/{course_id}", response_model=CourseResponse)
-def update_course(course_id: str, payload: CourseUpdate, db: Session = Depends(get_db)):
-    """Memperbarui informasi modul kursus pelatihan (Admin)"""
+def update_course(
+    course_id: str,
+    payload: CourseUpdate,
+    db: Session = Depends(get_db),
+    _actor: User = Depends(require_roles(["admin", "hrd"]))
+):
+    """Memperbarui informasi modul kursus pelatihan (Hak Akses HRD / Admin)"""
     course = db.query(Course).filter(Course.id == course_id).first()
     if not course:
         raise HTTPException(status_code=404, detail="Kursus pelatihan tidak ditemukan.")
@@ -76,8 +86,12 @@ def update_course(course_id: str, payload: CourseUpdate, db: Session = Depends(g
     return course
 
 @router.delete("/{course_id}")
-def delete_course(course_id: str, db: Session = Depends(get_db)):
-    """Menghapus modul kursus pelatihan (Admin)"""
+def delete_course(
+    course_id: str,
+    db: Session = Depends(get_db),
+    _actor: User = Depends(require_roles(["admin", "hrd"]))
+):
+    """Menghapus modul kursus pelatihan (Hak Akses HRD / Admin)"""
     course = db.query(Course).filter(Course.id == course_id).first()
     if not course:
         raise HTTPException(status_code=404, detail="Kursus pelatihan tidak ditemukan.")

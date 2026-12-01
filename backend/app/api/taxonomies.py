@@ -4,12 +4,13 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.database import get_db
-from app.models import SkillTaxonomy
+from app.models import SkillTaxonomy, User
 from app.schemas.taxonomy import (
     SkillTaxonomyCreate,
     SkillTaxonomyUpdate,
     SkillTaxonomyResponse
 )
+from app.api.auth import require_roles
 
 router = APIRouter(prefix="/taxonomies", tags=["Kamus Kata Kunci & Sinonim Skill"])
 
@@ -36,8 +37,12 @@ def get_all_taxonomies(
     return items
 
 @router.post("", response_model=SkillTaxonomyResponse, status_code=status.HTTP_201_CREATED)
-def create_taxonomy(payload: SkillTaxonomyCreate, db: Session = Depends(get_db)):
-    """Menambahkan kata kunci keahlian baru beserta variasi sinonimnya (Admin)"""
+def create_taxonomy(
+    payload: SkillTaxonomyCreate,
+    db: Session = Depends(get_db),
+    _actor: User = Depends(require_roles(["admin"]))
+):
+    """Menambahkan kata kunci keahlian baru beserta variasi sinonimnya (Khusus Admin)"""
     canonical_clean = payload.canonical_name.strip()
     existing = db.query(SkillTaxonomy).filter(SkillTaxonomy.canonical_name.ilike(canonical_clean)).first()
     if existing:
@@ -63,8 +68,13 @@ def create_taxonomy(payload: SkillTaxonomyCreate, db: Session = Depends(get_db))
     return new_tax
 
 @router.put("/{tax_id}", response_model=SkillTaxonomyResponse)
-def update_taxonomy(tax_id: str, payload: SkillTaxonomyUpdate, db: Session = Depends(get_db)):
-    """Memperbarui nama keahlian, kategori, atau daftar variasi sinonimnya (Admin)"""
+def update_taxonomy(
+    tax_id: str,
+    payload: SkillTaxonomyUpdate,
+    db: Session = Depends(get_db),
+    _actor: User = Depends(require_roles(["admin"]))
+):
+    """Memperbarui nama keahlian, kategori, atau daftar variasi sinonimnya (Khusus Admin)"""
     tax = db.query(SkillTaxonomy).filter(SkillTaxonomy.id == tax_id).first()
     if not tax:
         raise HTTPException(status_code=404, detail="Data kata kunci skill tidak ditemukan.")
@@ -84,8 +94,12 @@ def update_taxonomy(tax_id: str, payload: SkillTaxonomyUpdate, db: Session = Dep
     return tax
 
 @router.delete("/{tax_id}")
-def delete_taxonomy(tax_id: str, db: Session = Depends(get_db)):
-    """Menghapus kata kunci keahlian dari kamus (Admin)"""
+def delete_taxonomy(
+    tax_id: str,
+    db: Session = Depends(get_db),
+    _actor: User = Depends(require_roles(["admin"]))
+):
+    """Menghapus kata kunci keahlian dari kamus (Khusus Admin)"""
     tax = db.query(SkillTaxonomy).filter(SkillTaxonomy.id == tax_id).first()
     if not tax:
         raise HTTPException(status_code=404, detail="Data kata kunci skill tidak ditemukan.")

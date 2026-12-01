@@ -13,14 +13,14 @@ Aplikasi Mobile Flutter resmi untuk **Sistem Cerdas Rekomendasi Karier & Pelatih
 
 2. **Portal Kandidat / Karyawan (`lib/screens/candidate_portal_screen.dart`)**
    - **Beranda & Cek CV (Guided 3-Step Flow)**:
-     - *1-Klik Sampel Profil* (Andi - Backend Dev, Salsabila - Data Analyst, Kevin - UI/UX Designer).
-     - *Unggah CV PDF* dari penyimpanan HP menggunakan `file_picker` (dilengkapi sensor otomatis Email, No. HP, dan NIK).
-     - *Editor Chip Keahlian Interaktif* (tambah & hapus skill secara langsung).
-     - *3 Pilihan Gaya Pencocokan Karier* (*Fokus Pengalaman Relevan*, *Seimbang (Disarankan)*, *Syarat Teknis Ketat*) — bebas jargon teknis!
+     - _1-Klik Sampel Profil_ (Andi - Backend Dev, Salsabila - Data Analyst, Kevin - UI/UX Designer).
+     - _Unggah CV PDF_ dari penyimpanan HP menggunakan `file_picker` (dilengkapi sensor otomatis Email, No. HP, dan NIK).
+     - _Editor Chip Keahlian Interaktif_ (tambah & hapus skill secara langsung).
+     - _3 Pilihan Gaya Pencocokan Karier_ (_Fokus Pengalaman Relevan_, _Seimbang (Disarankan)_, _Syarat Teknis Ketat_) — bebas jargon teknis!
    - **Hasil Rekomendasi Karier**:
-     - Kartu Peringkat Top-3 Karier dengan *Progress Bar* **Kecocokan Keahlian Wajib** & **Kecocokan Pengalaman**.
+     - Kartu Peringkat Top-3 Karier dengan _Progress Bar_ **Kecocokan Keahlian Wajib** & **Kecocokan Pengalaman**.
      - Daftar **Keahlian yang Sudah Dimiliki** (Hijau Emerald) dan **Keahlian yang Perlu Dipelajari** (Merah Rose — bisa diklik langsung menuju kursus).
-     - Akordeon *Lihat Cara AI Menghitung Skor Ini*.
+     - Akordeon _Lihat Cara AI Menghitung Skor Ini_.
      - **Grafik Radar Kompetensi (`CompetencyRadarWidget`)** dengan `CustomPainter`.
      - **Rekomendasi Kursus Gratis** yang langsung membuka tautan materi (`url_launcher`).
    - **Katalog Kursus & Riwayat Analisis Saya**: Pencarian 36 kursus gratis dan pemuatan ulang riwayat analisis dari database.
@@ -36,7 +36,9 @@ Aplikasi Mobile Flutter resmi untuk **Sistem Cerdas Rekomendasi Karier & Pelatih
 ## Cara Menjalankan Aplikasi Flutter & Menghubungkan ke Backend FastAPI
 
 ### 1. Jalankan Backend FastAPI terlebih dahulu
+
 Dari folder root proyek:
+
 ```bash
 cd backend
 python seed.py
@@ -44,15 +46,19 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 ### 2. Jalankan Aplikasi Mobile Flutter
+
 Dari folder `mobile/`:
+
 ```bash
 cd mobile
 flutter create .
 flutter pub get
 flutter run
 ```
+
 > **Tips Koneksi Server di HP / Emulator:**
 > Pada halaman Login aplikasi Flutter, klik ikon **Pengaturan Server** di pojok kanan atas:
+>
 > - Untuk **Windows Desktop / Web Chrome**: `http://127.0.0.1:8000/api`
 > - Untuk **Android Emulator**: `http://10.0.2.2:8000/api`
 > - Untuk **HP Android Fisik (Wi-Fi yang sama)**: `http://<IP_LAPTOP_ANDA>:8000/api`
