@@ -5,8 +5,8 @@ import '../services/api_service.dart';
 
 class AdminHrdPortalScreen extends StatefulWidget {
   final UserProfile currentUser;
-  final VoidCallback onLogout;
-  final void Function(String role) onSwitchRole;
+  final Future<void> Function() onLogout;
+  final Future<void> Function(String role) onSwitchRole;
 
   const AdminHrdPortalScreen({
     super.key,
@@ -40,6 +40,7 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
   List<SkillTaxonomyModel> _taxonomies = [];
 
   final _roleSearchCtrl = TextEditingController();
+  final _courseSearchCtrl = TextEditingController();
   final _taxSearchCtrl = TextEditingController();
 
   @override
@@ -47,6 +48,52 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
     super.initState();
     _selectedIndex = widget.currentUser.role == 'admin' ? 1 : 0;
     _refreshAllData();
+  }
+
+  @override
+  void dispose() {
+    _roleSearchCtrl.dispose();
+    _courseSearchCtrl.dispose();
+    _taxSearchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _showSnack(String msg, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: isError ? TalentaTheme.roseGap : TalentaTheme.slateNavy,
+      ),
+    );
+  }
+
+  Future<bool> _confirmDelete(String entityType, String label) async {
+    final res = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          'Hapus $entityType?',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'Apakah Anda yakin ingin menghapus "$label"? Tindakan ini langsung memperbarui database.',
+          style: const TextStyle(fontSize: 12.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: TalentaTheme.roseGap),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Ya, Hapus'),
+          ),
+        ],
+      ),
+    );
+    return res == true;
   }
 
   Future<void> _refreshAllData() async {
@@ -83,7 +130,7 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
   }
 
   // ===========================================================================
-  // DIALOG CRUD POSISI JABATAN (TAMBAH / EDIT)
+  // DIALOG FULL CRUD POSISI JABATAN (TAMBAH / EDIT)
   // ===========================================================================
   void _showRoleFormDialog({JobRoleModel? existing}) {
     final titleCtrl = TextEditingController(text: existing?.title ?? '');
@@ -151,61 +198,81 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
+              final titleVal = titleCtrl.text.trim();
+              final divVal = divCtrl.text.trim();
+              final levelVal = levelCtrl.text.trim();
+              final descVal = descCtrl.text.trim();
               final skills = skillsCtrl.text
                   .split(',')
                   .map((s) => s.trim())
                   .where((s) => s.isNotEmpty)
                   .toList();
-              if (titleCtrl.text.trim().isEmpty || skills.isEmpty) return;
+              if (titleVal.isEmpty || skills.isEmpty) {
+                _showSnack('Nama jabatan dan minimal 1 skill wajib diisi.', isError: true);
+                return;
+              }
 
               Navigator.pop(ctx);
               try {
                 if (existing != null) {
                   await ApiService.updateRole(
                     id: existing.id,
-                    title: titleCtrl.text.trim(),
-                    division: divCtrl.text.trim(),
-                    careerLevel: levelCtrl.text.trim(),
-                    description: descCtrl.text.trim(),
+                    title: titleVal,
+                    division: divVal,
+                    careerLevel: levelVal,
+                    description: descVal,
                     requiredSkills: skills,
                   );
+                  _showSnack('Jabatan "$titleVal" berhasil diperbarui.');
                 } else {
                   await ApiService.createRole(
-                    title: titleCtrl.text.trim(),
-                    division: divCtrl.text.trim(),
-                    careerLevel: levelCtrl.text.trim(),
-                    description: descCtrl.text.trim().isEmpty
-                        ? 'Standar posisi ${titleCtrl.text.trim()}'
-                        : descCtrl.text.trim(),
+                    title: titleVal,
+                    division: divVal,
+                    careerLevel: levelVal,
+                    description: descVal.isEmpty
+                        ? 'Standar posisi $titleVal'
+                        : descVal,
                     requiredSkills: skills,
                   );
+                  _showSnack('Jabatan "$titleVal" berhasil ditambahkan.');
                 }
-                _refreshAllData();
-              } catch (_) {}
+                await _refreshAllData();
+              } catch (e) {
+                _showSnack(e.toString().replaceAll('Exception: ', ''), isError: true);
+              }
             },
             child: const Text('Simpan Jabatan'),
           ),
         ],
       ),
-    );
+    ).then((_) {
+      titleCtrl.dispose();
+      divCtrl.dispose();
+      levelCtrl.dispose();
+      descCtrl.dispose();
+      skillsCtrl.dispose();
+    });
   }
 
   // ===========================================================================
-  // DIALOG CRUD KURSUS PELATIHAN (TAMBAH)
+  // DIALOG FULL CRUD KURSUS PELATIHAN (TAMBAH / EDIT)
   // ===========================================================================
-  void _showCourseFormDialog() {
-    final titleCtrl = TextEditingController();
-    final skillCtrl = TextEditingController();
-    final platformCtrl = TextEditingController(text: 'Dicoding');
-    final hoursCtrl = TextEditingController(text: '12');
-    final urlCtrl = TextEditingController(text: 'https://www.dicoding.com');
+  void _showCourseFormDialog({CourseModel? existing}) {
+    final titleCtrl = TextEditingController(text: existing?.title ?? '');
+    final skillCtrl = TextEditingController(text: existing?.targetSkill ?? '');
+    final platformCtrl = TextEditingController(text: existing?.platform ?? 'Dicoding');
+    final levelCtrl = TextEditingController(text: existing?.level ?? 'Intermediate');
+    final hoursCtrl =
+        TextEditingController(text: (existing?.durationHours ?? 12).toString());
+    final urlCtrl =
+        TextEditingController(text: existing?.courseUrl ?? 'https://www.dicoding.com');
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(
-          'Tambah Kursus Pelatihan Baru',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        title: Text(
+          existing != null ? 'Edit Kursus Pelatihan' : 'Tambah Kursus Pelatihan Baru',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         ),
         content: SingleChildScrollView(
           child: Column(
@@ -230,6 +297,12 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
               ),
               const SizedBox(height: 10),
               TextField(
+                controller: levelCtrl,
+                style: const TextStyle(fontSize: 12.5),
+                decoration: const InputDecoration(labelText: 'Level (Beginner/Intermediate/Advanced)'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
                 controller: hoursCtrl,
                 keyboardType: TextInputType.number,
                 style: const TextStyle(fontSize: 12.5),
@@ -251,40 +324,78 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
-              if (titleCtrl.text.trim().isEmpty || skillCtrl.text.trim().isEmpty) return;
+              final titleVal = titleCtrl.text.trim();
+              final skillVal = skillCtrl.text.trim();
+              final platformVal = platformCtrl.text.trim();
+              final levelVal = levelCtrl.text.trim();
+              final durationVal = int.tryParse(hoursCtrl.text.trim()) ?? 12;
+              final urlVal = urlCtrl.text.trim();
+
+              if (titleVal.isEmpty || skillVal.isEmpty) {
+                _showSnack('Judul kursus dan target keahlian wajib diisi.', isError: true);
+                return;
+              }
               Navigator.pop(ctx);
               try {
-                await ApiService.createCourse(
-                  title: titleCtrl.text.trim(),
-                  platform: platformCtrl.text.trim(),
-                  targetSkill: skillCtrl.text.trim(),
-                  durationHours: int.tryParse(hoursCtrl.text.trim()) ?? 12,
-                  courseUrl: urlCtrl.text.trim(),
-                );
-                _refreshAllData();
-              } catch (_) {}
+                if (existing != null) {
+                  await ApiService.updateCourse(
+                    id: existing.id,
+                    title: titleVal,
+                    platform: platformVal,
+                    targetSkill: skillVal,
+                    level: levelVal,
+                    durationHours: durationVal,
+                    courseUrl: urlVal,
+                  );
+                  _showSnack('Kursus "$titleVal" berhasil diperbarui.');
+                } else {
+                  await ApiService.createCourse(
+                    title: titleVal,
+                    platform: platformVal,
+                    targetSkill: skillVal,
+                    level: levelVal,
+                    durationHours: durationVal,
+                    courseUrl: urlVal,
+                  );
+                  _showSnack('Kursus "$titleVal" berhasil ditambahkan.');
+                }
+                await _refreshAllData();
+              } catch (e) {
+                _showSnack(e.toString().replaceAll('Exception: ', ''), isError: true);
+              }
             },
             child: const Text('Simpan Kursus'),
           ),
         ],
       ),
-    );
+    ).then((_) {
+      titleCtrl.dispose();
+      skillCtrl.dispose();
+      platformCtrl.dispose();
+      levelCtrl.dispose();
+      hoursCtrl.dispose();
+      urlCtrl.dispose();
+    });
   }
 
   // ===========================================================================
-  // DIALOG CRUD KAMUS SKILL & SINONIM (TAMBAH)
+  // DIALOG FULL CRUD KAMUS SKILL & SINONIM (TAMBAH / EDIT)
   // ===========================================================================
-  void _showTaxonomyFormDialog() {
-    final nameCtrl = TextEditingController();
-    final catCtrl = TextEditingController(text: 'Mobile & Frontend');
-    final aliasCtrl = TextEditingController();
+  void _showTaxonomyFormDialog({SkillTaxonomyModel? existing}) {
+    final nameCtrl = TextEditingController(text: existing?.canonicalName ?? '');
+    final catCtrl = TextEditingController(text: existing?.category ?? 'Mobile & Frontend');
+    final aliasCtrl = TextEditingController(
+      text: existing != null ? existing.aliases.join(', ') : '',
+    );
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(
-          'Tambah Kata Kunci & Sinonim Skill',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        title: Text(
+          existing != null
+              ? 'Edit Kamus Skill: ${existing.canonicalName}'
+              : 'Tambah Kata Kunci & Sinonim Skill',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         ),
         content: SingleChildScrollView(
           child: Column(
@@ -322,29 +433,53 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
-              if (nameCtrl.text.trim().isEmpty) return;
+              final nameVal = nameCtrl.text.trim();
+              final catVal = catCtrl.text.trim();
+              if (nameVal.isEmpty) {
+                _showSnack('Nama keahlian utama wajib diisi.', isError: true);
+                return;
+              }
               final aliases = aliasCtrl.text
                   .split(',')
                   .map((s) => s.trim().toLowerCase())
                   .where((s) => s.isNotEmpty)
                   .toList();
+              final finalAliases = aliases.isEmpty
+                  ? [nameVal.toLowerCase()]
+                  : aliases;
+
               Navigator.pop(ctx);
               try {
-                await ApiService.createTaxonomy(
-                  canonicalName: nameCtrl.text.trim(),
-                  category: catCtrl.text.trim(),
-                  aliases: aliases.isEmpty
-                      ? [nameCtrl.text.trim().toLowerCase()]
-                      : aliases,
-                );
-                _refreshAllData();
-              } catch (_) {}
+                if (existing != null) {
+                  await ApiService.updateTaxonomy(
+                    id: existing.id,
+                    canonicalName: nameVal,
+                    category: catVal,
+                    aliases: finalAliases,
+                  );
+                  _showSnack('Kamus skill "$nameVal" berhasil diperbarui.');
+                } else {
+                  await ApiService.createTaxonomy(
+                    canonicalName: nameVal,
+                    category: catVal,
+                    aliases: finalAliases,
+                  );
+                  _showSnack('Kamus skill "$nameVal" berhasil ditambahkan.');
+                }
+                await _refreshAllData();
+              } catch (e) {
+                _showSnack(e.toString().replaceAll('Exception: ', ''), isError: true);
+              }
             },
             child: const Text('Simpan ke Kamus'),
           ),
         ],
       ),
-    );
+    ).then((_) {
+      nameCtrl.dispose();
+      catCtrl.dispose();
+      aliasCtrl.dispose();
+    });
   }
 
   @override
@@ -373,11 +508,11 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.switch_account_rounded),
-            onSelected: (value) {
+            onSelected: (value) async {
               if (value == 'logout') {
-                widget.onLogout();
+                await widget.onLogout();
               } else {
-                widget.onSwitchRole(value);
+                await widget.onSwitchRole(value);
               }
             },
             itemBuilder: (ctx) => [
@@ -448,7 +583,7 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
   }
 
   // ===========================================================================
-  // TAB 1: RINGKASAN ANALITIK HRD & KESIAPAN TIM (STITCH SCREEN 4)
+  // TAB 1: RINGKASAN ANALITIK HRD & KESIAPAN TIM
   // ===========================================================================
   Widget _buildHrdAnalyticsTab() {
     final missingList = _topMissingSkills.isNotEmpty
@@ -460,48 +595,47 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
             {'skill': 'Machine Learning', 'count': 7},
           ];
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // 3 Compact KPI Metric Cards
-          Row(
-            children: [
-              Expanded(
-                child: _kpiCard(
-                  label: 'Total Kandidat',
-                  value: '${_stats["total_evaluations_run"] ?? 4} Orang',
-                  sub: 'Sudah dievaluasi',
-                  color: TalentaTheme.skyPrimary,
+    return RefreshIndicator(
+      onRefresh: _refreshAllData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _kpiCard(
+                    label: 'Total Kandidat',
+                    value: '${_stats["total_evaluations_run"] ?? 4} Orang',
+                    sub: 'Sudah dievaluasi',
+                    color: TalentaTheme.skyPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _kpiCard(
-                  label: 'Siap Promosi',
-                  value: '${_stats["qualified_percentage"] ?? 75.0}%',
-                  sub: 'Kecocokan ≥ 75%',
-                  color: TalentaTheme.emeraldMatch,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _kpiCard(
+                    label: 'Siap Promosi',
+                    value: '${_stats["qualified_percentage"] ?? 75.0}%',
+                    sub: 'Kecocokan ≥ 75%',
+                    color: TalentaTheme.emeraldMatch,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _kpiCard(
-                  label: 'Rata-rata Kurang',
-                  value: '${_stats["avg_gap_per_candidate"] ?? 1.8} Skill',
-                  sub: 'Per kandidat',
-                  color: TalentaTheme.roseGap,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _kpiCard(
+                    label: 'Rata-rata Kurang',
+                    value: '${_stats["avg_gap_per_candidate"] ?? 1.8} Skill',
+                    sub: 'Per kandidat',
+                    color: TalentaTheme.roseGap,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
+              ],
+            ),
+            const SizedBox(height: 14),
 
-          // Skill Gap Frequency Card
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+            TalentaTheme.buildCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -568,13 +702,9 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
 
-          // Recent Candidate Evaluations List
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+            TalentaTheme.buildCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -651,8 +781,8 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -663,33 +793,31 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
     required String sub,
     required Color color,
   }) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(11),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: TalentaTheme.slate500,
-              ),
+    return TalentaTheme.buildCard(
+      padding: const EdgeInsets.all(11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: TalentaTheme.slate500,
             ),
-            const SizedBox(height: 5),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: color,
             ),
-            const SizedBox(height: 2),
-            Text(sub, style: const TextStyle(fontSize: 9.5, color: TalentaTheme.slate400)),
-          ],
-        ),
+          ),
+          const SizedBox(height: 2),
+          Text(sub, style: const TextStyle(fontSize: 9.5, color: TalentaTheme.slate400)),
+        ],
       ),
     );
   }
@@ -704,238 +832,306 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
       return r.title.toLowerCase().contains(q) || r.division.toLowerCase().contains(q);
     }).toList();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Daftar Standar Posisi Jabatan (${_roles.length})',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: TalentaTheme.slateNavy,
+    return RefreshIndicator(
+      onRefresh: _refreshAllData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Daftar Standar Posisi Jabatan (${_roles.length})',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: TalentaTheme.slateNavy,
+                        ),
                       ),
-                    ),
-                    const Text(
-                      'Tambah, ubah, atau hapus jabatan beserta syarat keahliannya',
-                      style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
-                    ),
-                  ],
+                      const Text(
+                        'Tambah, ubah, atau hapus jabatan beserta syarat keahliannya',
+                        style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              ElevatedButton.icon(
-                onPressed: () => _showRoleFormDialog(),
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('Tambah'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _roleSearchCtrl,
-            onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontSize: 12.5),
-            decoration: const InputDecoration(
-              hintText: 'Cari nama jabatan atau divisi...',
-              prefixIcon: Icon(Icons.search, size: 18),
+                ElevatedButton.icon(
+                  onPressed: () => _showRoleFormDialog(),
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text('Tambah'),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 12),
-          ...filtered.map(
-            (role) => Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: TalentaTheme.skyLight,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '${role.careerLevel} • ${role.division}',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: TalentaTheme.skyPrimary,
+            const SizedBox(height: 12),
+            TextField(
+              controller: _roleSearchCtrl,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(fontSize: 12.5),
+              decoration: const InputDecoration(
+                hintText: 'Cari nama jabatan atau divisi...',
+                prefixIcon: Icon(Icons.search, size: 18),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ...filtered.map(
+              (role) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: TalentaTheme.buildCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: TalentaTheme.skyLight,
+                              borderRadius: BorderRadius.circular(6),
                             ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: TalentaTheme.emeraldBg,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            'Aktif',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: TalentaTheme.emeraldMatch,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      role.title,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: TalentaTheme.slateNavy,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      role.description,
-                      style: const TextStyle(fontSize: 11.5, color: TalentaTheme.slate600),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: role.requiredSkills
-                          .map(
-                            (s) => Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: TalentaTheme.slate100,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: TalentaTheme.slate200),
+                            child: Text(
+                              '${role.careerLevel} • ${role.division}',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: TalentaTheme.skyPrimary,
                               ),
-                              child: Text(
-                                s,
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: TalentaTheme.slate700,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: TalentaTheme.emeraldBg,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'Aktif',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: TalentaTheme.emeraldMatch,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        role.title,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: TalentaTheme.slateNavy,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        role.description,
+                        style: const TextStyle(fontSize: 11.5, color: TalentaTheme.slate600),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: role.requiredSkills
+                            .map(
+                              (s) => Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: TalentaTheme.slate100,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: TalentaTheme.slate200),
+                                ),
+                                child: Text(
+                                  s,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: TalentaTheme.slate700,
+                                  ),
                                 ),
                               ),
+                            )
+                            .toList(),
+                      ),
+                      const Divider(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton.icon(
+                            onPressed: () => _showRoleFormDialog(existing: role),
+                            icon: const Icon(Icons.edit_outlined, size: 15),
+                            label: const Text('Edit Jabatan', style: TextStyle(fontSize: 11.5)),
+                          ),
+                          const SizedBox(width: 6),
+                          TextButton.icon(
+                            onPressed: () async {
+                              if (await _confirmDelete('Jabatan', role.title)) {
+                                try {
+                                  await ApiService.deleteRole(role.id);
+                                  _showSnack('Jabatan "${role.title}" telah dihapus.');
+                                  await _refreshAllData();
+                                } catch (e) {
+                                  _showSnack(
+                                    e.toString().replaceAll('Exception: ', ''),
+                                    isError: true,
+                                  );
+                                }
+                              }
+                            },
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              size: 15,
+                              color: TalentaTheme.roseGap,
                             ),
-                          )
-                          .toList(),
-                    ),
-                    const Divider(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton.icon(
-                          onPressed: () => _showRoleFormDialog(existing: role),
-                          icon: const Icon(Icons.edit_outlined, size: 15),
-                          label: const Text('Edit Jabatan', style: TextStyle(fontSize: 11.5)),
+                            label: const Text(
+                              'Hapus',
+                              style: TextStyle(fontSize: 11.5, color: TalentaTheme.roseGap),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // TAB 3: KELOLA KATALOG KURSUS (FULL CRUD + SEARCH + EDIT + KONFIRMASI HAPUS)
+  // ===========================================================================
+  Widget _buildManageCoursesCrudTab() {
+    final q = _courseSearchCtrl.text.trim().toLowerCase();
+    final filtered = _courses.where((c) {
+      if (q.isEmpty) return true;
+      return c.title.toLowerCase().contains(q) ||
+          c.targetSkill.toLowerCase().contains(q) ||
+          c.platform.toLowerCase().contains(q);
+    }).toList();
+
+    return RefreshIndicator(
+      onRefresh: _refreshAllData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Kelola Katalog Kursus (${_courses.length})',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: TalentaTheme.slateNavy,
                         ),
-                        const SizedBox(width: 6),
-                        TextButton.icon(
-                          onPressed: () async {
-                            await ApiService.deleteRole(role.id);
-                            _refreshAllData();
-                          },
+                      ),
+                      const Text(
+                        'Tambah, edit, atau hapus modul pelatihan gratis penutup gap',
+                        style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
+                      ),
+                    ],
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () => _showCourseFormDialog(),
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text('Tambah'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _courseSearchCtrl,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(fontSize: 12.5),
+              decoration: const InputDecoration(
+                hintText: 'Cari judul kursus, target skill, atau platform...',
+                prefixIcon: Icon(Icons.search, size: 18),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ...filtered.map(
+              (crs) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: TalentaTheme.buildCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: ListTile(
+                    title: Text(
+                      crs.title,
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                    ),
+                    subtitle: Text(
+                      'Skill: ${crs.targetSkill} • ${crs.platform} • ${crs.level} (${crs.durationHours} Jam)',
+                      style: const TextStyle(fontSize: 11, color: TalentaTheme.slate500),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Edit Kursus',
+                          icon: const Icon(
+                            Icons.edit_outlined,
+                            color: TalentaTheme.skyPrimary,
+                            size: 18,
+                          ),
+                          onPressed: () => _showCourseFormDialog(existing: crs),
+                        ),
+                        IconButton(
+                          tooltip: 'Hapus Kursus',
                           icon: const Icon(
                             Icons.delete_outline,
-                            size: 15,
                             color: TalentaTheme.roseGap,
+                            size: 18,
                           ),
-                          label: const Text(
-                            'Hapus',
-                            style: TextStyle(fontSize: 11.5, color: TalentaTheme.roseGap),
-                          ),
+                          onPressed: () async {
+                            if (await _confirmDelete('Kursus', crs.title)) {
+                              try {
+                                await ApiService.deleteCourse(crs.id);
+                                _showSnack('Kursus "${crs.title}" telah dihapus.');
+                                await _refreshAllData();
+                              } catch (e) {
+                                _showSnack(
+                                  e.toString().replaceAll('Exception: ', ''),
+                                  isError: true,
+                                );
+                              }
+                            }
+                          },
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   // ===========================================================================
-  // TAB 3: KELOLA KATALOG KURSUS (FULL CRUD)
-  // ===========================================================================
-  Widget _buildManageCoursesCrudTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Kelola Katalog Kursus (${_courses.length})',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: TalentaTheme.slateNavy,
-                      ),
-                    ),
-                    const Text(
-                      'Modul pelatihan gratis penutup kekurangan skill kandidat',
-                      style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
-                    ),
-                  ],
-                ),
-              ),
-              ElevatedButton.icon(
-                onPressed: _showCourseFormDialog,
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('Tambah'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ..._courses.map(
-            (crs) => Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: ListTile(
-                title: Text(
-                  crs.title,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
-                ),
-                subtitle: Text(
-                  'Target Skill: ${crs.targetSkill} • ${crs.platform} (${crs.durationHours} Jam)',
-                  style: const TextStyle(fontSize: 11, color: TalentaTheme.slate500),
-                ),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline, color: TalentaTheme.roseGap, size: 18),
-                  onPressed: () async {
-                    await ApiService.deleteCourse(crs.id);
-                    _refreshAllData();
-                  },
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ===========================================================================
-  // TAB 4: KELOLA KAMUS KATA KUNCI & SINONIM SKILL (FULL CRUD)
+  // TAB 4: KELOLA KAMUS KATA KUNCI & SINONIM SKILL (FULL CRUD + EDIT + KONFIRMASI)
   // ===========================================================================
   Widget _buildManageTaxonomyCrudTab() {
     final q = _taxSearchCtrl.text.trim().toLowerCase();
@@ -946,137 +1142,159 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
           t.aliases.any((a) => a.toLowerCase().contains(q));
     }).toList();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Kamus Kata Kunci & Sinonim (${_taxonomies.length})',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: TalentaTheme.slateNavy,
+    return RefreshIndicator(
+      onRefresh: _refreshAllData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Kamus Kata Kunci & Sinonim (${_taxonomies.length})',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: TalentaTheme.slateNavy,
+                        ),
                       ),
-                    ),
-                    const Text(
-                      'AI mengenali variasi singkatan skill di CV tanpa rumus rumit',
-                      style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
-                    ),
-                  ],
+                      const Text(
+                        'AI mengenali variasi singkatan skill di CV tanpa rumus rumit',
+                        style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              ElevatedButton.icon(
-                onPressed: _showTaxonomyFormDialog,
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('Tambah'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _taxSearchCtrl,
-            onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontSize: 12.5),
-            decoration: const InputDecoration(
-              hintText: 'Cari keahlian atau singkatan (misal: k8s, python, react)...',
-              prefixIcon: Icon(Icons.search, size: 18),
+                ElevatedButton.icon(
+                  onPressed: () => _showTaxonomyFormDialog(),
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text('Tambah'),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 12),
-          ...filtered.map(
-            (tax) => Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: Padding(
-                padding: const EdgeInsets.all(13),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          tax.canonicalName,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13.5,
-                            color: TalentaTheme.slateNavy,
+            const SizedBox(height: 12),
+            TextField(
+              controller: _taxSearchCtrl,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(fontSize: 12.5),
+              decoration: const InputDecoration(
+                hintText: 'Cari keahlian atau singkatan (misal: k8s, python, react)...',
+                prefixIcon: Icon(Icons.search, size: 18),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ...filtered.map(
+              (tax) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: TalentaTheme.buildCard(
+                  padding: const EdgeInsets.all(13),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              tax.canonicalName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
+                                color: TalentaTheme.slateNavy,
+                              ),
+                            ),
                           ),
-                        ),
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: TalentaTheme.purpleBg,
-                                borderRadius: BorderRadius.circular(6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: TalentaTheme.purpleBg,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              tax.category,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: TalentaTheme.purpleAdmin,
                               ),
-                              child: Text(
-                                tax.category,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: TalentaTheme.purpleAdmin,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Edit Kamus Skill',
+                            onPressed: () => _showTaxonomyFormDialog(existing: tax),
+                            icon: const Icon(
+                              Icons.edit_outlined,
+                              size: 17,
+                              color: TalentaTheme.skyPrimary,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Hapus Kamus Skill',
+                            onPressed: () async {
+                              if (await _confirmDelete('Kamus Skill', tax.canonicalName)) {
+                                try {
+                                  await ApiService.deleteTaxonomy(tax.id);
+                                  _showSnack('Kamus skill "${tax.canonicalName}" telah dihapus.');
+                                  await _refreshAllData();
+                                } catch (e) {
+                                  _showSnack(
+                                    e.toString().replaceAll('Exception: ', ''),
+                                    isError: true,
+                                  );
+                                }
+                              }
+                            },
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              size: 17,
+                              color: TalentaTheme.roseGap,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'Variasi Kata di CV yang Dikenali Otomatis:',
+                        style: TextStyle(fontSize: 10.5, color: TalentaTheme.slate500),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: tax.aliases
+                            .map(
+                              (a) => Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: TalentaTheme.skyLight,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  a,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontFamily: 'monospace',
+                                    fontWeight: FontWeight.w600,
+                                    color: TalentaTheme.skyPrimary,
+                                  ),
                                 ),
                               ),
-                            ),
-                            IconButton(
-                              onPressed: () async {
-                                await ApiService.deleteTaxonomy(tax.id);
-                                _refreshAllData();
-                              },
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                size: 17,
-                                color: TalentaTheme.roseGap,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const Text(
-                      'Variasi Kata di CV yang Dikenali Otomatis:',
-                      style: TextStyle(fontSize: 10.5, color: TalentaTheme.slate500),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: tax.aliases
-                          .map(
-                            (a) => Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: TalentaTheme.skyLight,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                a,
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontFamily: 'monospace',
-                                  fontWeight: FontWeight.w600,
-                                  color: TalentaTheme.skyPrimary,
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ],
+                            )
+                            .toList(),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

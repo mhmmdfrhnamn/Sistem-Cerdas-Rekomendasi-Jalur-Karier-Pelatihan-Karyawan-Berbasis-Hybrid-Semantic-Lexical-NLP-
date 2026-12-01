@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Unified Design System Colors & Theme (100% Synchronized with Web React & Google Stitch)
+/// Kompatibel lintas versi Flutter 3.16 hingga 3.32+ (tanpa CardTheme/CardThemeData breaking change & tanpa withValues).
 class TalentaTheme {
   // Primary Corporate Palette
   static const Color slateNavy = Color(0xFF0F172A);
@@ -28,9 +29,47 @@ class TalentaTheme {
 
   static const Color amberWarn = Color(0xFFD97706);
   static const Color amberBg = Color(0xFFFFFBEB);
+  static const Color amberBorder = Color(0xFFFDE68A);
 
   static const Color purpleAdmin = Color(0xFF7C3AED);
   static const Color purpleBg = Color(0xFFF5F3FF);
+
+  static RoundedRectangleBorder cardShape({
+    Color borderColor = slate200,
+    double borderWidth = 1.0,
+    double radius = 14.0,
+  }) {
+    return RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: BorderSide(color: borderColor, width: borderWidth),
+    );
+  }
+
+  /// Helper pembuat kartu konsisten lintas versi Flutter SDK
+  static Widget buildCard({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(16),
+    EdgeInsetsGeometry? margin,
+    Color borderColor = slate200,
+    double borderWidth = 1.0,
+    double radius = 14.0,
+    Color color = Colors.white,
+  }) {
+    return Card(
+      color: color,
+      elevation: 0,
+      margin: margin ?? EdgeInsets.zero,
+      shape: cardShape(
+        borderColor: borderColor,
+        borderWidth: borderWidth,
+        radius: radius,
+      ),
+      child: Padding(
+        padding: padding,
+        child: child,
+      ),
+    );
+  }
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -48,14 +87,6 @@ class TalentaTheme {
         elevation: 0,
         centerTitle: false,
       ),
-      cardTheme: CardTheme(
-        color: Colors.white,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: slate200, width: 1),
-        ),
-      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: skyPrimary,
@@ -69,6 +100,16 @@ class TalentaTheme {
             fontWeight: FontWeight.w700,
             fontSize: 13,
           ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: skyPrimary,
+          side: const BorderSide(color: skyPrimary),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

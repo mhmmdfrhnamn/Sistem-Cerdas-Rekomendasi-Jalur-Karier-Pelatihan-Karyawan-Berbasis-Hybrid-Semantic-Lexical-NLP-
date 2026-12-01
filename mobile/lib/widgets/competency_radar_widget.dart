@@ -27,73 +27,70 @@ class CompetencyRadarWidget extends StatelessWidget {
         .map((s) => userSet.contains(s.toLowerCase()) ? 1.0 : 0.28)
         .toList();
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: TalentaTheme.skyLight,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.radar_rounded,
-                    size: 18,
-                    color: TalentaTheme.skyPrimary,
-                  ),
+    return TalentaTheme.buildCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: TalentaTheme.skyLight,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Peta Kekuatan Keahlian Anda',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
-                          color: TalentaTheme.slateNavy,
-                        ),
-                      ),
-                      Text(
-                        'Perbandingan terhadap standar $targetRoleTitle',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: TalentaTheme.slate500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 220,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: _RadarChartPainter(
-                  labels: skillsToPlot,
-                  values: values,
+                child: const Icon(
+                  Icons.radar_rounded,
+                  size: 18,
+                  color: TalentaTheme.skyPrimary,
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Peta Kekuatan Keahlian Anda',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: TalentaTheme.slateNavy,
+                      ),
+                    ),
+                    Text(
+                      'Perbandingan terhadap standar $targetRoleTitle',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: TalentaTheme.slate500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 220,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _RadarChartPainter(
+                labels: skillsToPlot,
+                values: values,
+              ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _legendDot(TalentaTheme.skyPrimary, 'Keahlian Anda'),
-                const SizedBox(width: 16),
-                _legendDot(TalentaTheme.slate400, 'Target Standar Jabatan (100%)'),
-              ],
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _legendDot(TalentaTheme.skyPrimary, 'Keahlian Anda'),
+              const SizedBox(width: 16),
+              _legendDot(TalentaTheme.slate400, 'Target Standar Jabatan (100%)'),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -185,9 +182,9 @@ class _RadarChartPainter extends CustomPainter {
       );
     }
 
-    // Draw user skill polygon
+    // Draw user skill polygon (menggunakan withAlpha agar kompatibel lintas versi Flutter 3.x)
     final fillPaint = Paint()
-      ..color = TalentaTheme.skyPrimary.withValues(alpha: 0.25)
+      ..color = TalentaTheme.skyPrimary.withAlpha(64)
       ..style = PaintingStyle.fill;
     final strokePaint = Paint()
       ..color = TalentaTheme.skyPrimary
@@ -212,5 +209,7 @@ class _RadarChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _RadarChartPainter oldDelegate) {
+    return oldDelegate.labels != labels || oldDelegate.values != values;
+  }
 }

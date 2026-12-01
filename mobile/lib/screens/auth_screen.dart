@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../models/talenta_models.dart';
 import '../services/api_service.dart';
+import '../services/session_storage.dart';
 
 class AuthScreen extends StatefulWidget {
-  final void Function(UserProfile user) onAuthenticated;
+  final Future<void> Function(AuthSessionModel session) onAuthenticated;
 
   const AuthScreen({super.key, required this.onAuthenticated});
 
@@ -24,7 +25,28 @@ class _AuthScreenState extends State<AuthScreen> {
   final _titleCtrl = TextEditingController();
   String _selectedRole = 'employee';
 
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _emailCtrl.dispose();
+    _passCtrl.dispose();
+    _titleCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _handleFormSubmit() async {
+    final email = _emailCtrl.text.trim();
+    final password = _passCtrl.text;
+
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _errorMsg = 'Harap masukkan alamat email yang valid.');
+      return;
+    }
+    if (password.isEmpty) {
+      setState(() => _errorMsg = 'Harap masukkan kata sandi Anda.');
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _errorMsg = null;
@@ -32,27 +54,29 @@ class _AuthScreenState extends State<AuthScreen> {
 
     try {
       if (_isLoginMode) {
-        final user = await ApiService.login(_emailCtrl.text.trim(), _passCtrl.text);
-        widget.onAuthenticated(user);
+        final session = await ApiService.login(email, password);
+        await widget.onAuthenticated(session);
       } else {
         if (_nameCtrl.text.trim().isEmpty) {
           throw Exception('Harap isi nama lengkap Anda.');
         }
-        final user = await ApiService.register(
+        final session = await ApiService.register(
           fullName: _nameCtrl.text.trim(),
-          email: _emailCtrl.text.trim(),
-          password: _passCtrl.text,
+          email: email,
+          password: password,
           role: _selectedRole,
           currentTitle: _titleCtrl.text.trim().isEmpty
               ? 'Kandidat / Karyawan'
               : _titleCtrl.text.trim(),
         );
-        widget.onAuthenticated(user);
+        await widget.onAuthenticated(session);
       }
     } catch (e) {
-      setState(() {
-        _errorMsg = e.toString().replaceAll('Exception: ', '');
-      });
+      if (mounted) {
+        setState(() {
+          _errorMsg = e.toString().replaceAll('Exception: ', '');
+        });
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -66,8 +90,8 @@ class _AuthScreenState extends State<AuthScreen> {
       _errorMsg = null;
     });
     try {
-      final user = await ApiService.demoLogin(role);
-      widget.onAuthenticated(user);
+      final session = await ApiService.demoLogin(role);
+      await widget.onAuthenticated(session);
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -77,52 +101,127 @@ class _AuthScreenState extends State<AuthScreen> {
 
   void _showServerSettingsDialog() {
     final ctrl = TextEditingController(text: ApiService.baseUrl);
+    bool isTesting = false;
+    bool? pingOk;
+    String? pingMessage;
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text(
-          'Pengaturan URL Server FastAPI',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Sesuaikan alamat backend FastAPI:\n'
-              '• Windows / Web: http://127.0.0.1:8000/api\n'
-              '• Android Emulator: http://10.0.2.2:8000/api\n'
-              '• HP Fisik (Wi-Fi): http://IP_LAPTOP:8000/api',
-              style: TextStyle(fontSize: 11.5, color: TalentaTheme.slate600),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text(
+            'Pengaturan URL Server FastAPI',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Sesuaikan alamat backend FastAPI:\n'
+                  '• Windows / Web / iOS: http://127.0.0.1:8000/api\n'
+                  '• Android Emulator: http://10.0.2.2:8000/api\n'
+                  '• HP Fisik (Wi-Fi): http://IP_LAPTOP:8000/api',
+                  style: TextStyle(fontSize: 11.5, color: TalentaTheme.slate600),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: ctrl,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(
+                    labelText: 'Base URL Endpoint API',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: isTesting
+                          ? null
+                          : () async {
+                              setDialogState(() {
+                                isTesting = true;
+                                pingMessage = null;
+                              });
+                              final res = await ApiService.pingServer(ctrl.text.trim());
+                              setDialogState(() {
+                                isTesting = false;
+                                pingOk = res['ok'] == true;
+                                pingMessage = res['message']?.toString();
+                              });
+                            },
+                      icon: isTesting
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.wifi_tethering_rounded, size: 16),
+                      label: const Text('Tes Koneksi', style: TextStyle(fontSize: 11.5)),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: () {
+                        ctrl.text = ApiService.defaultBaseUrl();
+                      },
+                      child: const Text('Reset Default', style: TextStyle(fontSize: 11.5)),
+                    ),
+                  ],
+                ),
+                if (pingMessage != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: pingOk == true ? TalentaTheme.emeraldBg : TalentaTheme.roseBg,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: pingOk == true
+                            ? TalentaTheme.emeraldBorder
+                            : TalentaTheme.roseBorder,
+                      ),
+                    ),
+                    child: Text(
+                      pingMessage!,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: pingOk == true
+                            ? TalentaTheme.emeraldMatch
+                            : TalentaTheme.roseGap,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: ctrl,
-              style: const TextStyle(fontSize: 12.5),
-              decoration: const InputDecoration(
-                labelText: 'Base URL Endpoint API',
-              ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final newUrl = ctrl.text.trim();
+                if (newUrl.isEmpty) return;
+                ApiService.setBaseUrl(newUrl);
+                await SessionStorage.saveBaseUrl(ApiService.baseUrl);
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Server API disimpan: ${ApiService.baseUrl}'),
+                  ),
+                );
+              },
+              child: const Text('Simpan URL'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              ApiService.baseUrl = ctrl.text.trim();
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Server API diatur ke: ${ApiService.baseUrl}')),
-              );
-            },
-            child: const Text('Simpan URL'),
-          ),
-        ],
       ),
-    );
+    ).then((_) => ctrl.dispose());
   }
 
   @override
@@ -149,10 +248,10 @@ class _AuthScreenState extends State<AuthScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: TalentaTheme.skyPrimary.withValues(alpha: 0.2),
+                            color: TalentaTheme.skyPrimary.withAlpha(51),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: TalentaTheme.skyAccent.withValues(alpha: 0.4),
+                              color: TalentaTheme.skyAccent.withAlpha(102),
                             ),
                           ),
                           child: const Row(
@@ -173,7 +272,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                         IconButton(
                           onPressed: _showServerSettingsDialog,
-                          tooltip: 'Atur Alamat Server Backend',
+                          tooltip: 'Atur & Tes Server FastAPI',
                           icon: const Icon(
                             Icons.settings_ethernet_rounded,
                             color: TalentaTheme.skyAccent,
@@ -210,242 +309,248 @@ class _AuthScreenState extends State<AuthScreen> {
                 offset: const Offset(0, -16),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      side: const BorderSide(color: TalentaTheme.slate200),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Segmented Tab Switcher
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: TalentaTheme.slate100,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => setState(() {
-                                      _isLoginMode = true;
-                                      _errorMsg = null;
-                                    }),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 10),
-                                      decoration: BoxDecoration(
+                  child: TalentaTheme.buildCard(
+                    radius: 20,
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Segmented Tab Switcher
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: TalentaTheme.slate100,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(() {
+                                    _isLoginMode = true;
+                                    _errorMsg = null;
+                                  }),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: _isLoginMode
+                                          ? TalentaTheme.skyPrimary
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      'Masuk Akun',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12.5,
                                         color: _isLoginMode
-                                            ? TalentaTheme.skyPrimary
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(9),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        'Masuk Akun',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 12.5,
-                                          color: _isLoginMode
-                                              ? Colors.white
-                                              : TalentaTheme.slate600,
-                                        ),
+                                            ? Colors.white
+                                            : TalentaTheme.slate600,
                                       ),
                                     ),
                                   ),
                                 ),
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => setState(() {
-                                      _isLoginMode = false;
-                                      _errorMsg = null;
-                                    }),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 10),
-                                      decoration: BoxDecoration(
+                              ),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(() {
+                                    _isLoginMode = false;
+                                    _errorMsg = null;
+                                  }),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: !_isLoginMode
+                                          ? TalentaTheme.skyPrimary
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      'Daftar Baru',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12.5,
                                         color: !_isLoginMode
-                                            ? TalentaTheme.skyPrimary
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(9),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        'Daftar Baru',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 12.5,
-                                          color: !_isLoginMode
-                                              ? Colors.white
-                                              : TalentaTheme.slate600,
-                                        ),
+                                            ? Colors.white
+                                            : TalentaTheme.slate600,
                                       ),
                                     ),
                                   ),
                                 ),
-                              ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        if (_errorMsg != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: TalentaTheme.roseBg,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: TalentaTheme.roseBorder),
+                            ),
+                            child: Text(
+                              _errorMsg!,
+                              style: const TextStyle(
+                                color: TalentaTheme.roseGap,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
+                        ],
 
-                          if (_errorMsg != null) ...[
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: TalentaTheme.roseBg,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: TalentaTheme.roseBorder),
-                              ),
-                              child: Text(
-                                _errorMsg!,
-                                style: const TextStyle(
-                                  color: TalentaTheme.roseGap,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-
-                          if (!_isLoginMode) ...[
-                            TextField(
-                              controller: _nameCtrl,
-                              style: const TextStyle(fontSize: 13),
-                              decoration: const InputDecoration(
-                                labelText: 'Nama Lengkap',
-                                hintText: 'Contoh: Andi Pratama',
-                                prefixIcon: Icon(Icons.person_outline, size: 18),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            DropdownButtonFormField<String>(
-                              value: _selectedRole,
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 'employee',
-                                  child: Text('Kandidat / Karyawan', style: TextStyle(fontSize: 13)),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'hrd',
-                                  child: Text('Manajer HRD', style: TextStyle(fontSize: 13)),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'admin',
-                                  child: Text('Admin Sistem', style: TextStyle(fontSize: 13)),
-                                ),
-                              ],
-                              onChanged: (val) =>
-                                  setState(() => _selectedRole = val ?? 'employee'),
-                              decoration: const InputDecoration(
-                                labelText: 'Peran Pengguna',
-                                prefixIcon: Icon(Icons.badge_outlined, size: 18),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-
+                        if (!_isLoginMode) ...[
                           TextField(
-                            controller: _emailCtrl,
-                            keyboardType: TextInputType.emailAddress,
+                            controller: _nameCtrl,
                             style: const TextStyle(fontSize: 13),
                             decoration: const InputDecoration(
-                              labelText: 'Alamat Email',
-                              hintText: 'karyawan@talenta.ai',
-                              prefixIcon: Icon(Icons.mail_outline_rounded, size: 18),
+                              labelText: 'Nama Lengkap',
+                              hintText: 'Contoh: Andi Pratama',
+                              prefixIcon: Icon(Icons.person_outline, size: 18),
                             ),
                           ),
                           const SizedBox(height: 12),
                           TextField(
-                            controller: _passCtrl,
-                            obscureText: _obscurePassword,
+                            controller: _titleCtrl,
                             style: const TextStyle(fontSize: 13),
-                            decoration: InputDecoration(
-                              labelText: 'Kata Sandi',
-                              hintText: 'Default demo: talenta123',
-                              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                                  size: 18,
-                                ),
-                                onPressed: () =>
-                                    setState(() => _obscurePassword = !_obscurePassword),
-                              ),
+                            decoration: const InputDecoration(
+                              labelText: 'Posisi / Profesi Saat Ini',
+                              hintText: 'Contoh: Mahasiswa / Junior Developer',
+                              prefixIcon: Icon(Icons.work_outline_rounded, size: 18),
                             ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          ElevatedButton.icon(
-                            onPressed: _isLoading ? null : _handleFormSubmit,
-                            icon: _isLoading
-                                ? const SizedBox(
-                                    width: 15,
-                                    height: 15,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Icon(Icons.arrow_forward_rounded, size: 17),
-                            label: Text(_isLoginMode ? 'Masuk Sekarang' : 'Daftar & Masuk'),
-                          ),
-
-                          const SizedBox(height: 20),
-                          const Divider(color: TalentaTheme.slate200),
-                          const SizedBox(height: 10),
-
-                          const Text(
-                            'ATAU COBA INSTAN TANPA KETIK (MODE DEMO 1-KLIK)',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: TalentaTheme.slate600,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Pilih peran di bawah ini untuk langsung menjelajah aplikasi:',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
                           ),
                           const SizedBox(height: 12),
-
-                          _demoRoleCard(
-                            title: 'Masuk sebagai Kandidat / Karyawan',
-                            subtitle: 'Cek kecocokan CV, edit skill & lihat rekomendasi kursus',
-                            badge: 'User',
-                            accentColor: TalentaTheme.skyPrimary,
-                            bgColor: TalentaTheme.skyLight,
-                            icon: Icons.person_search_rounded,
-                            onTap: () => _handleQuickDemo('employee'),
+                          DropdownButtonFormField<String>(
+                            value: _selectedRole,
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'employee',
+                                child: Text('Kandidat / Karyawan', style: TextStyle(fontSize: 13)),
+                              ),
+                              DropdownMenuItem(
+                                value: 'hrd',
+                                child: Text('Manajer HRD', style: TextStyle(fontSize: 13)),
+                              ),
+                              DropdownMenuItem(
+                                value: 'admin',
+                                child: Text('Admin Sistem', style: TextStyle(fontSize: 13)),
+                              ),
+                            ],
+                            onChanged: (val) =>
+                                setState(() => _selectedRole = val ?? 'employee'),
+                            decoration: const InputDecoration(
+                              labelText: 'Peran Pengguna',
+                              prefixIcon: Icon(Icons.badge_outlined, size: 18),
+                            ),
                           ),
-                          const SizedBox(height: 10),
-                          _demoRoleCard(
-                            title: 'Masuk sebagai Manajer HRD',
-                            subtitle: 'Pantau kesiapan skill tim & riwayat evaluasi kandidat',
-                            badge: 'HRD',
-                            accentColor: TalentaTheme.emeraldMatch,
-                            bgColor: TalentaTheme.emeraldBg,
-                            icon: Icons.analytics_outlined,
-                            onTap: () => _handleQuickDemo('hrd'),
-                          ),
-                          const SizedBox(height: 10),
-                          _demoRoleCard(
-                            title: 'Masuk sebagai Admin Sistem',
-                            subtitle: 'Kelola daftar jabatan, kursus & kamus kata kunci skill',
-                            badge: 'Admin',
-                            accentColor: TalentaTheme.purpleAdmin,
-                            bgColor: TalentaTheme.purpleBg,
-                            icon: Icons.admin_panel_settings_outlined,
-                            onTap: () => _handleQuickDemo('admin'),
-                          ),
+                          const SizedBox(height: 12),
                         ],
-                      ),
+
+                        TextField(
+                          controller: _emailCtrl,
+                          keyboardType: TextInputType.emailAddress,
+                          style: const TextStyle(fontSize: 13),
+                          decoration: const InputDecoration(
+                            labelText: 'Alamat Email',
+                            hintText: 'karyawan@talenta.ai',
+                            prefixIcon: Icon(Icons.mail_outline_rounded, size: 18),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _passCtrl,
+                          obscureText: _obscurePassword,
+                          style: const TextStyle(fontSize: 13),
+                          onSubmitted: (_) => _isLoading ? null : _handleFormSubmit(),
+                          decoration: InputDecoration(
+                            labelText: 'Kata Sandi',
+                            hintText: 'Default demo: talenta123',
+                            prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                size: 18,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _obscurePassword = !_obscurePassword),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        ElevatedButton.icon(
+                          onPressed: _isLoading ? null : _handleFormSubmit,
+                          icon: _isLoading
+                              ? const SizedBox(
+                                  width: 15,
+                                  height: 15,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.arrow_forward_rounded, size: 17),
+                          label: Text(_isLoginMode ? 'Masuk Sekarang' : 'Daftar & Masuk'),
+                        ),
+
+                        const SizedBox(height: 20),
+                        const Divider(color: TalentaTheme.slate200),
+                        const SizedBox(height: 10),
+
+                        const Text(
+                          'ATAU COBA INSTAN TANPA KETIK (MODE DEMO 1-KLIK)',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: TalentaTheme.slate600,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Pilih peran di bawah ini untuk langsung menjelajah aplikasi:',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
+                        ),
+                        const SizedBox(height: 12),
+
+                        _demoRoleCard(
+                          title: 'Masuk sebagai Kandidat / Karyawan',
+                          subtitle: 'Cek kecocokan CV, edit skill & lihat rekomendasi kursus',
+                          badge: 'User',
+                          accentColor: TalentaTheme.skyPrimary,
+                          bgColor: TalentaTheme.skyLight,
+                          icon: Icons.person_search_rounded,
+                          onTap: () => _handleQuickDemo('employee'),
+                        ),
+                        const SizedBox(height: 10),
+                        _demoRoleCard(
+                          title: 'Masuk sebagai Manajer HRD',
+                          subtitle: 'Pantau kesiapan skill tim & riwayat evaluasi kandidat',
+                          badge: 'HRD',
+                          accentColor: TalentaTheme.emeraldMatch,
+                          bgColor: TalentaTheme.emeraldBg,
+                          icon: Icons.analytics_outlined,
+                          onTap: () => _handleQuickDemo('hrd'),
+                        ),
+                        const SizedBox(height: 10),
+                        _demoRoleCard(
+                          title: 'Masuk sebagai Admin Sistem',
+                          subtitle: 'Kelola daftar jabatan, kursus & kamus kata kunci skill',
+                          badge: 'Admin',
+                          accentColor: TalentaTheme.purpleAdmin,
+                          bgColor: TalentaTheme.purpleBg,
+                          icon: Icons.admin_panel_settings_outlined,
+                          onTap: () => _handleQuickDemo('admin'),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -471,7 +576,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Privasi Terlindungi: Nomor HP & Email di dalam CV Anda disensor otomatis.',
+                          'Privasi Terlindungi: Nomor HP, Email & NIK di dalam CV Anda disensor otomatis.',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,

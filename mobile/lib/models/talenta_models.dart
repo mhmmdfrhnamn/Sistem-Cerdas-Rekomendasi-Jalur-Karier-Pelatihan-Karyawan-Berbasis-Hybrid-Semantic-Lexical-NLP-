@@ -32,6 +32,16 @@ class UserProfile {
       };
 }
 
+class AuthSessionModel {
+  final UserProfile user;
+  final String accessToken;
+
+  AuthSessionModel({
+    required this.user,
+    required this.accessToken,
+  });
+}
+
 class JobRoleModel {
   final String id;
   final String title;
@@ -177,31 +187,70 @@ class RoleRecommendationModel {
   }
 }
 
+class PiiRedactedStats {
+  final int emailsRedacted;
+  final int phonesRedacted;
+  final int nikRedacted;
+
+  PiiRedactedStats({
+    this.emailsRedacted = 0,
+    this.phonesRedacted = 0,
+    this.nikRedacted = 0,
+  });
+
+  int get totalRedacted => emailsRedacted + phonesRedacted + nikRedacted;
+
+  factory PiiRedactedStats.fromJson(Map<String, dynamic> json) {
+    return PiiRedactedStats(
+      emailsRedacted: int.tryParse(json['emails_redacted']?.toString() ?? '0') ?? 0,
+      phonesRedacted: int.tryParse(json['phones_redacted']?.toString() ?? '0') ?? 0,
+      nikRedacted: int.tryParse(json['nik_redacted']?.toString() ?? '0') ?? 0,
+    );
+  }
+}
+
 class AnalysisResultModel {
+  final String? recordId;
   final String candidateName;
+  final bool isScannedPdf;
+  final String? warning;
   final int totalSkillsDetected;
   final List<String> extractedSkills;
+  final PiiRedactedStats? piiRedactedStats;
   final List<RoleRecommendationModel> topRecommendations;
   final List<CourseModel> recommendedCourses;
   final double inferenceTimeSeconds;
+  final String engineModel;
 
   AnalysisResultModel({
+    this.recordId,
     required this.candidateName,
+    this.isScannedPdf = false,
+    this.warning,
     required this.totalSkillsDetected,
     required this.extractedSkills,
+    this.piiRedactedStats,
     required this.topRecommendations,
     required this.recommendedCourses,
     required this.inferenceTimeSeconds,
+    this.engineModel = 'Hybrid Semantic-Lexical NLP',
   });
 
   factory AnalysisResultModel.fromJson(Map<String, dynamic> json) {
+    final piiRaw = json['pii_redacted_stats'];
     return AnalysisResultModel(
+      recordId: json['record_id']?.toString(),
       candidateName: json['candidate_name']?.toString() ?? 'Kandidat',
+      isScannedPdf: json['is_scanned_pdf'] == true,
+      warning: json['warning']?.toString(),
       totalSkillsDetected:
           int.tryParse(json['total_skills_detected']?.toString() ?? '0') ?? 0,
       extractedSkills: (json['extracted_skills'] as List<dynamic>? ?? [])
           .map((e) => e.toString())
           .toList(),
+      piiRedactedStats: piiRaw is Map<String, dynamic>
+          ? PiiRedactedStats.fromJson(piiRaw)
+          : null,
       topRecommendations: (json['top_recommendations'] as List<dynamic>? ?? [])
           .map((e) => RoleRecommendationModel.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -210,6 +259,7 @@ class AnalysisResultModel {
           .toList(),
       inferenceTimeSeconds:
           double.tryParse(json['inference_time_seconds']?.toString() ?? '0.01') ?? 0.01,
+      engineModel: json['engine_model']?.toString() ?? 'Hybrid Semantic-Lexical NLP',
     );
   }
 }
