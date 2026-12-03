@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Trash2,
   Clock,
+  RotateCcw,
 } from 'lucide-react';
 import { AnalysisHistoryItem } from '../../types';
 
@@ -24,102 +25,110 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 }) => {
   return (
     <div className="space-y-6">
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Top Action Card */}
+      <div className="spark-card p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[11px] font-semibold border border-sky-200 mb-1.5">
+          <span className="spark-badge spark-badge-forest mb-2">
             <History className="w-3.5 h-3.5" />
-            <span>Riwayat Tersimpan ({historyItems.length} Evaluasi)</span>
-          </div>
-          <h2 className="text-base font-bold text-slate-900 font-heading">
-            Riwayat Cek Kecocokan CV & Simulasi Keahlian
+            <span>{historyItems.length} Riwayat Tersimpan</span>
+          </span>
+          <h2 className="text-[1.15rem] font-extrabold text-[#0B130F]">
+            Riwayat Evaluasi CV &amp; Simulasi Kompetensi
           </h2>
-          <p className="text-xs text-slate-500">
-            Klik <strong>"Muat Ulang Analisis"</strong> pada salah satu riwayat untuk melihat kembali detail karier dan kursusnya.
+          <p className="text-xs text-[#6C7E75] mt-0.5">
+            Klik <strong className="text-[#0B130F]">Muat Ulang</strong> untuk membuka kembali hasil
+            rekomendasi karier dan radar kompetensinya.
           </p>
         </div>
 
-        <button
-          onClick={onGoToAnalyze}
-          className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all"
-        >
+        <button type="button" onClick={onGoToAnalyze} className="spark-btn-primary whitespace-nowrap">
           <span>Cek CV Baru</span>
-          <ArrowRight className="w-3.5 h-3.5" />
+          <ArrowRight className="w-4 h-4 text-[#B4F105]" />
         </button>
       </div>
 
       {historyItems.length === 0 ? (
-        <div className="bg-white p-12 rounded-xl border border-slate-200 text-center space-y-3">
-          <Clock className="w-10 h-10 text-slate-300 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-800">Belum Ada Riwayat Analisis</h3>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Unggah CV PDF Anda atau gunakan tombol sampel profil pada halaman Cek Kecocokan CV untuk menyimpan hasil pertama Anda.
+        <div className="spark-card p-14 text-center space-y-3">
+          <div className="w-14 h-14 rounded-full bg-[#F4F6F5] text-[#6C7E75] flex items-center justify-center mx-auto">
+            <Clock className="w-7 h-7" />
+          </div>
+          <h3 className="text-base font-extrabold text-[#0B130F]">Belum Ada Riwayat Analisis</h3>
+          <p className="text-xs text-[#6C7E75] max-w-md mx-auto">
+            Unggah CV PDF Anda atau gunakan tombol Sampel Profil 1-Klik di halaman Cek Kecocokan CV
+            untuk menyimpan hasil pertama Anda.
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {historyItems.map((item) => (
             <div
               key={item.id}
-              className="bg-white p-5 rounded-xl border border-slate-200 shadow-subtle hover:border-slate-300 transition-all"
+              className="spark-card p-6 hover:border-[#072F1F]/20 transition-all space-y-4"
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-slate-900 font-heading">
-                      {item.candidate_name}
-                    </span>
-                    <span className="text-xs text-slate-400">&rarr;</span>
-                    <span className="text-sm font-bold text-sky-700 font-heading">
-                      {item.top_role_title}
-                    </span>
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#E9EFEF]">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-[14px] bg-[#051C12] text-[#B4F105] font-extrabold text-sm flex items-center justify-center flex-shrink-0">
+                    {item.candidate_name.charAt(0).toUpperCase()}
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    Waktu Evaluasi:{' '}
-                    {item.created_at
-                      ? new Date(item.created_at).toLocaleString('id-ID')
-                      : 'Tersimpan di Database'}
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[0.95rem] font-extrabold text-[#0B130F]">
+                        {item.candidate_name}
+                      </span>
+                      <span className="text-xs text-[#6C7E75]">&rarr;</span>
+                      <span className="spark-badge spark-badge-forest font-extrabold">
+                        {item.top_role_title}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[#6C7E75] font-medium mt-1">
+                      {item.created_at
+                        ? new Date(item.created_at).toLocaleString('id-ID')
+                        : 'Tersimpan di SQLite Database'}
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <div className="text-right">
-                    <div className="text-[10px] text-slate-400 uppercase font-semibold">
-                      Tingkat Kecocokan
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="text-left md:text-right mr-2">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#6C7E75]">
+                      Kecocokan
                     </div>
-                    <div className="text-lg font-bold font-heading text-emerald-600">
-                      {item.overall_match_score}% Cocok
+                    <div className="text-xl font-extrabold text-[#072F1F] leading-none mt-0.5">
+                      {item.overall_match_score}%
                     </div>
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => onReloadSkills(item.candidate_name, item.extracted_skills)}
-                    className="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold border border-sky-200 flex items-center gap-1.5 cursor-pointer"
+                    className="spark-btn-light !py-2 !px-3.5 !text-xs"
                   >
-                    <span>Muat Ulang Analisis</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <RotateCcw className="w-3.5 h-3.5 text-[#072F1F]" />
+                    <span>Muat Ulang</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => onDeleteRecord(item.id)}
                     title="Hapus Riwayat"
-                    className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 cursor-pointer"
+                    className="spark-icon-action spark-icon-action-danger"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 mb-1">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#15803D] mb-2">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Keahlian Dimiliki ({item.extracted_skills.length}):</span>
+                    <span>Keahlian Dimiliki ({item.extracted_skills.length})</span>
                   </div>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {item.extracted_skills.map((s) => (
                       <span
                         key={s}
-                        className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-medium border border-emerald-200"
+                        className="px-2.5 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] text-[11px] font-bold"
                       >
                         {s}
                       </span>
@@ -128,22 +137,22 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 </div>
 
                 <div>
-                  <div className="flex items-center gap-1 text-[11px] font-semibold text-rose-700 mb-1">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#DC2626] mb-2">
                     <AlertCircle className="w-3.5 h-3.5" />
-                    <span>Perlu Dipelajari ({item.missing_skills.length}):</span>
+                    <span>Perlu Dipelajari ({item.missing_skills.length})</span>
                   </div>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {item.missing_skills.length > 0 ? (
                       item.missing_skills.map((s) => (
                         <span
                           key={s}
-                          className="px-2 py-0.5 rounded bg-rose-50 text-rose-800 text-[10px] font-medium border border-rose-200"
+                          className="px-2.5 py-1 rounded-full bg-[#FEE2E2] text-[#DC2626] text-[11px] font-bold"
                         >
                           {s}
                         </span>
                       ))
                     ) : (
-                      <span className="text-[11px] text-emerald-600 font-medium">
+                      <span className="text-xs font-bold text-[#15803D]">
                         Semua keahlian wajib sudah terpenuhi!
                       </span>
                     )}

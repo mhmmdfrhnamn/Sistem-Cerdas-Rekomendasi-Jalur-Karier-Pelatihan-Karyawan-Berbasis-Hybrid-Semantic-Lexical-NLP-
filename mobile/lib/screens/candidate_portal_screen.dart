@@ -532,16 +532,25 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            Text(
-              'Halo, ${widget.currentUser.fullName} 👋',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-            ),
-            const Text(
-              'Portal Kandidat • Cek Kecocokan CV & Karier',
-              style: TextStyle(fontSize: 11, color: TalentaTheme.skyAccent),
+            const SparkAsteriskWidget(size: 22, color: TalentaTheme.limeAccent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Halo, ${widget.currentUser.fullName}',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
+                  const Text(
+                    'TALENTA • Portal Kandidat & Analisis CV',
+                    style: TextStyle(fontSize: 11, color: TalentaTheme.limeAccent),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -589,27 +598,25 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
-        backgroundColor: Colors.white,
-        indicatorColor: TalentaTheme.skyLight,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.upload_file_outlined),
-            selectedIcon: Icon(Icons.upload_file_rounded, color: TalentaTheme.skyPrimary),
+            selectedIcon: Icon(Icons.upload_file_rounded),
             label: 'Beranda & CV',
           ),
           NavigationDestination(
             icon: Icon(Icons.workspace_premium_outlined),
-            selectedIcon: Icon(Icons.workspace_premium_rounded, color: TalentaTheme.skyPrimary),
+            selectedIcon: Icon(Icons.workspace_premium_rounded),
             label: 'Hasil Karier',
           ),
           NavigationDestination(
             icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore_rounded, color: TalentaTheme.skyPrimary),
+            selectedIcon: Icon(Icons.explore_rounded),
             label: 'Eksplorasi',
           ),
           NavigationDestination(
             icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history_rounded, color: TalentaTheme.skyPrimary),
+            selectedIcon: Icon(Icons.history_rounded),
             label: 'Riwayat',
           ),
         ],
@@ -628,6 +635,47 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          TalentaTheme.buildHeroBanner(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(26),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'Hybrid NLP • Privasi PII Terlindungi',
+                    style: TextStyle(
+                      color: TalentaTheme.limeAccent,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Cek Kecocokan CV & Temukan Pelatihan Gratis',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Unggah CV PDF atau gunakan sampel 1-klik di bawah ini.',
+                  style: TextStyle(
+                    color: TalentaTheme.sidebarMuted,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           _build3StepTracker(activeStep: 2),
           const SizedBox(height: 14),
 

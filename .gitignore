@@ -64,3 +64,6 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Reference UI Template (Local Only)
+spark-admin-v1.0.0/

@@ -2,28 +2,280 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --spark-canvas: #F4F6F5;
+  --spark-forest-dark: #051C12;
+  --spark-forest-medium: #072F1F;
+  --spark-forest-light: #1A3E30;
+  --spark-lime: #B4F105;
+  --spark-lime-hover: #C1F824;
+  --spark-lime-translucent: rgba(180, 241, 5, 0.15);
+  --spark-sage: #E2E8DF;
+  --spark-text-main: #0B130F;
+  --spark-text-muted: #6C7E75;
+  --spark-sidebar-muted: #879A91;
+  --spark-border: #E9EFEF;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 font-sans;
+    background-color: var(--spark-canvas);
+    color: var(--spark-text-main);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-heading tracking-tight text-slate-900;
+    color: var(--spark-text-main);
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 }
 
-/* Custom scrollbar for enterprise dense layout */
+@layer components {
+  /* Spark Card (24px radius, subtle editorial shadow) */
+  .spark-card {
+    background-color: #FFFFFF;
+    border-radius: 24px;
+    border: 1px solid #E9EFEF;
+    box-shadow: 0 10px 30px rgba(11, 19, 15, 0.04);
+  }
+
+  /* Spark Dark Forest Alert / Hero Card */
+  .spark-hero-card {
+    background-color: #072F1F;
+    color: #FFFFFF;
+    border-radius: 24px;
+    box-shadow: 0 10px 30px rgba(5, 28, 18, 0.16);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Spark Soft Olive-Sage Promo CTA Card */
+  .spark-promo-card {
+    background-color: #E2E8DF;
+    color: #051C12;
+    border-radius: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Spark Table Card */
+  .spark-table-card {
+    background-color: #FFFFFF;
+    border-radius: 18px;
+    border: 1px solid rgba(11, 19, 15, 0.06);
+    box-shadow: 0 2px 8px rgba(11, 19, 15, 0.02);
+    overflow: hidden;
+  }
+
+  /* Spark Premium Form Control */
+  .spark-input {
+    width: 100%;
+    background-color: #FFFFFF;
+    border: 1px solid rgba(11, 19, 15, 0.12);
+    border-radius: 14px;
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #0B130F;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+
+  .spark-input::placeholder {
+    color: #6C7E75;
+    opacity: 0.65;
+  }
+
+  .spark-input:focus {
+    border-color: #072F1F;
+    box-shadow: 0 0 0 3px rgba(7, 47, 31, 0.08);
+    background-color: #FFFFFF;
+  }
+
+  /* Spark Buttons */
+  .spark-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: #072F1F;
+    color: #FFFFFF;
+    border: 1px solid #072F1F;
+    border-radius: 14px;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+
+  .spark-btn-primary:hover:not(:disabled) {
+    background-color: #051C12;
+    border-color: #051C12;
+    box-shadow: 0 4px 12px rgba(180, 241, 5, 0.15);
+  }
+
+  .spark-btn-primary:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .spark-btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .spark-btn-lime {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: #B4F105;
+    color: #072F1F;
+    border: 1px solid #B4F105;
+    border-radius: 14px;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+
+  .spark-btn-lime:hover:not(:disabled) {
+    background-color: #C1F824;
+    border-color: #C1F824;
+  }
+
+  .spark-btn-light {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: #F8FAF9;
+    color: #051C12;
+    border: 1px solid rgba(11, 19, 15, 0.09);
+    border-radius: 14px;
+    padding: 0.55rem 1rem;
+    font-size: 0.825rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+
+  .spark-btn-light:hover:not(:disabled) {
+    background-color: #EEF2F0;
+    border-color: rgba(11, 19, 15, 0.16);
+  }
+
+  /* Spark Status Dot Badge */
+  .spark-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: 9999px;
+  }
+
+  .spark-badge-success {
+    background-color: rgba(34, 197, 94, 0.12);
+    color: #15803D;
+  }
+
+  .spark-badge-warning {
+    background-color: rgba(249, 115, 22, 0.12);
+    color: #C2410C;
+  }
+
+  .spark-badge-danger {
+    background-color: rgba(239, 68, 68, 0.12);
+    color: #DC2626;
+  }
+
+  .spark-badge-forest {
+    background-color: rgba(7, 47, 31, 0.08);
+    color: #072F1F;
+  }
+
+  /* Spark Table Icon Action Button (32x32) */
+  .spark-icon-action {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid rgba(11, 19, 15, 0.08);
+    background-color: #FFFFFF;
+    color: #051C12;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+
+  .spark-icon-action:hover {
+    background-color: #072F1F;
+    color: #FFFFFF;
+    border-color: #072F1F;
+  }
+
+  .spark-icon-action-danger:hover {
+    background-color: #EF4444;
+    color: #FFFFFF;
+    border-color: #EF4444;
+  }
+}
+
+/* Signature Spark Animations */
+@keyframes sparkSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spark-spin {
+  animation: sparkSpinSlow 14s linear infinite;
+}
+
+@keyframes sparkStatusPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+.spark-pulse-dot {
+  animation: sparkStatusPulse 2s infinite;
+}
+
+/* Clean Spark Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
+  background: #C4D0C9;
+  border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #879A91;
+}
+
+@media print {
+  body {
+    background-color: #FFFFFF !important;
+  }
 }

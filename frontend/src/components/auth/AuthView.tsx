@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Cpu,
   Mail,
   Lock,
   User as UserIcon,
@@ -10,11 +9,11 @@ import {
   Eye,
   EyeOff,
   Building2,
-  Sparkles,
   AlertCircle,
 } from 'lucide-react';
 import { UserProfile, UserRole } from '../../types';
 import { apiService } from '../../services/api';
+import { SparkAsterisk } from '../common/SparkDecor';
 
 interface AuthViewProps {
   onAuthSuccess: (user: UserProfile, token: string) => void;
@@ -96,7 +95,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
       const res = await apiService.demoLogin(targetRole);
       onAuthSuccess(res.user, res.access_token);
     } catch {
-      // Offline / fallback safety so evaluator never gets blocked
       onAuthSuccess(fallbackUsers[targetRole], `demo_token_${targetRole}`);
     } finally {
       setIsLoading(false);
@@ -104,336 +102,253 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row font-sans">
-      {/* Left Hero Panel (Deep Slate Navy - Synchronized with Stitch Design) */}
-      <div className="lg:w-5/12 bg-slate-900 text-white p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden">
-        <div className="relative z-10 space-y-6">
-          <div className="inline-flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400">
-              <Cpu className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-heading font-bold text-lg tracking-tight">TALENTA</span>
-                <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                  v2.0
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">Asisten Karier & Pelatihan Cerdas</p>
-            </div>
+    <div className="min-h-screen bg-[#F4F6F5] flex items-center justify-center p-5 sm:p-8 relative overflow-hidden font-sans">
+      {/* Spark Admin Signature Ambient Radial Lime Glows */}
+      <div
+        className="pointer-events-none fixed -top-16 -left-16 w-[340px] h-[340px] rounded-full"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(180, 241, 5, 0.22) 0%, rgba(180, 241, 5, 0) 70%)',
+        }}
+      />
+      <div
+        className="pointer-events-none fixed -bottom-24 -right-16 w-[440px] h-[440px] rounded-full"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(7, 47, 31, 0.12) 0%, rgba(7, 47, 31, 0) 70%)',
+        }}
+      />
+
+      {/* Centered Spark Login Card */}
+      <div className="relative z-10 w-full max-w-[470px] bg-white border border-[#E9EFEF] rounded-[24px] p-7 sm:p-10 shadow-spark-lg transition-all">
+        {/* Brand Identity */}
+        <div className="flex flex-col items-center text-center mb-6">
+          <div className="inline-flex items-center gap-3 mb-2">
+            <SparkAsterisk className="w-8 h-8 animate-spark-spin" color="#072F1F" />
+            <span className="text-[1.6rem] font-extrabold text-[#051C12] tracking-tight">
+              TALENTA
+            </span>
+            <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#B4F105] text-[#051C12]">
+              v2.0
+            </span>
           </div>
-
-          <div className="space-y-3 pt-4">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 text-sky-300 text-xs font-medium border border-sky-500/30">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Mudah Dipakai Tanpa Panduan Rumit</span>
-            </div>
-            <h1 className="text-2xl lg:text-3xl font-bold font-heading leading-snug text-white">
-              Temukan Karier Terbaik & Pelatihan yang Tepat untuk Anda
-            </h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Unggah CV PDF Anda atau pilih keahlian secara langsung. Sistem akan mencocokkan posisi karier paling pas, menunjukkan keahlian yang perlu dipelajari, dan merekomendasikan kursus gratisnya.
-            </p>
-          </div>
-
-          {/* 3 Simple Steps Visual */}
-          <div className="space-y-3 pt-2">
-            <div className="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700/80 flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-sky-500 text-slate-950 font-bold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
-                1
-              </span>
-              <div>
-                <h3 className="text-xs font-bold text-white">Unggah CV PDF atau Pilih Sampel Cepat</h3>
-                <p className="text-[11px] text-slate-400">
-                  Data pribadi seperti Email & Nomor HP disensor otomatis demi keamanan privasi.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700/80 flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-sky-500 text-slate-950 font-bold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
-                2
-              </span>
-              <div>
-                <h3 className="text-xs font-bold text-white">Cek & Edit Daftar Keahlian Anda</h3>
-                <p className="text-[11px] text-slate-400">
-                  Tambah atau hapus keahlian dengan sekali klik dan atur gaya pencocokan karier.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700/80 flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 font-bold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
-                3
-              </span>
-              <div>
-                <h3 className="text-xs font-bold text-white">Dapatkan Rekomendasi Karier & Kursus</h3>
-                <p className="text-[11px] text-slate-400">
-                  Lihat 3 karier paling cocok, peta kekuatan skill, dan cetak laporan rencana belajar.
-                </p>
-              </div>
-            </div>
-          </div>
+          <p className="text-[0.875rem] text-[#6C7E75] font-medium">
+            {mode === 'login'
+              ? 'Masuk ke portal pemetaan karier & pelatihan cerdas Anda'
+              : 'Buat akun baru untuk menyimpan riwayat analisis karier Anda'}
+          </p>
         </div>
 
-        {/* Security Note */}
-        <div className="relative z-10 mt-8 pt-4 border-t border-slate-800 flex items-center gap-2.5 text-xs text-emerald-300">
-          <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-          <span>Privasi Terlindungi: Nomor HP, Email & NIK di dalam CV Anda disensor otomatis.</span>
+        {/* Mode Switcher */}
+        <div className="grid grid-cols-2 p-1 bg-[#F4F6F5] rounded-[14px] border border-[#E9EFEF] mb-6">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('login');
+              setErrorMsg(null);
+            }}
+            className={`py-2.5 text-xs font-bold rounded-[10px] transition-all cursor-pointer ${
+              mode === 'login'
+                ? 'bg-[#072F1F] text-white shadow-spark-sm'
+                : 'text-[#6C7E75] hover:text-[#0B130F]'
+            }`}
+          >
+            Masuk Akun
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('register');
+              setErrorMsg(null);
+            }}
+            className={`py-2.5 text-xs font-bold rounded-[10px] transition-all cursor-pointer ${
+              mode === 'register'
+                ? 'bg-[#072F1F] text-white shadow-spark-sm'
+                : 'text-[#6C7E75] hover:text-[#0B130F]'
+            }`}
+          >
+            Daftar Baru
+          </button>
         </div>
-      </div>
 
-      {/* Right Auth & Quick Demo Panel */}
-      <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
-        <div className="w-full max-w-md space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-6 sm:p-8 space-y-5">
-            {/* Segmented Switcher */}
-            <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('login');
-                  setErrorMsg(null);
-                }}
-                className={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  mode === 'login'
-                    ? 'bg-sky-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Masuk Akun
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('register');
-                  setErrorMsg(null);
-                }}
-                className={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  mode === 'register'
-                    ? 'bg-sky-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Daftar Baru
-              </button>
-            </div>
+        {errorMsg && (
+          <div className="mb-5 p-3.5 rounded-[14px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#991B1B] flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-[#EF4444] flex-shrink-0 mt-0.5" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
 
-            <div>
-              <h2 className="text-lg font-bold font-heading text-slate-900">
-                {mode === 'login' ? 'Selamat Datang Kembali' : 'Buat Akun Talenta Baru'}
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {mode === 'login'
-                  ? 'Masuk dengan akun Anda atau gunakan tombol Mode Demo 1-Klik di bawah.'
-                  : 'Isi data singkat di bawah untuk menyimpan riwayat analisis karier Anda.'}
-              </p>
-            </div>
-
-            {errorMsg && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleFormSubmit} className="space-y-3.5">
-              {mode === 'register' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Nama Lengkap
-                    </label>
-                    <div className="relative">
-                      <UserIcon className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                      <input
-                        type="text"
-                        required
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="Contoh: Andi Pratama"
-                        className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-sky-500 focus:bg-white"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Peran Pengguna
-                      </label>
-                      <select
-                        value={role}
-                        onChange={(e) => setRole(e.target.value as UserRole)}
-                        className="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-sky-500 focus:bg-white"
-                      >
-                        <option value="employee">Kandidat / Karyawan</option>
-                        <option value="hrd">Manajer HRD</option>
-                        <option value="admin">Admin Sistem</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Posisi Saat Ini
-                      </label>
-                      <input
-                        type="text"
-                        value={currentTitle}
-                        onChange={(e) => setCurrentTitle(e.target.value)}
-                        placeholder="Misal: Mahasiswa / Staf"
-                        className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-sky-500 focus:bg-white"
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
+        <form onSubmit={handleFormSubmit} className="space-y-4">
+          {mode === 'register' && (
+            <>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Alamat Email
+                <label className="block text-[0.8rem] font-bold text-[#0B130F] mb-1.5">
+                  Nama Lengkap
                 </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <div className="relative flex items-center">
+                  <UserIcon className="w-[18px] h-[18px] text-[#6C7E75] absolute left-4 pointer-events-none" />
                   <input
-                    type="email"
+                    type="text"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="karyawan@talenta.ai"
-                    className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-sky-500 focus:bg-white"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Contoh: Andi Pratama"
+                    className="w-full bg-[#F4F6F5] border border-[#E9EFEF] focus:bg-white focus:border-[#072F1F] focus:ring-4 focus:ring-[#B4F105]/20 rounded-[14px] py-3 pl-11 pr-4 text-[0.88rem] font-semibold text-[#0B130F] outline-none transition-all"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Kata Sandi
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="•••••••• (Default demo: talenta123)"
-                    className="w-full pl-9 pr-9 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-sky-500 focus:bg-white"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.8rem] font-bold text-[#0B130F] mb-1.5">
+                    Peran
+                  </label>
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as UserRole)}
+                    className="w-full bg-[#F4F6F5] border border-[#E9EFEF] focus:bg-white focus:border-[#072F1F] rounded-[14px] py-3 px-3.5 text-xs font-semibold text-[#0B130F] outline-none transition-all"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                    <option value="employee">Kandidat / Karyawan</option>
+                    <option value="hrd">Manajer HRD</option>
+                    <option value="admin">Admin Sistem</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[0.8rem] font-bold text-[#0B130F] mb-1.5">
+                    Posisi Saat Ini
+                  </label>
+                  <input
+                    type="text"
+                    value={currentTitle}
+                    onChange={(e) => setCurrentTitle(e.target.value)}
+                    placeholder="Mahasiswa / Staf"
+                    className="w-full bg-[#F4F6F5] border border-[#E9EFEF] focus:bg-white focus:border-[#072F1F] rounded-[14px] py-3 px-3.5 text-xs font-semibold text-[#0B130F] outline-none transition-all"
+                  />
                 </div>
               </div>
+            </>
+          )}
 
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                <span>{mode === 'login' ? 'Masuk Sekarang' : 'Daftar & Masuk'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </form>
-
-            {/* Quick Demo 1-Click Section */}
-            <div className="pt-4 border-t border-slate-200 space-y-2.5">
-              <div className="text-center">
-                <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                  Atau Coba Instan Tanpa Ketik (Mode Demo 1-Klik)
-                </span>
-                <p className="text-[11px] text-slate-400">
-                  Pilih salah satu peran di bawah untuk langsung masuk:
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemo('employee')}
-                  disabled={isLoading}
-                  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-sky-50 hover:border-sky-300 transition-all flex items-center justify-between text-left group cursor-pointer"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center font-bold">
-                      <UserIcon className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-slate-900">
-                          Masuk sebagai Kandidat / Karyawan
-                        </span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold">
-                          User
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        Cek kecocokan CV, edit skill & lihat rekomendasi kursus
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-sky-600 transition-colors" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemo('hrd')}
-                  disabled={isLoading}
-                  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-emerald-300 transition-all flex items-center justify-between text-left group cursor-pointer"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-                      <Building2 className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-slate-900">
-                          Masuk sebagai Manajer HRD
-                        </span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">
-                          HRD
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        Pantau kesiapan skill tim & riwayat evaluasi seluruh kandidat
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemo('admin')}
-                  disabled={isLoading}
-                  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-purple-50 hover:border-purple-300 transition-all flex items-center justify-between text-left group cursor-pointer"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
-                      <Briefcase className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-slate-900">
-                          Masuk sebagai Admin Sistem
-                        </span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold">
-                          Admin
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        Tambah, edit & hapus daftar jabatan, kursus, dan kamus skill
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-purple-600 transition-colors" />
-                </button>
-              </div>
+          <div>
+            <label className="block text-[0.8rem] font-bold text-[#0B130F] mb-1.5">
+              Alamat Email
+            </label>
+            <div className="relative flex items-center">
+              <Mail className="w-[18px] h-[18px] text-[#6C7E75] absolute left-4 pointer-events-none" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="karyawan@talenta.ai"
+                className="w-full bg-[#F4F6F5] border border-[#E9EFEF] focus:bg-white focus:border-[#072F1F] focus:ring-4 focus:ring-[#B4F105]/20 rounded-[14px] py-3 pl-11 pr-4 text-[0.88rem] font-semibold text-[#0B130F] outline-none transition-all"
+              />
             </div>
           </div>
+
+          <div>
+            <label className="block text-[0.8rem] font-bold text-[#0B130F] mb-1.5">
+              Kata Sandi
+            </label>
+            <div className="relative flex items-center">
+              <Lock className="w-[18px] h-[18px] text-[#6C7E75] absolute left-4 pointer-events-none" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="•••••••• (Demo: talenta123)"
+                className="w-full bg-[#F4F6F5] border border-[#E9EFEF] focus:bg-white focus:border-[#072F1F] focus:ring-4 focus:ring-[#B4F105]/20 rounded-[14px] py-3 pl-11 pr-11 text-[0.88rem] font-semibold text-[#0B130F] outline-none transition-all"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label="Tampilkan sandi"
+                className="absolute right-4 text-[#6C7E75] hover:text-[#072F1F] cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full mt-2 bg-[#072F1F] hover:bg-[#051C12] text-white font-bold text-[0.92rem] py-3.5 rounded-[14px] shadow-spark-sm hover:shadow-spark-lime transition-all flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-50"
+          >
+            <span>{mode === 'login' ? 'Masuk ke Dashboard' : 'Daftar & Masuk'}</span>
+            <ArrowRight className="w-4 h-4 text-[#B4F105] transition-transform group-hover:translate-x-1" />
+          </button>
+        </form>
+
+        {/* Spark Divider */}
+        <div className="flex items-center gap-3 my-6 text-[11px] font-bold uppercase tracking-wider text-[#6C7E75]/70">
+          <span className="flex-1 h-px bg-[#E9EFEF]" />
+          <span>Atau Mode Demo 1-Klik</span>
+          <span className="flex-1 h-px bg-[#E9EFEF]" />
+        </div>
+
+        {/* 1-Click Demo Role Cards (Styled like Spark .btn-social) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            onClick={() => handleQuickDemo('employee')}
+            disabled={isLoading}
+            className="flex sm:flex-col items-center justify-between sm:justify-center gap-2 p-3 rounded-[14px] bg-white border border-[#E9EFEF] hover:bg-[#F4F6F5] hover:border-[#072F1F]/30 text-[#0B130F] shadow-spark-sm transition-all cursor-pointer group"
+          >
+            <div className="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
+              <div className="w-9 h-9 rounded-[11px] bg-[#051C12] text-[#B4F105] flex items-center justify-center">
+                <UserIcon className="w-4 h-4" />
+              </div>
+              <div className="text-left sm:text-center">
+                <div className="text-xs font-bold text-[#0B130F]">Kandidat</div>
+                <div className="text-[10px] text-[#6C7E75]">Cek CV &amp; IDP</div>
+              </div>
+            </div>
+            <ArrowRight className="w-3.5 h-3.5 text-[#6C7E75] sm:hidden" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleQuickDemo('hrd')}
+            disabled={isLoading}
+            className="flex sm:flex-col items-center justify-between sm:justify-center gap-2 p-3 rounded-[14px] bg-white border border-[#E9EFEF] hover:bg-[#F4F6F5] hover:border-[#072F1F]/30 text-[#0B130F] shadow-spark-sm transition-all cursor-pointer group"
+          >
+            <div className="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
+              <div className="w-9 h-9 rounded-[11px] bg-[#072F1F] text-[#B4F105] flex items-center justify-center">
+                <Building2 className="w-4 h-4" />
+              </div>
+              <div className="text-left sm:text-center">
+                <div className="text-xs font-bold text-[#0B130F]">Manajer HRD</div>
+                <div className="text-[10px] text-[#6C7E75]">Analitik Tim</div>
+              </div>
+            </div>
+            <ArrowRight className="w-3.5 h-3.5 text-[#6C7E75] sm:hidden" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleQuickDemo('admin')}
+            disabled={isLoading}
+            className="flex sm:flex-col items-center justify-between sm:justify-center gap-2 p-3 rounded-[14px] bg-white border border-[#E9EFEF] hover:bg-[#F4F6F5] hover:border-[#072F1F]/30 text-[#0B130F] shadow-spark-sm transition-all cursor-pointer group"
+          >
+            <div className="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
+              <div className="w-9 h-9 rounded-[11px] bg-[#E2E8DF] text-[#051C12] flex items-center justify-center">
+                <Briefcase className="w-4 h-4" />
+              </div>
+              <div className="text-left sm:text-center">
+                <div className="text-xs font-bold text-[#0B130F]">Admin Sistem</div>
+                <div className="text-[10px] text-[#6C7E75]">Full CRUD</div>
+              </div>
+            </div>
+            <ArrowRight className="w-3.5 h-3.5 text-[#6C7E75] sm:hidden" />
+          </button>
+        </div>
+
+        {/* Privacy Assurance Footer */}
+        <div className="mt-6 pt-5 border-t border-[#E9EFEF] flex items-center justify-center gap-2 text-[11px] font-medium text-[#6C7E75] text-center">
+          <ShieldCheck className="w-4 h-4 text-[#072F1F] flex-shrink-0" />
+          <span>Privasi CV terlindungi: Email, Nomor HP &amp; NIK disensor otomatis.</span>
         </div>
       </div>
     </div>

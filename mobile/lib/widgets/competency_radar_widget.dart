@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 
-/// Widget Grafik Radar / Spider Chart untuk membandingkan Keahlian Kandidat vs Standar Jabatan
+/// Widget Grafik Radar / Spider Chart bertema Spark Admin (Forest #072F1F + Lime #B4F105)
 class CompetencyRadarWidget extends StatelessWidget {
   final List<String> userSkills;
   final List<String> targetRoleSkills;
@@ -28,21 +28,22 @@ class CompetencyRadarWidget extends StatelessWidget {
         .toList();
 
     return TalentaTheme.buildCard(
+      radius: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(7),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: TalentaTheme.skyLight,
-                  borderRadius: BorderRadius.circular(8),
+                  color: TalentaTheme.forestDark,
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
                   Icons.radar_rounded,
                   size: 18,
-                  color: TalentaTheme.skyPrimary,
+                  color: TalentaTheme.limeAccent,
                 ),
               ),
               const SizedBox(width: 10),
@@ -53,16 +54,16 @@ class CompetencyRadarWidget extends StatelessWidget {
                     const Text(
                       'Peta Kekuatan Keahlian Anda',
                       style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                        color: TalentaTheme.slateNavy,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        color: TalentaTheme.textMain,
                       ),
                     ),
                     Text(
                       'Perbandingan terhadap standar $targetRoleTitle',
                       style: const TextStyle(
                         fontSize: 11,
-                        color: TalentaTheme.slate500,
+                        color: TalentaTheme.textMuted,
                       ),
                     ),
                   ],
@@ -81,35 +82,47 @@ class CompetencyRadarWidget extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _legendDot(TalentaTheme.skyPrimary, 'Keahlian Anda'),
-              const SizedBox(width: 16),
-              _legendDot(TalentaTheme.slate400, 'Target Standar Jabatan (100%)'),
-            ],
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: TalentaTheme.canvasBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _legendDot(TalentaTheme.limeAccent, TalentaTheme.forestMedium, 'Keahlian Anda'),
+                const SizedBox(width: 16),
+                _legendDot(TalentaTheme.sidebarMuted, TalentaTheme.sidebarMuted, 'Standar Jabatan'),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _legendDot(Color color, String label) {
+  Widget _legendDot(Color fill, Color border, String label) {
     return Row(
       children: [
         Container(
           width: 10,
           height: 10,
           decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3),
+            color: fill,
+            border: Border.all(color: border, width: 1.5),
+            borderRadius: BorderRadius.circular(5),
           ),
         ),
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: TalentaTheme.slate600),
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: TalentaTheme.textMain,
+          ),
         ),
       ],
     );
@@ -132,11 +145,10 @@ class _RadarChartPainter extends CustomPainter {
     final count = labels.length;
 
     final gridPaint = Paint()
-      ..color = TalentaTheme.slate200
+      ..color = TalentaTheme.borderLight
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
+      ..strokeWidth = 1.2;
 
-    // Draw concentric web polygons
     for (int level = 1; level <= 3; level++) {
       final r = radius * (level / 3);
       final path = Path();
@@ -153,7 +165,6 @@ class _RadarChartPainter extends CustomPainter {
       canvas.drawPath(path, gridPaint);
     }
 
-    // Draw spokes & labels
     final textPainter = TextPainter(textDirection: TextDirection.ltr);
     for (int i = 0; i < count; i++) {
       final angle = -math.pi / 2 + (2 * math.pi * i / count);
@@ -171,8 +182,8 @@ class _RadarChartPainter extends CustomPainter {
         text: labels[i],
         style: const TextStyle(
           fontSize: 10.5,
-          fontWeight: FontWeight.w600,
-          color: TalentaTheme.slate700,
+          fontWeight: FontWeight.w700,
+          color: TalentaTheme.textMain,
         ),
       );
       textPainter.layout(maxWidth: 95);
@@ -182,14 +193,14 @@ class _RadarChartPainter extends CustomPainter {
       );
     }
 
-    // Draw user skill polygon (menggunakan withAlpha agar kompatibel lintas versi Flutter 3.x)
+    // Spark Admin signature radar fill: Electric Lime (#B4F105) + Forest Medium stroke (#072F1F)
     final fillPaint = Paint()
-      ..color = TalentaTheme.skyPrimary.withAlpha(64)
+      ..color = TalentaTheme.limeAccent.withAlpha(115)
       ..style = PaintingStyle.fill;
     final strokePaint = Paint()
-      ..color = TalentaTheme.skyPrimary
+      ..color = TalentaTheme.forestMedium
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2;
+      ..strokeWidth = 2.4;
 
     final userPath = Path();
     for (int i = 0; i < count; i++) {
@@ -201,7 +212,8 @@ class _RadarChartPainter extends CustomPainter {
       } else {
         userPath.lineTo(pt.dx, pt.dy);
       }
-      canvas.drawCircle(pt, 3.5, Paint()..color = TalentaTheme.skyPrimary);
+      canvas.drawCircle(pt, 4.0, Paint()..color = TalentaTheme.forestMedium);
+      canvas.drawCircle(pt, 2.0, Paint()..color = TalentaTheme.limeAccent);
     }
     userPath.close();
     canvas.drawPath(userPath, fillPaint);

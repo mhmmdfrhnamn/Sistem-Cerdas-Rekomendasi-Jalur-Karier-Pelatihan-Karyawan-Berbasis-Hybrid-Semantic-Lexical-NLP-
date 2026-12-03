@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -10,13 +10,16 @@ import {
   Cell,
 } from 'recharts';
 import {
-  Building2,
   Users,
   TrendingDown,
   Award,
   FileSpreadsheet,
-  AlertTriangle,
+  ArrowRight,
+  Search,
+  ArrowUpRight,
+  ArrowDownLeft,
 } from 'lucide-react';
+import { SparkAsterisk } from '../common/SparkDecor';
 
 interface HRDAnalyticsViewProps {
   stats: any;
@@ -29,9 +32,12 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
   topMissingSkills = [],
   recentEvaluations = [],
 }) => {
+  const [tableSearch, setTableSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'ready' | 'gap'>('all');
+
   const defaultGaps = [
     { skill: 'Docker & K8s', count: 14 },
-    { skill: 'Tableau / Power BI', count: 11 },
+    { skill: 'Tableau / BI', count: 11 },
     { skill: 'FastAPI / REST', count: 9 },
     { skill: 'Machine Learning', count: 8 },
     { skill: 'TypeScript', count: 7 },
@@ -61,199 +67,344 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
     },
   ];
 
-  const tableRows = recentEvaluations.length > 0 ? recentEvaluations : defaultRecent;
+  const allRows = recentEvaluations.length > 0 ? recentEvaluations : defaultRecent;
+  const filteredRows = allRows.filter((item) => {
+    const name = (item.candidate_name || item.name || '').toLowerCase();
+    const role = (item.top_role || item.role || '').toLowerCase();
+    const matchesSearch =
+      !tableSearch || name.includes(tableSearch.toLowerCase()) || role.includes(tableSearch.toLowerCase());
+    const qualified = item.is_qualified !== false;
+    const matchesStatus =
+      statusFilter === 'all' || (statusFilter === 'ready' && qualified) || (statusFilter === 'gap' && !qualified);
+    return matchesSearch && matchesStatus;
+  });
+
+  const prioritySkill = stats.top_priority_skill || chartData[0]?.skill || 'Docker & Cloud';
+  const totalEval = stats.total_evaluations_run || allRows.length;
+  const qualifiedPct = stats.qualified_percentage ?? 75.0;
+  const avgGap = stats.avg_gap_per_candidate ?? 1.8;
 
   return (
     <div className="space-y-6">
-      {/* HR Executive Banner */}
-      <div className="p-6 rounded-xl bg-gradient-to-r from-slate-900 to-slate-800 text-white border border-slate-700 shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold border border-emerald-500/30 mb-2">
-            <Building2 className="w-3.5 h-3.5" />
-            <span>Panel Manajer HRD & Pelatihan Karyawan</span>
+      {/* TOP ROW: Spark 3-Column KPI Strip (1 Dark Forest Alert Card + 2 Crisp Stat Cards) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Card 1: Dark Forest Alert Banner (Spark alert-green-card) */}
+        <div className="spark-hero-card p-7 flex flex-col justify-between min-h-[195px] group">
+          <div className="relative z-10">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-bold mb-4">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
+              Prioritas Pelatihan
+            </span>
+            <div className="text-xs text-[#879A91] font-medium mb-1">
+              Kebutuhan upskilling tertinggi tim saat ini
+            </div>
+            <div className="text-[1.25rem] font-extrabold text-white leading-snug max-w-[85%]">
+              {prioritySkill} menjadi skill gap utama kandidat
+            </div>
           </div>
-          <h2 className="text-xl font-bold font-heading text-white">
-            Ringkasan Kesiapan Keahlian Tim & Kebutuhan Pelatihan
-          </h2>
-          <p className="text-xs text-slate-300 mt-1 max-w-2xl">
-            Pantau berapa banyak kandidat atau karyawan yang sudah memenuhi standar jabatan, serta keahlian apa yang paling banyak membutuhkan pelatihan.
-          </p>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="relative z-10 mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#B4F105] hover:text-white transition-colors cursor-pointer w-fit"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>Cetak Laporan HRD</span>
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+          </button>
+
+          {/* Oversized Lime Asterisk Decoration */}
+          <SparkAsterisk className="w-[125px] h-[125px] absolute -bottom-6 -right-6 rotate-12 transition-transform duration-500 group-hover:rotate-45 group-hover:scale-105 opacity-95 pointer-events-none" />
         </div>
 
-        <button
-          onClick={() => window.print()}
-          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
-        >
-          <FileSpreadsheet className="w-3.5 h-3.5" />
-          <span>Cetak Laporan HRD</span>
-        </button>
-      </div>
-
-      {/* HR Executive KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-subtle">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Total Evaluasi CV
-            </span>
-            <Users className="w-4 h-4 text-sky-600" />
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-heading text-slate-900">
-              {stats.total_evaluations_run || tableRows.length}
-            </span>
-            <span className="text-xs text-emerald-600 font-semibold">Kandidat</span>
-          </div>
-          <p className="mt-1 text-[11px] text-slate-400">Tercatat otomatis di database</p>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-subtle">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Rata-rata Skill Kurang
-            </span>
-            <TrendingDown className="w-4 h-4 text-rose-600" />
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-heading text-rose-600">
-              {stats.avg_gap_per_candidate ?? 2.0}
-            </span>
-            <span className="text-xs text-slate-500 font-medium">Skill / Orang</span>
-          </div>
-          <p className="mt-1 text-[11px] text-slate-400">Rata-rata keahlian yang perlu dipelajari</p>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-subtle">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Kandidat Siap Kerja
-            </span>
-            <Award className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-heading text-emerald-700">
-              {stats.qualified_percentage ?? 75.0}%
-            </span>
-            <span className="text-xs text-slate-500 font-medium">Skor &ge; 75%</span>
-          </div>
-          <p className="mt-1 text-[11px] text-slate-400">Memenuhi kualifikasi utama jabatan</p>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-subtle">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Prioritas Kursus Utama
-            </span>
-            <AlertTriangle className="w-4 h-4 text-amber-600" />
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-lg font-bold font-heading text-slate-900 truncate">
-              {stats.top_priority_skill || chartData[0]?.skill || 'Docker & Cloud'}
-            </span>
-          </div>
-          <p className="mt-1 text-[11px] text-slate-400">Skill yang paling banyak belum dikuasai</p>
-        </div>
-      </div>
-
-      {/* Organizational Skill-Gap Bar Chart */}
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle space-y-3">
-        <div className="flex items-center justify-between">
+        {/* Card 2: Total Evaluasi & Kesiapan */}
+        <div className="spark-card p-7 flex flex-col justify-between">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 font-heading">
-              Grafik Keahlian yang Paling Banyak Belum Dikuasai Kandidat
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
+                Kandidat Siap Kerja
+              </span>
+              <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
+                <Award className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-[2.1rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-3">
+              {qualifiedPct}%
+            </div>
+            <div className="inline-flex items-center gap-1 text-xs font-bold text-[#22C55E]">
+              <ArrowUpRight className="w-3.5 h-3.5" />
+              <span>{totalEval} evaluasi CV tercatat real-time</span>
+            </div>
+          </div>
+          <div className="mt-5 pt-4 border-t border-[#E9EFEF]">
+            <div className="h-2.5 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#B4F105] transition-all duration-500"
+                style={{ width: `${Math.min(100, Number(qualifiedPct))}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Card 3: Rata-rata Skill Gap */}
+        <div className="spark-card p-7 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
+                Rata-rata Skill Kurang
+              </span>
+              <div className="w-9 h-9 rounded-[12px] bg-[#FEE2E2]/60 text-[#EF4444] flex items-center justify-center">
+                <TrendingDown className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-[2.1rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-3">
+              {avgGap} <span className="text-base font-bold text-[#6C7E75]">Skill/Orang</span>
+            </div>
+            <div className="inline-flex items-center gap-1 text-xs font-bold text-[#F97316]">
+              <ArrowDownLeft className="w-3.5 h-3.5" />
+              <span>Target ideal &le; 1.5 skill per kandidat</span>
+            </div>
+          </div>
+          <div className="mt-5 pt-4 border-t border-[#E9EFEF] flex items-center justify-between text-xs text-[#6C7E75] font-semibold">
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-[#072F1F]" />
+              Sinkron Web &amp; Mobile
+            </span>
+            <span className="text-[#072F1F] font-bold">SQLite Live</span>
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN GRID: Left Chart (8 cols) + Right Priority Progress Panel (4 cols) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        {/* Spark Revenue-Style Bar Chart */}
+        <div className="xl:col-span-8 spark-card p-7">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 className="text-[1.1rem] font-bold text-[#0B130F]">
+                Distribusi Kesenjangan Keahlian (Skill Gap)
+              </h2>
+              <p className="text-xs text-[#6C7E75] mt-0.5">
+                Jumlah kandidat yang membutuhkan pelatihan pada masing-masing kompetensi
+              </p>
+            </div>
+
+            <div className="flex items-center gap-4 text-xs font-bold text-[#6C7E75]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#072F1F]" />
+                Prioritas Tinggi
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#B4F105]" />
+                Prioritas Menengah
+              </span>
+            </div>
+          </div>
+
+          <div className="w-full h-[270px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} margin={{ top: 10, right: 12, left: -18, bottom: 12 }}>
+                <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#E9EFEF" />
+                <XAxis
+                  dataKey="skill"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#6C7E75', fontSize: 11, fontWeight: 600 }}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#6C7E75', fontSize: 11, fontWeight: 600 }}
+                  allowDecimals={false}
+                />
+                <Tooltip
+                  cursor={{ fill: 'rgba(180, 241, 5, 0.08)' }}
+                  contentStyle={{
+                    backgroundColor: '#051C12',
+                    borderColor: '#1A3E30',
+                    borderRadius: '14px',
+                    color: '#FFFFFF',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                  }}
+                />
+                <Bar dataKey="count" name="Kandidat Membutuhkan" radius={[8, 8, 0, 0]} maxBarSize={44}>
+                  {chartData.map((_, index) => (
+                    <Cell
+                      key={`cell-${index}`}
+                      fill={index % 2 === 0 ? '#072F1F' : '#B4F105'}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Right Panel: Spark Product Overview-style Progress Bars */}
+        <div className="xl:col-span-4 spark-card p-7 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-[1.1rem] font-bold text-[#0B130F]">Ringkasan Prioritas</h2>
+              <span className="spark-badge spark-badge-forest">Top {Math.min(5, chartData.length)}</span>
+            </div>
+
+            <div className="space-y-4">
+              {chartData.slice(0, 5).map((item, idx) => {
+                const maxVal = Math.max(...chartData.map((d) => d.count), 1);
+                const pct = Math.max(15, Math.round((item.count / maxVal) * 100));
+                return (
+                  <div key={item.skill}>
+                    <div className="flex items-center justify-between text-xs font-bold mb-1.5">
+                      <span className="text-[#0B130F] truncate pr-2">{item.skill}</span>
+                      <span className="text-[#6C7E75] flex-shrink-0">{item.count} org</span>
+                    </div>
+                    <div className="h-2.5 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor:
+                            idx === 0 ? '#F97316' : idx % 2 === 1 ? '#B4F105' : '#072F1F',
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-6 p-4 rounded-[16px] bg-[#E2E8DF] text-[#051C12] text-xs font-semibold leading-relaxed">
+            Rekomendasi HRD: Jadwalkan bootcamp internal untuk{' '}
+            <strong className="font-extrabold">{prioritySkill}</strong> pada kuartal ini.
+          </div>
+        </div>
+      </div>
+
+      {/* BOTTOM: Spark Premium Table Card (tables-basic.html style) */}
+      <div className="spark-table-card">
+        <div className="p-5 border-b border-[#0B130F]/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-[1.05rem] font-bold text-[#0B130F]">
+              Daftar Evaluasi Kandidat &amp; Karyawan Terkini
             </h3>
-            <p className="text-xs text-slate-500">
-              Membantu HRD menentukan pelatihan mana yang paling mendesak untuk diadakan
+            <p className="text-xs text-[#6C7E75] mt-0.5">
+              Tersinkronisasi otomatis dari analisis Web React &amp; Mobile Flutter
             </p>
           </div>
-          <span className="text-xs font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">
-            Data Real-Time Database
-          </span>
-        </div>
 
-        <div className="w-full h-64 pt-2">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis dataKey="skill" tick={{ fill: '#475569', fontSize: 11 }} />
-              <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#0f172a',
-                  borderColor: '#1e293b',
-                  borderRadius: '8px',
-                  color: '#fff',
-                  fontSize: '12px',
-                }}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#6C7E75] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={tableSearch}
+                onChange={(e) => setTableSearch(e.target.value)}
+                placeholder="Cari kandidat / posisi..."
+                className="pl-9 pr-3.5 py-2 text-xs font-medium bg-[#FDFDFD] border border-[#0B130F]/10 focus:border-[#072F1F] rounded-[12px] outline-none w-52"
               />
-              <Bar dataKey="count" name="Jumlah Kandidat yang Membutuhkan" radius={[6, 6, 0, 0]}>
-                {chartData.map((_, index) => (
-                  <Cell
-                    key={`cell-${index}`}
-                    fill={index === 0 ? '#e11d48' : index === 1 ? '#d97706' : '#0284c7'}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+            </div>
 
-      {/* Recent Evaluations Audit Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-subtle">
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900 font-heading">
-            Daftar Hasil Evaluasi Kandidat & Karyawan Terkini
-          </h3>
-          <span className="text-xs text-slate-500">Tersinkronisasi dengan Web & Mobile</span>
+            <div className="flex items-center bg-[#F4F6F5] p-1 rounded-[12px] border border-[#E9EFEF]">
+              {[
+                { id: 'all', label: 'Semua' },
+                { id: 'ready', label: 'Siap' },
+                { id: 'gap', label: 'Perlu Pelatihan' },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setStatusFilter(f.id as any)}
+                  className={`px-2.5 py-1 rounded-[8px] text-[11px] font-bold transition-all cursor-pointer ${
+                    statusFilter === f.id
+                      ? 'bg-[#072F1F] text-white'
+                      : 'text-[#6C7E75] hover:text-[#0B130F]'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
-              <tr>
-                <th className="py-3 px-4 font-semibold">Nama Kandidat</th>
-                <th className="py-3 px-4 font-semibold">Posisi Paling Cocok</th>
-                <th className="py-3 px-4 font-semibold">Tingkat Kecocokan</th>
-                <th className="py-3 px-4 font-semibold">Status Kesiapan</th>
-                <th className="py-3 px-4 font-semibold">Keahlian yang Perlu Dipelajari</th>
-                <th className="py-3 px-4 font-semibold">Waktu Evaluasi</th>
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#F8FAF9] border-b border-[#0B130F]/[0.08] text-[11px] font-bold uppercase tracking-wider text-[#6C7E75]">
+                <th className="py-3.5 px-5">Kandidat</th>
+                <th className="py-3.5 px-5">Posisi Paling Cocok</th>
+                <th className="py-3.5 px-5">Skor Kecocokan</th>
+                <th className="py-3.5 px-5">Status Kesiapan</th>
+                <th className="py-3.5 px-5">Keahlian Perlu Dipelajari</th>
+                <th className="py-3.5 px-5">Waktu Evaluasi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {tableRows.map((item, idx) => {
+            <tbody className="divide-y divide-[#0B130F]/[0.05] text-[0.85rem]">
+              {filteredRows.map((item, idx) => {
+                const candidate = item.candidate_name || item.name || 'Kandidat';
                 const missingStr = Array.isArray(item.missing_skills)
                   ? item.missing_skills.join(', ') || 'Semua Terpenuhi'
                   : item.gap || '-';
+                const qualified = item.is_qualified !== false;
                 return (
-                  <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3 px-4 font-semibold text-slate-900">
-                      {item.candidate_name || item.name}
+                  <tr
+                    key={idx}
+                    className="hover:bg-[#B4F105]/[0.05] transition-colors"
+                  >
+                    <td className="py-4 px-5">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-[12px] bg-[#051C12] text-[#B4F105] font-extrabold text-xs flex items-center justify-center flex-shrink-0">
+                          {candidate.charAt(0).toUpperCase()}
+                        </div>
+                        <span className="font-bold text-[#0B130F]">{candidate}</span>
+                      </div>
                     </td>
-                    <td className="py-3 px-4 text-slate-700">{item.top_role || item.role}</td>
-                    <td className="py-3 px-4 font-mono font-bold text-emerald-700">
+                    <td className="py-4 px-5 font-semibold text-[#0B130F]">
+                      {item.top_role || item.role}
+                    </td>
+                    <td className="py-4 px-5 font-extrabold text-[#072F1F] font-mono">
                       {item.match_score ?? item.score}%
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-4 px-5">
                       <span
-                        className={`px-2 py-0.5 rounded-full border font-medium text-[11px] ${
-                          item.is_qualified !== false
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        className={`spark-badge ${
+                          qualified ? 'spark-badge-success' : 'spark-badge-warning'
                         }`}
                       >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            qualified ? 'bg-[#22C55E]' : 'bg-[#F97316]'
+                          }`}
+                        />
                         {item.status_label || item.status}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-rose-600 font-medium">{missingStr}</td>
-                    <td className="py-3 px-4 text-slate-400 font-mono text-[11px]">
+                    <td className="py-4 px-5 text-xs font-semibold text-[#DC2626]">{missingStr}</td>
+                    <td className="py-4 px-5 text-xs font-mono text-[#6C7E75]">
                       {item.created_at || item.date}
                     </td>
                   </tr>
                 );
               })}
+              {filteredRows.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-xs text-[#6C7E75] font-medium">
+                    Tidak ada data evaluasi yang cocok dengan filter pencarian.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
+        </div>
+
+        <div className="px-5 py-3.5 border-t border-[#0B130F]/[0.06] flex items-center justify-between text-xs text-[#6C7E75] font-medium">
+          <span>
+            Menampilkan <strong className="text-[#0B130F]">{filteredRows.length}</strong> dari{' '}
+            <strong className="text-[#0B130F]">{allRows.length}</strong> evaluasi
+          </span>
+          <span className="font-semibold text-[#072F1F]">TALENTA HRD Analytics</span>
         </div>
       </div>
     </div>

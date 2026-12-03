@@ -4,12 +4,12 @@ import {
   FileUp,
   CheckCircle2,
   AlertCircle,
-  TrendingUp,
   Briefcase,
   GraduationCap,
   Layers,
   ExternalLink,
   ArrowRight,
+  ArrowUpRight,
   Search,
   Plus,
   X,
@@ -42,6 +42,7 @@ import { AuthView } from './components/auth/AuthView';
 import { RolesCrudView } from './components/admin/RolesCrudView';
 import { TaxonomyCrudView } from './components/admin/TaxonomyCrudView';
 import { HistoryView } from './components/analysis/HistoryView';
+import { SparkAsterisk } from './components/common/SparkDecor';
 
 export const App: React.FC = () => {
   // Authentication & Session State
@@ -54,11 +55,10 @@ export const App: React.FC = () => {
     }
   });
 
-  // Navigation & Role State
+  // Navigation, Global Search & Role State
   const [activeTab, setActiveTab] = useState<string>('dashboard');
-  const [currentRole, setCurrentRole] = useState<UserRole>(
-    currentUser?.role || 'employee'
-  );
+  const [globalSearch, setGlobalSearch] = useState<string>('');
+  const [currentRole, setCurrentRole] = useState<UserRole>(currentUser?.role || 'employee');
   const [roles, setRoles] = useState<JobRole[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [taxonomies, setTaxonomies] = useState<SkillTaxonomy[]>([]);
@@ -113,7 +113,6 @@ export const App: React.FC = () => {
   const [newCourseHours, setNewCourseHours] = useState(12);
   const [newCourseUrl, setNewCourseUrl] = useState('https://www.dicoding.com');
 
-  // 1-Click Demo Presets
   const demoPresets = [
     {
       label: 'Andi (Backend Dev)',
@@ -132,7 +131,6 @@ export const App: React.FC = () => {
     },
   ];
 
-  // Fetch all live data from FastAPI backend
   const loadInitialData = useCallback(async () => {
     try {
       const [rolesData, coursesData, taxData, summaryData, historyData] = await Promise.all([
@@ -160,7 +158,6 @@ export const App: React.FC = () => {
     loadInitialData();
   }, [loadInitialData]);
 
-  // Handle Login / Demo Auth
   const handleAuthSuccess = (user: UserProfile, token: string) => {
     setCurrentUser(user);
     setCurrentRole(user.role);
@@ -176,7 +173,6 @@ export const App: React.FC = () => {
     localStorage.removeItem('talenta_token');
   };
 
-  // Sinkronkan perpindahan peran di Sidebar dengan token Bearer resmi dari backend
   const handleRoleSwitch = async (newRole: UserRole) => {
     setCurrentRole(newRole);
     try {
@@ -185,11 +181,10 @@ export const App: React.FC = () => {
       localStorage.setItem('talenta_user', JSON.stringify(res.user));
       localStorage.setItem('talenta_token', res.access_token);
     } catch {
-      // Fallback tetap pindah tampilan jika backend sedang offline
+      // Fallback
     }
   };
 
-  // Handle Preset Load
   const handleLoadPreset = async (preset: (typeof demoPresets)[0]) => {
     setSelectedFile(null);
     setCandidateName(preset.name);
@@ -217,7 +212,6 @@ export const App: React.FC = () => {
     }
   };
 
-  // Handle PDF Selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -232,7 +226,6 @@ export const App: React.FC = () => {
     }
   };
 
-  // 1. Upload & Analyze PDF Resume
   const handleUploadAndAnalyzePdf = async () => {
     if (!selectedFile) {
       setAnalysisError('Harap pilih berkas CV PDF terlebih dahulu.');
@@ -271,7 +264,6 @@ export const App: React.FC = () => {
     }
   };
 
-  // 2. Recalculate Based on Edited Skills
   const handleRecalculateSkills = async (customAlpha?: number, saveToHistory: boolean = true) => {
     if (editableSkills.length === 0) {
       setAnalysisError('Daftar keahlian Anda tidak boleh kosong.');
@@ -313,20 +305,18 @@ export const App: React.FC = () => {
   const handleAddSkill = () => {
     const trimmed = newSkillInput.trim();
     if (trimmed && !editableSkills.includes(trimmed)) {
-      const updated = [...editableSkills, trimmed];
-      setEditableSkills(updated);
+      setEditableSkills([...editableSkills, trimmed]);
       setNewSkillInput('');
       setInspectorNotice(
-        `Keahlian '${trimmed}' ditambahkan. Klik 'Perbarui Rekomendasi' untuk melihat skor terbaru.`
+        `Keahlian '${trimmed}' ditambahkan. Klik 'Lihat Rekomendasi Karier Saya' untuk skor terbaru.`
       );
     }
   };
 
   const handleRemoveSkill = (skill: string) => {
-    const updated = editableSkills.filter((s) => s !== skill);
-    setEditableSkills(updated);
+    setEditableSkills(editableSkills.filter((s) => s !== skill));
     setInspectorNotice(
-      `Keahlian '${skill}' dihapus. Klik 'Perbarui Rekomendasi' untuk melihat skor terbaru.`
+      `Keahlian '${skill}' dihapus. Klik 'Lihat Rekomendasi Karier Saya' untuk skor terbaru.`
     );
   };
 
@@ -427,25 +417,30 @@ export const App: React.FC = () => {
     }
   };
 
-  // Show Login / Register Screen if not logged in
   if (!currentUser) {
     return <AuthView onAuthSuccess={handleAuthSuccess} />;
   }
 
+  const effectiveCourseQuery = (courseFilter || globalSearch).toLowerCase();
   const filteredCourses = courses.filter(
     (c) =>
-      !courseFilter ||
-      c.title.toLowerCase().includes(courseFilter.toLowerCase()) ||
-      c.target_skill.toLowerCase().includes(courseFilter.toLowerCase()) ||
-      c.platform.toLowerCase().includes(courseFilter.toLowerCase())
+      !effectiveCourseQuery ||
+      c.title.toLowerCase().includes(effectiveCourseQuery) ||
+      c.target_skill.toLowerCase().includes(effectiveCourseQuery) ||
+      c.platform.toLowerCase().includes(effectiveCourseQuery)
   );
 
+  const effectiveRoleQuery = (roleSearch || globalSearch).toLowerCase();
   const filteredRoles = roles.filter(
     (r) =>
-      !roleSearch ||
-      r.title.toLowerCase().includes(roleSearch.toLowerCase()) ||
-      r.division.toLowerCase().includes(roleSearch.toLowerCase())
+      !effectiveRoleQuery ||
+      r.title.toLowerCase().includes(effectiveRoleQuery) ||
+      r.division.toLowerCase().includes(effectiveRoleQuery)
   );
+
+  const totalRolesCount = roles.length || analyticsStats.total_job_roles || 16;
+  const totalCoursesCount = courses.length || analyticsStats.total_courses || 36;
+  const totalTaxCount = taxonomies.length || analyticsStats.total_taxonomy_terms || 51;
 
   return (
     <AppLayout
@@ -455,13 +450,15 @@ export const App: React.FC = () => {
       setCurrentRole={handleRoleSwitch}
       currentUser={currentUser}
       onLogout={handleLogout}
-      rolesCount={roles.length || analyticsStats.total_job_roles}
-      coursesCount={courses.length || analyticsStats.total_courses}
-      taxonomiesCount={taxonomies.length || analyticsStats.total_taxonomy_terms}
+      rolesCount={totalRolesCount}
+      coursesCount={totalCoursesCount}
+      taxonomiesCount={totalTaxCount}
+      globalSearch={globalSearch}
+      onGlobalSearchChange={setGlobalSearch}
     >
       <div className="space-y-6">
         {/* ========================================================= */}
-        {/* TAB 1: BERANDA & RINGKASAN (ROLE-BASED VIEW)              */}
+        {/* TAB 1: DASHBOARD (ROLE-BASED SPARK ADMIN LAYOUT)          */}
         {/* ========================================================= */}
         {activeTab === 'dashboard' && (
           <>
@@ -479,150 +476,211 @@ export const App: React.FC = () => {
 
             {currentRole === 'employee' && (
               <div className="space-y-6">
-                {/* Friendly Metric Stats Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-subtle hover:border-slate-300 transition-all">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        Pilihan Karier
+                {/* TOP ROW: 3-Column Spark Stat Strip */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Card 1: Spark Dark Forest Alert / CTA Card */}
+                  <div className="spark-hero-card p-7 flex flex-col justify-between min-h-[195px] group">
+                    <div className="relative z-10">
+                      <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-bold mb-4">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#B4F105]" />
+                        Privasi Aman
                       </span>
-                      <div className="p-2 rounded-lg bg-sky-50 text-sky-600">
-                        <Briefcase className="w-4 h-4" />
+                      <div className="text-xs text-[#879A91] font-medium mb-1">
+                        Halo, {currentUser.full_name}
+                      </div>
+                      <div className="text-[1.22rem] font-extrabold text-white leading-snug max-w-[85%]">
+                        Cek kecocokan CV PDF &amp; temukan kursus gratis Anda
                       </div>
                     </div>
-                    <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-bold font-heading text-slate-900">
-                        {roles.length || analyticsStats.total_job_roles}
-                      </span>
-                      <span className="text-xs text-slate-500 font-medium">Posisi Jabatan</span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      Software, Data, AI, Cloud & Desain Produk
-                    </p>
-                  </div>
 
-                  <div className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-subtle hover:border-slate-300 transition-all">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        Kursus Gratis
-                      </span>
-                      <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
-                        <GraduationCap className="w-4 h-4" />
-                      </div>
-                    </div>
-                    <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-bold font-heading text-slate-900">
-                        {courses.length || analyticsStats.total_courses}
-                      </span>
-                      <span className="text-xs text-slate-500 font-medium">Materi Belajar</span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      Dicoding, Coursera, freeCodeCamp & Kaggle
-                    </p>
-                  </div>
-
-                  <div className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-subtle hover:border-slate-300 transition-all">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        Kamus Keahlian
-                      </span>
-                      <div className="p-2 rounded-lg bg-purple-50 text-purple-600">
-                        <Layers className="w-4 h-4" />
-                      </div>
-                    </div>
-                    <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-bold font-heading text-slate-900">
-                        {taxonomies.length || analyticsStats.total_taxonomy_terms}
-                      </span>
-                      <span className="text-xs text-slate-500 font-medium">Skill Dikenali</span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      Otomatis mengenali berbagai singkatan di CV
-                    </p>
-                  </div>
-
-                  <div className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-subtle hover:border-slate-300 transition-all">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        Kecepatan Analisis
-                      </span>
-                      <div className="p-2 rounded-lg bg-amber-50 text-amber-600">
-                        <TrendingUp className="w-4 h-4" />
-                      </div>
-                    </div>
-                    <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-bold font-heading text-slate-900">Instan</span>
-                      <span className="text-xs text-emerald-600 font-medium">&le; 1 Detik</span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      Mencocokkan skill wajib & pengalaman kerja
-                    </p>
-                  </div>
-                </div>
-
-                {/* Hero Callout Banner */}
-                <div className="bg-slate-900 rounded-xl p-6 text-white border border-slate-800 shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                  <div className="space-y-1.5 max-w-2xl">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-medium border border-sky-500/30">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Halo, {currentUser.full_name} 👋 • Privasi CV Dijamin Aman</span>
-                    </div>
-                    <h2 className="text-lg md:text-xl font-bold font-heading text-white">
-                      Cek Kecocokan CV Anda & Temukan Keahlian yang Perlu Dipelajari
-                    </h2>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      Cukup unggah CV PDF Anda atau pilih keahlian yang Anda miliki. Sistem akan merekomendasikan 3 posisi karier paling cocok beserta kursus gratis untuk melengkapi skill Anda.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setActiveTab('analysis')}
-                    className="px-5 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition-all flex items-center gap-2 whitespace-nowrap shadow-sm cursor-pointer"
-                  >
-                    <span>Mulai Cek Kecocokan CV</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* Aggregated Roles Overview */}
-                <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-subtle">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900 font-heading">
-                        Daftar Pilihan Karier Populer
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        Klik menu Eksplorasi Jalur Karier untuk melihat seluruh {roles.length || 16} posisi lengkap
-                      </p>
-                    </div>
                     <button
-                      onClick={() => setActiveTab('career-path')}
-                      className="text-xs font-semibold text-sky-600 hover:text-sky-700 cursor-pointer"
+                      type="button"
+                      onClick={() => setActiveTab('analysis')}
+                      className="relative z-10 mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#B4F105] hover:text-white transition-colors cursor-pointer w-fit"
                     >
-                      Lihat Semua &rarr;
+                      <span>Mulai Analisis Sekarang</span>
+                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                     </button>
+
+                    <SparkAsterisk className="w-[125px] h-[125px] absolute -bottom-6 -right-6 rotate-12 transition-transform duration-500 group-hover:rotate-45 group-hover:scale-105 opacity-95 pointer-events-none" />
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                    {roles.slice(0, 8).map((role) => (
-                      <div
-                        key={role.id}
-                        className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-slate-300 transition-all"
-                      >
-                        <span className="text-[10px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100 uppercase">
-                          {role.career_level}
+                  {/* Card 2: Posisi Jabatan */}
+                  <div className="spark-card p-7 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
+                          Standar Posisi Karier
                         </span>
-                        <h4 className="text-xs font-bold text-slate-900 font-heading mt-2">
-                          {role.title}
-                        </h4>
-                        <p className="text-[11px] text-slate-500 mt-0.5">{role.division}</p>
-                        <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-200/80">
-                          <span>Syarat Keahlian:</span>
-                          <span className="font-semibold text-slate-700">
-                            {role.required_skills.length} Skill
-                          </span>
+                        <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
+                          <Briefcase className="w-4 h-4" />
                         </div>
                       </div>
-                    ))}
+                      <div className="text-[2.1rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-3">
+                        {totalRolesCount}{' '}
+                        <span className="text-sm font-bold text-[#6C7E75]">Jabatan</span>
+                      </div>
+                      <div className="inline-flex items-center gap-1 text-xs font-bold text-[#22C55E]">
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                        <span>Software, Data, AI, Cloud &amp; UI/UX</span>
+                      </div>
+                    </div>
+                    <div className="mt-5 pt-4 border-t border-[#E9EFEF]">
+                      <div className="h-2.5 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+                        <div className="h-full w-[82%] rounded-full bg-[#B4F105]" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card 3: Kursus Gratis */}
+                  <div className="spark-card p-7 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
+                          Katalog Kursus Gratis
+                        </span>
+                        <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
+                          <GraduationCap className="w-4 h-4" />
+                        </div>
+                      </div>
+                      <div className="text-[2.1rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-3">
+                        {totalCoursesCount}{' '}
+                        <span className="text-sm font-bold text-[#6C7E75]">Modul</span>
+                      </div>
+                      <div className="inline-flex items-center gap-1 text-xs font-bold text-[#072F1F]">
+                        <ArrowUpRight className="w-3.5 h-3.5 text-[#22C55E]" />
+                        <span>Dicoding, Coursera, freeCodeCamp &amp; Kaggle</span>
+                      </div>
+                    </div>
+                    <div className="mt-5 pt-4 border-t border-[#E9EFEF]">
+                      <div className="h-2.5 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+                        <div className="h-full w-[74%] rounded-full bg-[#072F1F]" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* MAIN ASYMMETRIC SPARK GRID: Left 8 Cols + Right 4 Cols */}
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                  {/* Left: Popular Career Roles in Spark Transaction-List Style */}
+                  <div className="xl:col-span-8 spark-card p-7">
+                    <div className="flex items-center justify-between mb-5">
+                      <div>
+                        <h2 className="text-[1.1rem] font-extrabold text-[#0B130F]">
+                          Pilihan Jalur Karier Populer
+                        </h2>
+                        <p className="text-xs text-[#6C7E75] mt-0.5">
+                          Klik Eksplorasi Karier untuk melihat seluruh {totalRolesCount} posisi
+                          lengkap
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('career-path')}
+                        className="spark-btn-light !py-2 !px-3.5 !text-xs"
+                      >
+                        Lihat Semua &rarr;
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {roles.slice(0, 6).map((role) => (
+                        <div
+                          key={role.id}
+                          onClick={() => setActiveTab('career-path')}
+                          className="flex items-center justify-between gap-3 p-4 rounded-[16px] bg-[#F4F6F5] hover:bg-[#051C12]/[0.06] transition-all cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="w-11 h-11 rounded-full bg-[#051C12] text-[#B4F105] flex items-center justify-center flex-shrink-0">
+                              <Briefcase className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-bold text-[#0B130F] truncate">
+                                {role.title}
+                              </div>
+                              <div className="text-xs text-[#6C7E75] truncate">
+                                {role.division} &bull; {role.career_level}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right flex-shrink-0">
+                            <div className="text-xs font-extrabold text-[#072F1F]">
+                              {role.required_skills.length} Skill
+                            </div>
+                            <div className="text-[10px] font-semibold text-[#6C7E75]">Wajib</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Right Panel: Engine Overview + Spark Olive-Sage Promo Card */}
+                  <div className="xl:col-span-4 flex flex-col gap-6">
+                    {/* Kamus & Engine Progress Overview */}
+                    <div className="spark-card p-6 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-[1rem] font-extrabold text-[#0B130F]">
+                          Kesiapan Mesin AI
+                        </h3>
+                        <Layers className="w-4 h-4 text-[#072F1F]" />
+                      </div>
+
+                      <div className="space-y-3.5">
+                        <div>
+                          <div className="flex justify-between text-xs font-bold mb-1.5">
+                            <span className="text-[#0B130F]">Kamus Taksonomi Skill</span>
+                            <span className="text-[#6C7E75]">{totalTaxCount} Istilah</span>
+                          </div>
+                          <div className="h-2.5 rounded-full bg-[#F4F6F5] overflow-hidden">
+                            <div className="h-full w-[90%] rounded-full bg-[#B4F105]" />
+                          </div>
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-xs font-bold mb-1.5">
+                            <span className="text-[#0B130F]">Kecepatan Inferensi NLP</span>
+                            <span className="text-[#6C7E75]">&le; 0.05 dtk</span>
+                          </div>
+                          <div className="h-2.5 rounded-full bg-[#F4F6F5] overflow-hidden">
+                            <div className="h-full w-[96%] rounded-full bg-[#072F1F]" />
+                          </div>
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-xs font-bold mb-1.5">
+                            <span className="text-[#0B130F]">Riwayat Evaluasi Anda</span>
+                            <span className="text-[#6C7E75]">{historyItems.length} Catatan</span>
+                          </div>
+                          <div className="h-2.5 rounded-full bg-[#F4F6F5] overflow-hidden">
+                            <div className="h-full w-[68%] rounded-full bg-[#F97316]" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Spark Olive-Sage Promo CTA Card (#E2E8DF) */}
+                    <div className="spark-promo-card p-7 flex flex-col justify-between min-h-[240px] flex-1">
+                      <SparkAsterisk className="w-[140px] h-[140px] absolute -bottom-5 -right-5 opacity-95 pointer-events-none" />
+
+                      <div className="relative z-10 max-w-[85%]">
+                        <h3 className="text-[1.35rem] font-extrabold text-[#051C12] leading-snug mb-2">
+                          Tingkatkan kesiapan karier Anda ke level berikutnya.
+                        </h3>
+                        <p className="text-xs font-medium text-[#072F1F]/80 leading-relaxed">
+                          Coba langsung simulasi kecocokan CV 1-klik dan dapatkan rencana pelatihan
+                          IDP siap cetak.
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab('analysis');
+                          handleLoadPreset(demoPresets[0]);
+                        }}
+                        className="relative z-10 mt-6 w-full bg-[#051C12] hover:bg-black text-white font-bold text-xs py-3.5 px-5 rounded-full transition-all cursor-pointer"
+                      >
+                        Coba Simulasi 1-Klik Sekarang
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -631,245 +689,250 @@ export const App: React.FC = () => {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 2: CEK KECOCOKAN CV & SKILL (GUIDED 3-STEP FLOW)      */}
+        {/* TAB 2: CEK KECOCOKAN CV & SKILL (3-STEP SPARK WIZARD)     */}
         {/* ========================================================= */}
         {activeTab === 'analysis' && (
           <div className="space-y-6">
-            {/* Visual 3-Step Guided Tracker (Zero-Learning-Curve UX) */}
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-subtle grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="flex items-center gap-3 p-2.5 rounded-lg bg-sky-50/80 border border-sky-200">
-                <span className="w-6 h-6 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
+            {/* 3-Step Guided Tracker */}
+            <div className="spark-card p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="flex items-center gap-3.5 p-3.5 rounded-[16px] bg-[#072F1F] text-white">
+                <span className="w-8 h-8 rounded-full bg-[#B4F105] text-[#051C12] text-xs font-extrabold flex items-center justify-center flex-shrink-0">
                   1
                 </span>
                 <div>
-                  <div className="text-xs font-bold text-slate-900">1. Pilih CV / Sampel</div>
-                  <div className="text-[10px] text-slate-500">Unggah PDF atau klik profil sampel</div>
+                  <div className="text-xs font-extrabold text-white">Unggah CV / Sampel</div>
+                  <div className="text-[11px] text-[#879A91]">PDF atau profil 1-klik</div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-2.5 rounded-lg bg-sky-50/80 border border-sky-200">
-                <span className="w-6 h-6 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
+              <div className="flex items-center gap-3.5 p-3.5 rounded-[16px] bg-[#F4F6F5] border border-[#E9EFEF]">
+                <span className="w-8 h-8 rounded-full bg-[#072F1F] text-[#B4F105] text-xs font-extrabold flex items-center justify-center flex-shrink-0">
                   2
                 </span>
                 <div>
-                  <div className="text-xs font-bold text-slate-900">2. Cek & Edit Skill Anda</div>
-                  <div className="text-[10px] text-slate-500">
-                    Tambah atau hapus skill sesuai kemampuan
-                  </div>
+                  <div className="text-xs font-extrabold text-[#0B130F]">Edit Daftar Skill</div>
+                  <div className="text-[11px] text-[#6C7E75]">Sesuaikan keahlian Anda</div>
                 </div>
               </div>
 
               <div
-                className={`flex items-center gap-3 p-2.5 rounded-lg border ${
+                className={`flex items-center gap-3.5 p-3.5 rounded-[16px] border transition-colors ${
                   analysisResult
-                    ? 'bg-emerald-50/80 border-emerald-200'
-                    : 'bg-slate-50 border-slate-200'
+                    ? 'bg-[#DCFCE7] border-[#BBF7D0]'
+                    : 'bg-[#F4F6F5] border-[#E9EFEF]'
                 }`}
               >
                 <span
-                  className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 ${
-                    analysisResult ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700'
+                  className={`w-8 h-8 rounded-full text-xs font-extrabold flex items-center justify-center flex-shrink-0 ${
+                    analysisResult
+                      ? 'bg-[#15803D] text-white'
+                      : 'bg-[#E2E8DF] text-[#051C12]'
                   }`}
                 >
                   3
                 </span>
                 <div>
-                  <div className="text-xs font-bold text-slate-900">
-                    3. Lihat Rekomendasi Karier
-                  </div>
-                  <div className="text-[10px] text-slate-500">
-                    Top-3 karier cocok & kursus gratis
-                  </div>
+                  <div className="text-xs font-extrabold text-[#0B130F]">Rekomendasi &amp; IDP</div>
+                  <div className="text-[11px] text-[#6C7E75]">Top-3 karier &amp; kursus</div>
                 </div>
               </div>
             </div>
 
-            {/* Quick Demo Presets Bar */}
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-amber-500 flex-shrink-0" />
+            {/* 1-Click Demo Presets Bar */}
+            <div className="spark-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-[12px] bg-[#051C12] text-[#B4F105] flex items-center justify-center flex-shrink-0">
+                  <Zap className="w-5 h-5" />
+                </div>
                 <div>
-                  <span className="text-xs font-bold text-slate-900 font-heading">
-                    Coba Cepat Tanpa Upload File (1-Klik Sampel Profil):
-                  </span>
-                  <p className="text-[11px] text-slate-500">
-                    Klik salah satu nama di samping untuk langsung melihat contoh hasil analisis karier
+                  <div className="text-sm font-extrabold text-[#0B130F]">
+                    Coba Cepat Tanpa Upload File (1-Klik Sampel Profil)
+                  </div>
+                  <p className="text-xs text-[#6C7E75]">
+                    Pilih salah satu profil untuk langsung menjalankan mesin Hybrid NLP
                   </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {demoPresets.map((preset, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => handleLoadPreset(preset)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      candidateName === preset.name
-                        ? 'bg-sky-50 border-sky-300 text-sky-800 font-semibold'
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
-                    }`}
-                  >
-                    <FileText className="w-3.5 h-3.5 text-sky-600" />
-                    <span>{preset.label}</span>
-                  </button>
-                ))}
+                {demoPresets.map((preset) => {
+                  const isSelected = candidateName === preset.name;
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => handleLoadPreset(preset)}
+                      className={`px-3.5 py-2 rounded-full text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#072F1F] border-[#072F1F] text-white shadow-spark-sm'
+                          : 'bg-[#F4F6F5] hover:bg-[#E2E8DF] text-[#0B130F] border-[#E9EFEF]'
+                      }`}
+                    >
+                      <FileText
+                        className={`w-3.5 h-3.5 ${isSelected ? 'text-[#B4F105]' : 'text-[#072F1F]'}`}
+                      />
+                      <span>{preset.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Step 1: Upload PDF Resume */}
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            {/* Step 1 & Step 2 Side-by-Side on XL */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+              {/* Step 1: Upload PDF */}
+              <div className="xl:col-span-5 spark-card p-6 sm:p-7 flex flex-col justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 font-heading">
-                    Langkah 1: Unggah Berkas CV PDF Anda
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Sistem membaca daftar keahlian dari CV Anda dan otomatis menyensor Email serta Nomor HP demi privasi.
-                  </p>
-                </div>
-                <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 inline-flex items-center gap-1 w-fit">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Privasi Aman: Kontak Pribadi Disensor Otomatis</span>
-                </span>
-              </div>
-
-              <div className="border-2 border-dashed border-sky-300 hover:border-sky-400 rounded-xl p-7 text-center transition-colors bg-sky-50/30">
-                <input
-                  type="file"
-                  id="resume-upload"
-                  accept=".pdf"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                <label htmlFor="resume-upload" className="cursor-pointer block">
-                  <div className="mx-auto w-12 h-12 rounded-full bg-sky-100 flex items-center justify-center text-sky-600 mb-3">
-                    <FileUp className="w-6 h-6" />
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <h3 className="text-[1.05rem] font-extrabold text-[#0B130F]">
+                      1. Unggah CV PDF
+                    </h3>
+                    <span className="spark-badge spark-badge-success">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      PII Redacted
+                    </span>
                   </div>
-                  {selectedFile ? (
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">{selectedFile.name}</p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        {(selectedFile.size / 1024).toFixed(1)} KB &bull; Klik di sini jika ingin mengganti file PDF
-                      </p>
-                    </div>
-                  ) : (
-                    <div>
-                      <p className="text-xs font-semibold text-slate-700">
-                        Klik di sini untuk memilih berkas CV PDF dari perangkat Anda
-                      </p>
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        Format: Dokumen PDF (.pdf) &bull; Ukuran maksimal 5 MB
-                      </p>
+
+                  <div className="border-2 border-dashed border-[#072F1F]/25 hover:border-[#072F1F] rounded-[20px] p-7 text-center transition-colors bg-[#F4F6F5]/70">
+                    <input
+                      type="file"
+                      id="resume-upload"
+                      accept=".pdf"
+                      onChange={handleFileChange}
+                      className="hidden"
+                    />
+                    <label htmlFor="resume-upload" className="cursor-pointer block">
+                      <div className="mx-auto w-14 h-14 rounded-[18px] bg-[#051C12] text-[#B4F105] flex items-center justify-center mb-3.5">
+                        <FileUp className="w-6 h-6" />
+                      </div>
+                      {selectedFile ? (
+                        <div>
+                          <p className="text-sm font-extrabold text-[#0B130F]">
+                            {selectedFile.name}
+                          </p>
+                          <p className="text-xs text-[#6C7E75] mt-1">
+                            {(selectedFile.size / 1024).toFixed(1)} KB &bull; Klik untuk ganti file
+                          </p>
+                        </div>
+                      ) : (
+                        <div>
+                          <p className="text-sm font-bold text-[#0B130F]">
+                            Klik untuk memilih berkas CV PDF
+                          </p>
+                          <p className="text-xs text-[#6C7E75] mt-1">
+                            Format .pdf &bull; Maksimal 5 MB &bull; Kontak otomatis disensor
+                          </p>
+                        </div>
+                      )}
+                    </label>
+                  </div>
+
+                  {analysisError && (
+                    <div className="mt-3 p-3 rounded-[12px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#DC2626] flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                      <span>{analysisError}</span>
                     </div>
                   )}
-                </label>
-
-                {analysisError && (
-                  <div className="mt-3 text-xs text-rose-600 font-medium flex items-center justify-center gap-1.5">
-                    <AlertCircle className="w-4 h-4" />
-                    <span>{analysisError}</span>
-                  </div>
-                )}
-
-                <div className="mt-4 flex items-center justify-center">
-                  <button
-                    onClick={handleUploadAndAnalyzePdf}
-                    disabled={isAnalyzing || !selectedFile}
-                    className="px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {isAnalyzing ? (
-                      <>
-                        <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                        <span>Membaca Keahlian dari CV PDF...</span>
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Analisis Berkas CV PDF Sekarang</span>
-                      </>
-                    )}
-                  </button>
                 </div>
-              </div>
-            </div>
 
-            {/* Step 2: Interactive Skill Editor */}
-            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Sliders className="w-4 h-4 text-sky-600" />
-                    <h3 className="text-sm font-bold text-slate-900 font-heading">
-                      Langkah 2: Keahlian Anda Saat Ini (Bisa Ditambah atau Dihapus)
-                    </h3>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Tambahkan keahlian lain yang Anda kuasai atau hapus yang kurang sesuai, lalu klik{' '}
-                    <strong>"Lihat Rekomendasi Karier Saya"</strong>.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">
-                    {editableSkills.length} Skill Dipilih
-                  </span>
-                  <button
-                    onClick={() => handleRecalculateSkills()}
-                    disabled={isRecalculating}
-                    className="text-xs px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer disabled:opacity-50"
-                  >
-                    {isRecalculating ? (
-                      <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    ) : (
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    )}
-                    <span>Lihat Rekomendasi Karier Saya</span>
-                  </button>
-                </div>
-              </div>
-
-              {inspectorNotice && (
-                <div className="mb-3 px-3 py-2 rounded-lg bg-sky-50 border border-sky-100 text-[11px] text-sky-800 flex items-center gap-2">
-                  <Check className="w-3.5 h-3.5 text-sky-600 flex-shrink-0" />
-                  <span>{inspectorNotice}</span>
-                </div>
-              )}
-
-              {/* Skill Chips */}
-              <div className="flex flex-wrap gap-2 pt-2 pb-4">
-                {editableSkills.map((skill) => (
-                  <span
-                    key={skill}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-50 text-sky-900 border border-sky-200/90 text-xs font-medium shadow-2xs"
-                  >
-                    <span>{skill}</span>
-                    <button
-                      onClick={() => handleRemoveSkill(skill)}
-                      className="text-sky-500 hover:text-rose-600 transition-colors cursor-pointer"
-                      title={`Hapus ${skill}`}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-
-              {/* Add Manual Skill Input */}
-              <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
-                <input
-                  type="text"
-                  value={newSkillInput}
-                  onChange={(e) => setNewSkillInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAddSkill()}
-                  placeholder="+ Ketik keahlian tambahan (contoh: Redis, Flutter, Tableau, Kubernetes)..."
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-xs outline-none focus:border-sky-500 focus:bg-white transition-all"
-                />
                 <button
-                  onClick={handleAddSkill}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 border border-slate-200 cursor-pointer"
+                  type="button"
+                  onClick={handleUploadAndAnalyzePdf}
+                  disabled={isAnalyzing || !selectedFile}
+                  className="spark-btn-primary w-full mt-5 py-3"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Tambah Skill</span>
+                  {isAnalyzing ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-[#B4F105] rounded-full animate-spin" />
+                      <span>Mengekstrak Keahlian CV...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 text-[#B4F105]" />
+                      <span>Analisis Berkas CV PDF</span>
+                    </>
+                  )}
                 </button>
+              </div>
+
+              {/* Step 2: Interactive Skill Editor */}
+              <div className="xl:col-span-7 spark-card p-6 sm:p-7 flex flex-col justify-between">
+                <div>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Sliders className="w-4 h-4 text-[#072F1F]" />
+                        <h3 className="text-[1.05rem] font-extrabold text-[#0B130F]">
+                          2. Editor Keahlian Interaktif ({editableSkills.length} Skill)
+                        </h3>
+                      </div>
+                      <p className="text-xs text-[#6C7E75] mt-0.5">
+                        Tambahkan atau hapus keahlian, lalu hitung kecocokan secara instan.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRecalculateSkills()}
+                      disabled={isRecalculating}
+                      className="spark-btn-lime whitespace-nowrap"
+                    >
+                      {isRecalculating ? (
+                        <div className="w-3.5 h-3.5 border-2 border-[#051C12]/30 border-t-[#051C12] rounded-full animate-spin" />
+                      ) : (
+                        <RefreshCw className="w-3.5 h-3.5" />
+                      )}
+                      <span>Lihat Rekomendasi Karier Saya</span>
+                    </button>
+                  </div>
+
+                  {inspectorNotice && (
+                    <div className="mb-4 px-4 py-2.5 rounded-[12px] bg-[#F4F6F5] border border-[#E9EFEF] text-xs font-semibold text-[#072F1F] flex items-center gap-2">
+                      <Check className="w-4 h-4 text-[#22C55E] flex-shrink-0" />
+                      <span>{inspectorNotice}</span>
+                    </div>
+                  )}
+
+                  {/* Skill Chips */}
+                  <div className="flex flex-wrap gap-2 py-2">
+                    {editableSkills.map((skill) => (
+                      <span
+                        key={skill}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E2E8DF] text-[#051C12] text-xs font-bold"
+                      >
+                        <span>{skill}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSkill(skill)}
+                          className="text-[#072F1F]/70 hover:text-[#EF4444] transition-colors cursor-pointer"
+                          title={`Hapus ${skill}`}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Add Skill Input */}
+                <div className="flex items-center gap-2.5 pt-4 mt-4 border-t border-[#E9EFEF]">
+                  <input
+                    type="text"
+                    value={newSkillInput}
+                    onChange={(e) => setNewSkillInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleAddSkill()}
+                    placeholder="+ Ketik keahlian tambahan (Redis, Flutter, Kubernetes, SQL)..."
+                    className="spark-input flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddSkill}
+                    className="spark-btn-primary whitespace-nowrap"
+                  >
+                    <Plus className="w-4 h-4 text-[#B4F105]" />
+                    <span>Tambah</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -878,140 +941,134 @@ export const App: React.FC = () => {
               <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 font-heading">
-                      Langkah 3: 3 Posisi Karier Paling Cocok untuk Anda
+                    <h3 className="text-lg font-extrabold text-[#0B130F]">
+                      3. Top-3 Posisi Karier Paling Cocok
                     </h3>
-                    <p className="text-xs text-slate-500">
-                      Kandidat: <strong className="text-slate-900">{candidateName}</strong> &bull;
-                      Selesai dihitung dalam {analysisResult.inference_time_seconds} detik
+                    <p className="text-xs text-[#6C7E75]">
+                      Kandidat: <strong className="text-[#0B130F]">{candidateName}</strong> &bull;
+                      Waktu inferensi {analysisResult.inference_time_seconds} detik
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setIsIDPModalOpen(true)}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>Cetak / Unduh Rencana Belajar (IDP)</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsIDPModalOpen(true)}
+                    className="spark-btn-primary"
+                  >
+                    <Printer className="w-4 h-4 text-[#B4F105]" />
+                    <span>Cetak / Unduh Rencana Belajar (IDP)</span>
+                  </button>
                 </div>
 
-                {/* PII Redaction Stats Banner (Paritas dengan Mobile Flutter) */}
+                {/* PII Redaction Stats Banner */}
                 {analysisResult.pii_redacted_stats &&
                   ((analysisResult.pii_redacted_stats.emails_redacted || 0) +
                     (analysisResult.pii_redacted_stats.phones_redacted || 0) +
                     (analysisResult.pii_redacted_stats.nik_redacted || 0) >
                     0) && (
-                    <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                    <div className="px-5 py-3.5 rounded-[16px] bg-[#F0FDF4] border border-[#BBF7D0] text-xs font-semibold text-[#166534] flex items-center gap-2.5">
+                      <ShieldCheck className="w-4 h-4 text-[#22C55E] flex-shrink-0" />
                       <span>
                         <strong>Privasi CV Terlindungi:</strong>{' '}
                         {analysisResult.pii_redacted_stats.emails_redacted || 0} Email,{' '}
                         {analysisResult.pii_redacted_stats.phones_redacted || 0} Nomor HP, dan{' '}
-                        {analysisResult.pii_redacted_stats.nik_redacted || 0} NIK telah disensor
-                        secara otomatis sebelum analisis dilakukan.
+                        {analysisResult.pii_redacted_stats.nik_redacted || 0} NIK disensor otomatis
+                        sebelum analisis.
                       </span>
                     </div>
                   )}
 
-                {/* Top Role Cards */}
+                {/* Top-3 Recommendation Cards */}
                 <div className="space-y-4">
                   {analysisResult.top_recommendations.map((rec, idx) => (
                     <div
                       key={rec.role_id}
-                      className={`bg-white rounded-xl border p-5 shadow-subtle transition-all ${
-                        idx === 0
-                          ? 'border-sky-300 ring-1 ring-sky-100'
-                          : 'border-slate-200 hover:border-slate-300'
+                      className={`spark-card p-6 sm:p-7 transition-all ${
+                        idx === 0 ? 'ring-2 ring-[#072F1F]' : ''
                       }`}
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E9EFEF] pb-4">
                         <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2.5">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                              className={`px-3 py-1 rounded-full text-[11px] font-extrabold ${
                                 idx === 0
-                                  ? 'bg-emerald-600 text-white'
-                                  : 'bg-slate-900 text-white'
+                                  ? 'bg-[#B4F105] text-[#051C12]'
+                                  : 'bg-[#051C12] text-white'
                               }`}
                             >
                               #{idx + 1} {idx === 0 ? 'Paling Cocok' : 'Alternatif'}
                             </span>
-                            <h4 className="text-base font-bold text-slate-900 font-heading">
+                            <h4 className="text-base font-extrabold text-[#0B130F]">
                               {rec.role_title}
                             </h4>
-                            <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium border border-slate-200">
+                            <span className="spark-badge spark-badge-forest">
                               {rec.career_level}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-500 mt-1">{rec.division}</p>
+                          <p className="text-xs text-[#6C7E75] font-medium mt-1.5">
+                            {rec.division}
+                          </p>
                         </div>
 
-                        <div className="flex items-center gap-6">
+                        <div className="flex items-center gap-5">
                           <div className="text-right">
-                            <div className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">
-                              Tingkat Kecocokan
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-[#6C7E75]">
+                              Skor Hibrida
                             </div>
-                            <div className="text-2xl font-bold font-heading text-emerald-600">
-                              {rec.overall_match_percentage}% Cocok
+                            <div className="text-2xl font-extrabold text-[#072F1F]">
+                              {rec.overall_match_percentage}%
                             </div>
                           </div>
-                          <div className="hidden sm:block text-right border-l border-slate-200 pl-4 text-[11px] text-slate-500">
+                          <div className="hidden sm:block border-l border-[#E9EFEF] pl-4 text-xs text-[#6C7E75] space-y-0.5">
                             <div>
                               Skill Wajib:{' '}
-                              <span className="font-semibold text-slate-800">
+                              <strong className="text-[#0B130F]">
                                 {rec.lexical_match_percentage}%
-                              </span>
+                              </strong>
                             </div>
                             <div>
                               Pengalaman:{' '}
-                              <span className="font-semibold text-slate-800">
+                              <strong className="text-[#0B130F]">
                                 {rec.semantic_match_percentage}%
-                              </span>
+                              </strong>
                             </div>
                           </div>
                         </div>
                       </div>
 
-                      <p className="text-xs text-slate-600 my-3 leading-relaxed">
+                      <p className="text-xs text-[#6C7E75] my-3.5 leading-relaxed">
                         {rec.description}
                       </p>
 
-                      {/* Matched vs Missing Breakdown */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3.5 border-t border-[#E9EFEF]">
                         <div>
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 mb-2">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-[#15803D] mb-2">
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>
-                              Keahlian yang Sudah Anda Miliki ({rec.matched_skills.length})
-                            </span>
+                            <span>Keahlian Terpenuhi ({rec.matched_skills.length})</span>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {rec.matched_skills.length > 0 ? (
                               rec.matched_skills.map((s) => (
                                 <span
                                   key={s}
-                                  className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[11px] font-medium border border-emerald-200"
+                                  className="px-2.5 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] text-[11px] font-bold"
                                 >
                                   ✓ {s}
                                 </span>
                               ))
                             ) : (
-                              <span className="text-[11px] text-slate-400 italic">
-                                Belum ada keahlian wajib yang cocok
+                              <span className="text-xs text-[#6C7E75] italic">
+                                Belum ada skill wajib yang cocok
                               </span>
                             )}
                           </div>
                         </div>
 
                         <div>
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-700 mb-2">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-[#DC2626] mb-2">
                             <AlertCircle className="w-3.5 h-3.5" />
-                            <span>
-                              Keahlian yang Perlu Dipelajari ({rec.missing_skills.length})
-                            </span>
+                            <span>Perlu Dipelajari ({rec.missing_skills.length})</span>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {rec.missing_skills.length > 0 ? (
@@ -1023,15 +1080,14 @@ export const App: React.FC = () => {
                                     setCourseFilter(s);
                                     setActiveTab('courses');
                                   }}
-                                  title={`Klik untuk mencari kursus ${s}`}
-                                  className="px-2.5 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-800 text-[11px] font-medium border border-rose-200 transition-colors cursor-pointer"
+                                  className="px-2.5 py-1 rounded-full bg-[#FEE2E2] hover:bg-[#FECACA] text-[#DC2626] text-[11px] font-bold transition-colors cursor-pointer"
                                 >
                                   + Pelajari {s} &rarr;
                                 </button>
                               ))
                             ) : (
-                              <span className="text-[11px] text-emerald-600 font-semibold">
-                                Semua keahlian wajib untuk jabatan ini sudah Anda kuasai!
+                              <span className="text-xs font-bold text-[#15803D]">
+                                Semua keahlian wajib sudah Anda kuasai!
                               </span>
                             )}
                           </div>
@@ -1041,7 +1097,7 @@ export const App: React.FC = () => {
                   ))}
                 </div>
 
-                {/* Radar Chart & Career Match Style Tuning */}
+                {/* Radar & Explainable AI Grid */}
                 {analysisResult.top_recommendations.length > 0 && (
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <CompetencyRadar
@@ -1056,28 +1112,24 @@ export const App: React.FC = () => {
                     <ExplainableScoreCard
                       alphaWeight={alphaWeight}
                       onAlphaChange={handleAlphaChange}
-                      lexicalScore={
-                        analysisResult.top_recommendations[0].lexical_match_percentage
-                      }
+                      lexicalScore={analysisResult.top_recommendations[0].lexical_match_percentage}
                       semanticScore={
                         analysisResult.top_recommendations[0].semantic_match_percentage
                       }
-                      overallScore={
-                        analysisResult.top_recommendations[0].overall_match_percentage
-                      }
+                      overallScore={analysisResult.top_recommendations[0].overall_match_percentage}
                       roleTitle={analysisResult.top_recommendations[0].role_title}
                     />
                   </div>
                 )}
 
-                {/* Recommended Courses Box */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle space-y-4">
+                {/* Recommended Courses */}
+                <div className="spark-card p-6 sm:p-7 space-y-4">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900 font-heading">
-                      Rekomendasi Kursus Gratis untuk Menutup Kekurangan Skill Anda
+                    <h3 className="text-[1.05rem] font-extrabold text-[#0B130F]">
+                      Rekomendasi Kursus Gratis untuk Menutup Skill Gap
                     </h3>
-                    <p className="text-xs text-slate-500">
-                      Pelajari modul di bawah ini untuk melengkapi keahlian yang belum Anda kuasai
+                    <p className="text-xs text-[#6C7E75]">
+                      Materi pilihan untuk melengkapi kompetensi yang belum Anda kuasai
                     </p>
                   </div>
 
@@ -1085,32 +1137,32 @@ export const App: React.FC = () => {
                     {analysisResult.recommended_courses.map((crs) => (
                       <div
                         key={crs.id}
-                        className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between"
+                        className="p-5 rounded-[18px] bg-[#F4F6F5] border border-[#E9EFEF] flex flex-col justify-between"
                       >
                         <div>
-                          <div className="flex items-center justify-between text-[10px] text-slate-500 mb-1.5">
-                            <span className="font-semibold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-100">
-                              Mempelajari: {crs.target_skill}
+                          <div className="flex items-center justify-between text-[11px] mb-2">
+                            <span className="spark-badge spark-badge-forest">
+                              {crs.target_skill}
                             </span>
-                            <span>{crs.platform}</span>
+                            <span className="font-bold text-[#6C7E75]">{crs.platform}</span>
                           </div>
-                          <h4 className="text-xs font-bold text-slate-900 font-heading line-clamp-2 mt-1">
+                          <h4 className="text-sm font-extrabold text-[#0B130F] line-clamp-2">
                             {crs.title}
                           </h4>
                         </div>
 
-                        <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-                          <span className="text-[11px] text-slate-500">
-                            {crs.duration_hours} Jam Belajar
+                        <div className="mt-4 pt-3 border-t border-[#E9EFEF] flex items-center justify-between">
+                          <span className="text-xs font-semibold text-[#6C7E75]">
+                            {crs.duration_hours} Jam
                           </span>
                           <a
                             href={crs.course_url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-600 transition-colors"
+                            className="inline-flex items-center gap-1 text-xs font-extrabold text-[#072F1F] hover:text-[#051C12]"
                           >
                             <span>Mulai Belajar</span>
-                            <ExternalLink className="w-3 h-3" />
+                            <ExternalLink className="w-3.5 h-3.5" />
                           </a>
                         </div>
                       </div>
@@ -1137,64 +1189,57 @@ export const App: React.FC = () => {
         {/* TAB 3: EKSPLORASI JALUR KARIER                            */}
         {/* ========================================================= */}
         {activeTab === 'career-path' && (
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 font-heading">
-                  Eksplorasi Standar Posisi Karier ({roles.length} Jabatan)
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Pelajari keahlian wajib yang dibutuhkan untuk setiap posisi karier di industri teknologi
-                </p>
+          <div className="spark-card p-6 sm:p-7 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-[#6C7E75] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={roleSearch}
+                  onChange={(e) => setRoleSearch(e.target.value)}
+                  placeholder="Cari posisi karier atau divisi (Backend, Data, UI/UX, Cloud)..."
+                  className="spark-input !pl-10"
+                />
               </div>
+
               {(currentRole === 'admin' || currentRole === 'hrd') && (
                 <button
+                  type="button"
                   onClick={() => setActiveTab('roles')}
-                  className="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer"
+                  className="spark-btn-primary whitespace-nowrap"
                 >
-                  + Kelola / Tambah Jabatan
+                  <Plus className="w-4 h-4 text-[#B4F105]" />
+                  <span>Kelola Master Jabatan</span>
                 </button>
               )}
             </div>
 
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                value={roleSearch}
-                onChange={(e) => setRoleSearch(e.target.value)}
-                placeholder="Cari nama karier atau divisi (contoh: Backend, Data, UI/UX, Cloud)..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-xs outline-none focus:border-sky-500 focus:bg-white"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filteredRoles.map((role) => (
                 <div
                   key={role.id}
-                  className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white transition-all"
+                  className="p-5 rounded-[20px] bg-[#F4F6F5] hover:bg-white border border-[#E9EFEF] hover:shadow-spark-md transition-all flex flex-col justify-between"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100 uppercase">
-                      {role.division}
-                    </span>
-                    <span className="text-xs font-medium text-slate-500">{role.career_level}</span>
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <span className="spark-badge spark-badge-forest">{role.division}</span>
+                      <span className="text-xs font-bold text-[#6C7E75]">{role.career_level}</span>
+                    </div>
+                    <h4 className="text-base font-extrabold text-[#0B130F]">{role.title}</h4>
+                    <p className="text-xs text-[#6C7E75] mt-1.5 leading-relaxed">
+                      {role.description}
+                    </p>
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900 font-heading mt-2">
-                    {role.title}
-                  </h4>
-                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                    {role.description}
-                  </p>
-                  <div className="mt-3 pt-3 border-t border-slate-200">
-                    <div className="text-[11px] font-semibold text-slate-700 mb-1.5">
-                      Keahlian Wajib ({role.required_skills.length} Skill):
+
+                  <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
+                    <div className="text-[11px] font-bold text-[#0B130F] mb-2">
+                      Keahlian Wajib ({role.required_skills.length} Skill)
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {role.required_skills.map((s) => (
                         <span
                           key={s}
-                          className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-medium border border-slate-200"
+                          className="px-2.5 py-0.5 rounded-full bg-white border border-[#E9EFEF] text-[#0B130F] text-[11px] font-semibold"
                         >
                           {s}
                         </span>
@@ -1211,77 +1256,68 @@ export const App: React.FC = () => {
         {/* TAB 4: KATALOG KURSUS PELATIHAN                           */}
         {/* ========================================================= */}
         {activeTab === 'courses' && (
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle space-y-4">
+          <div className="spark-card p-6 sm:p-7 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 font-heading">
-                  Katalog Kursus & Pelatihan Gratis ({courses.length} Modul)
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Pilih materi kursus dari platform terpercaya (Dicoding, freeCodeCamp, Coursera, Kaggle)
-                </p>
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-[#6C7E75] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={courseFilter}
+                  onChange={(e) => setCourseFilter(e.target.value)}
+                  placeholder="Cari judul kursus, target skill, atau platform..."
+                  className="spark-input !pl-10"
+                />
               </div>
-              <div className="flex items-center gap-2">
-                <div className="w-full sm:w-64">
-                  <input
-                    type="text"
-                    value={courseFilter}
-                    onChange={(e) => setCourseFilter(e.target.value)}
-                    placeholder="Cari kursus atau nama skill..."
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs outline-none focus:border-sky-500 focus:bg-white"
-                  />
-                </div>
-                {(currentRole === 'admin' || currentRole === 'hrd') && (
-                  <button
-                    onClick={openCreateCourseModal}
-                    className="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Tambah Kursus</span>
-                  </button>
-                )}
-              </div>
+
+              {(currentRole === 'admin' || currentRole === 'hrd') && (
+                <button
+                  type="button"
+                  onClick={openCreateCourseModal}
+                  className="spark-btn-primary whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4 text-[#B4F105]" />
+                  <span>Tambah Kursus</span>
+                </button>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {filteredCourses.map((crs) => (
                 <div
                   key={crs.id}
-                  className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between"
+                  className="p-5 rounded-[20px] bg-[#F4F6F5] hover:bg-white border border-[#E9EFEF] hover:shadow-spark-md transition-all flex flex-col justify-between"
                 >
                   <div>
-                    <div className="flex items-center justify-between text-[10px] text-slate-500 mb-1.5">
-                      <span className="font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
-                        Skill: {crs.target_skill}
-                      </span>
-                      <span>{crs.platform}</span>
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <span className="spark-badge spark-badge-success">{crs.target_skill}</span>
+                      <span className="text-[11px] font-bold text-[#6C7E75]">{crs.platform}</span>
                     </div>
-                    <h4 className="text-xs font-bold text-slate-900 font-heading mt-1">
-                      {crs.title}
-                    </h4>
-                    <p className="text-[11px] text-slate-500 mt-1">
-                      Tingkat: {crs.level} &bull; Rating: {crs.rating}/5.0
+                    <h4 className="text-sm font-extrabold text-[#0B130F]">{crs.title}</h4>
+                    <p className="text-xs text-[#6C7E75] mt-1.5">
+                      {crs.level} &bull; Rating {crs.rating}/5.0
                     </p>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-                    <span className="text-[11px] text-slate-500">
-                      {crs.duration_hours} Jam Belajar
+                  <div className="mt-4 pt-3.5 border-t border-[#E9EFEF] flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#6C7E75]">
+                      {crs.duration_hours} Jam
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       {(currentRole === 'admin' || currentRole === 'hrd') && (
                         <>
                           <button
+                            type="button"
                             onClick={() => openEditCourseModal(crs)}
                             title="Edit Kursus"
-                            className="p-1 text-sky-600 hover:text-sky-800 cursor-pointer"
+                            className="spark-icon-action !w-7 !h-7"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDeleteCourse(crs.id, crs.title)}
                             title="Hapus Kursus"
-                            className="p-1 text-rose-500 hover:text-rose-700 cursor-pointer"
+                            className="spark-icon-action spark-icon-action-danger !w-7 !h-7"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1291,10 +1327,10 @@ export const App: React.FC = () => {
                         href={crs.course_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-600 transition-colors"
+                        className="inline-flex items-center gap-1 ml-1 text-xs font-extrabold text-[#072F1F] hover:underline"
                       >
-                        <span>Buka Materi</span>
-                        <ExternalLink className="w-3 h-3" />
+                        <span>Buka</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     </div>
                   </div>
@@ -1302,28 +1338,29 @@ export const App: React.FC = () => {
               ))}
             </div>
 
-            {/* Modal Tambah / Edit Kursus Pelatihan */}
+            {/* Spark Modal Tambah / Edit Kursus */}
             {isCourseModalOpen && (
-              <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-6 space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h3 className="text-base font-bold text-slate-900 font-heading">
-                      {editingCourse ? 'Edit Kursus Pelatihan' : 'Tambah Kursus Pelatihan Baru'}
+              <div className="fixed inset-0 bg-[#051C12]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+                <div className="bg-white rounded-[24px] border border-[#E9EFEF] shadow-spark-lg w-full max-w-md p-7 space-y-5">
+                  <div className="flex items-center justify-between border-b border-[#E9EFEF] pb-4">
+                    <h3 className="text-base font-extrabold text-[#0B130F]">
+                      {editingCourse ? 'Edit Kursus Pelatihan' : 'Tambah Kursus Baru'}
                     </h3>
                     <button
+                      type="button"
                       onClick={() => {
                         setIsCourseModalOpen(false);
                         setEditingCourse(null);
                       }}
-                      className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                      className="w-8 h-8 rounded-[10px] hover:bg-[#F4F6F5] text-[#6C7E75] flex items-center justify-center cursor-pointer"
                     >
                       <X className="w-5 h-5" />
                     </button>
                   </div>
 
-                  <form onSubmit={handleSaveCourse} className="space-y-3">
+                  <form onSubmit={handleSaveCourse} className="space-y-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-bold text-[#0B130F] mb-1.5">
                         Judul Kursus
                       </label>
                       <input
@@ -1331,47 +1368,47 @@ export const App: React.FC = () => {
                         required
                         value={newCourseTitle}
                         onChange={(e) => setNewCourseTitle(e.target.value)}
-                        placeholder="Contoh: Belajar Fundamental Aplikasi Flutter"
-                        className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                        placeholder="Belajar Fundamental Aplikasi Flutter"
+                        className="spark-input"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          Target Keahlian
+                        <label className="block text-xs font-bold text-[#0B130F] mb-1.5">
+                          Target Skill
                         </label>
                         <input
                           type="text"
                           required
                           value={newCourseSkill}
                           onChange={(e) => setNewCourseSkill(e.target.value)}
-                          placeholder="Contoh: Flutter"
-                          className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                          placeholder="Flutter"
+                          className="spark-input"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          Penyedia / Platform
+                        <label className="block text-xs font-bold text-[#0B130F] mb-1.5">
+                          Platform
                         </label>
                         <input
                           type="text"
                           required
                           value={newCoursePlatform}
                           onChange={(e) => setNewCoursePlatform(e.target.value)}
-                          placeholder="Dicoding / Coursera"
-                          className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                          placeholder="Dicoding"
+                          className="spark-input"
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          Tingkatan Level
+                        <label className="block text-xs font-bold text-[#0B130F] mb-1.5">
+                          Level
                         </label>
                         <select
                           value={newCourseLevel}
                           onChange={(e) => setNewCourseLevel(e.target.value)}
-                          className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                          className="spark-input"
                         >
                           <option value="Beginner">Beginner</option>
                           <option value="Intermediate">Intermediate</option>
@@ -1379,7 +1416,7 @@ export const App: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-bold text-[#0B130F] mb-1.5">
                           Durasi (Jam)
                         </label>
                         <input
@@ -1388,37 +1425,34 @@ export const App: React.FC = () => {
                           required
                           value={newCourseHours}
                           onChange={(e) => setNewCourseHours(Number(e.target.value))}
-                          className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                          className="spark-input"
                         />
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Tautan URL Kursus
+                      <label className="block text-xs font-bold text-[#0B130F] mb-1.5">
+                        URL Kursus
                       </label>
                       <input
                         type="url"
                         required
                         value={newCourseUrl}
                         onChange={(e) => setNewCourseUrl(e.target.value)}
-                        className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                        className="spark-input"
                       />
                     </div>
-                    <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <div className="pt-3 border-t border-[#E9EFEF] flex justify-end gap-2.5">
                       <button
                         type="button"
                         onClick={() => {
                           setIsCourseModalOpen(false);
                           setEditingCourse(null);
                         }}
-                        className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                        className="spark-btn-light"
                       >
                         Batal
                       </button>
-                      <button
-                        type="submit"
-                        className="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-semibold cursor-pointer"
-                      >
+                      <button type="submit" className="spark-btn-primary">
                         {editingCourse ? 'Perbarui Kursus' : 'Simpan Kursus'}
                       </button>
                     </div>
@@ -1442,15 +1476,25 @@ export const App: React.FC = () => {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 6: KELOLA POSISI JABATAN (FULL CRUD ADMIN)            */}
+        {/* TAB 6: KELOLA POSISI JABATAN (FULL CRUD)                  */}
         {/* ========================================================= */}
-        {activeTab === 'roles' && <RolesCrudView roles={roles} onRefresh={loadInitialData} />}
+        {activeTab === 'roles' && (
+          <RolesCrudView
+            roles={roles}
+            onRefresh={loadInitialData}
+            externalSearch={globalSearch}
+          />
+        )}
 
         {/* ========================================================= */}
-        {/* TAB 7: KELOLA KAMUS KATA KUNCI SKILL (FULL CRUD ADMIN)    */}
+        {/* TAB 7: KELOLA KAMUS KATA KUNCI SKILL (FULL CRUD)          */}
         {/* ========================================================= */}
         {activeTab === 'taxonomy' && (
-          <TaxonomyCrudView taxonomies={taxonomies} onRefresh={loadInitialData} />
+          <TaxonomyCrudView
+            taxonomies={taxonomies}
+            onRefresh={loadInitialData}
+            externalSearch={globalSearch}
+          />
         )}
       </div>
     </AppLayout>

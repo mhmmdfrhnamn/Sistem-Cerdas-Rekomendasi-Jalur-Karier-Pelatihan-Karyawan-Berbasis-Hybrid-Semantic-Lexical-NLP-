@@ -1,6 +1,7 @@
 import React from 'react';
-import { Printer, X, Download, ShieldCheck, Building2, Calendar, User } from 'lucide-react';
+import { Printer, X } from 'lucide-react';
 import { RoleRecommendation, Course } from '../../types';
+import { SparkAsterisk } from '../common/SparkDecor';
 
 interface IDPPrintReportProps {
   isOpen: boolean;
@@ -28,106 +29,120 @@ export const IDPPrintReport: React.FC<IDPPrintReportProps> = ({
   const currentDate = new Date().toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'long',
-    year: 'numeric'
+    year: 'numeric',
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-2xl overflow-hidden my-8">
-        {/* Top Control Bar (Hidden during print) */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between print:hidden">
-          <div className="flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-sky-400" />
-            <span className="font-heading font-bold text-sm">Dokumen Individual Development Plan (IDP)</span>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#051C12]/70 backdrop-blur-sm p-4 overflow-y-auto">
+      <div className="bg-white rounded-[24px] max-w-3xl w-full border border-[#E9EFEF] shadow-spark-lg overflow-hidden my-8">
+        {/* Top Control Bar */}
+        <div className="bg-[#051C12] text-white px-6 py-4 flex items-center justify-between print:hidden">
+          <div className="flex items-center gap-2.5">
+            <SparkAsterisk className="w-5 h-5" />
+            <span className="font-bold text-sm">
+              Dokumen Individual Development Plan (IDP)
+            </span>
           </div>
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handlePrint}
-              className="px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+              className="spark-btn-lime !py-2 !px-4 !text-xs"
             >
               <Printer className="w-4 h-4" />
               <span>Cetak / Simpan PDF</span>
             </button>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              aria-label="Tutup Modal"
+              className="w-8 h-8 rounded-[10px] text-[#879A91] hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        {/* Formal Printable Document Content */}
-        <div className="p-8 sm:p-10 space-y-6 text-slate-900 bg-white" id="printable-idp">
-          {/* Document Header */}
-          <div className="flex items-start justify-between border-b-2 border-slate-900 pb-5">
+        {/* Printable Document Content */}
+        <div className="p-8 sm:p-10 space-y-6 text-[#0B130F] bg-white" id="printable-idp">
+          <div className="flex items-start justify-between border-b-2 border-[#051C12] pb-5">
             <div>
-              <div className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-                TALENTA ARCHITECT ENTERPRISE &bull; SISTEM CERDAS
+              <div className="text-[11px] font-bold text-[#6C7E75] uppercase tracking-widest">
+                TALENTA ARCHITECT v2.0 &bull; SISTEM CERDAS
               </div>
-              <h1 className="text-2xl font-bold font-heading text-slate-900 tracking-tight mt-1">
+              <h1 className="text-2xl font-extrabold text-[#051C12] tracking-tight mt-1">
                 LAPORAN RENCANA PENGEMBANGAN INDIVIDU
               </h1>
-              <p className="text-xs text-slate-600 mt-0.5">
-                Individual Development Plan (IDP) Berbasis Evaluasi Kompetensi NLP
+              <p className="text-xs text-[#6C7E75] mt-0.5">
+                Individual Development Plan (IDP) Berbasis Evaluasi Hybrid NLP
               </p>
             </div>
-            <div className="text-right text-xs font-mono text-slate-500">
+            <div className="text-right text-xs font-mono text-[#6C7E75]">
               <div>Ref: IDP-{Math.floor(100000 + Math.random() * 900000)}</div>
               <div>Tanggal: {currentDate}</div>
-              <div className="text-[10px] text-emerald-700 font-semibold mt-1">Status: Terverifikasi Sistem AI</div>
+              <div className="text-[11px] text-[#15803D] font-bold mt-1">
+                Status: Terverifikasi AI
+              </div>
             </div>
           </div>
 
-          {/* Candidate & Assessment Meta */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 rounded-[18px] bg-[#F4F6F5] border border-[#E9EFEF] text-xs">
             <div>
-              <span className="text-slate-500 block text-[11px]">Nama Kandidat:</span>
-              <strong className="text-slate-900 font-semibold text-sm">{candidateName}</strong>
+              <span className="text-[#6C7E75] block text-[11px]">Nama Kandidat</span>
+              <strong className="text-[#0B130F] font-extrabold text-sm">{candidateName}</strong>
             </div>
             <div>
-              <span className="text-slate-500 block text-[11px]">Target Posisi Karir:</span>
-              <strong className="text-slate-900 font-semibold text-sm">{recommendation.role_title}</strong>
+              <span className="text-[#6C7E75] block text-[11px]">Target Karier</span>
+              <strong className="text-[#0B130F] font-extrabold text-sm">
+                {recommendation.role_title}
+              </strong>
             </div>
             <div>
-              <span className="text-slate-500 block text-[11px]">Divisi / Jenjang:</span>
-              <span className="text-slate-800 font-medium">{recommendation.division} ({recommendation.career_level})</span>
+              <span className="text-[#6C7E75] block text-[11px]">Divisi / Level</span>
+              <span className="text-[#0B130F] font-semibold">
+                {recommendation.division} ({recommendation.career_level})
+              </span>
             </div>
             <div>
-              <span className="text-slate-500 block text-[11px]">Skor Keselarasan:</span>
-              <strong className="text-emerald-700 font-bold text-base">{recommendation.overall_match_percentage}%</strong>
+              <span className="text-[#6C7E75] block text-[11px]">Skor Keselarasan</span>
+              <strong className="text-[#072F1F] font-extrabold text-base">
+                {recommendation.overall_match_percentage}%
+              </strong>
             </div>
           </div>
 
-          {/* Competency Gap Analysis Table */}
-          <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 font-heading">
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#051C12]">
               1. Analisis Kesenjangan Kompetensi (Skill-Gap Analysis)
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              {/* Matched */}
-              <div className="p-4 rounded-lg border border-emerald-200 bg-emerald-50/40">
-                <div className="font-semibold text-emerald-800 mb-2">
-                  ✓ Keahlian Terpenuhi ({recommendation.matched_skills.length}):
+              <div className="p-4 rounded-[16px] border border-[#BBF7D0] bg-[#F0FDF4]">
+                <div className="font-bold text-[#166534] mb-2">
+                  ✓ Keahlian Terpenuhi ({recommendation.matched_skills.length})
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {recommendation.matched_skills.map((s) => (
-                    <span key={s} className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[11px] font-medium">
+                    <span
+                      key={s}
+                      className="px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[11px] font-bold"
+                    >
                       {s}
                     </span>
                   ))}
                 </div>
               </div>
 
-              {/* Missing / Gap */}
-              <div className="p-4 rounded-lg border border-rose-200 bg-rose-50/40">
-                <div className="font-semibold text-rose-800 mb-2">
-                  ✗ Celah Keahlian yang Perlu Ditingkatkan ({recommendation.missing_skills.length}):
+              <div className="p-4 rounded-[16px] border border-[#FECACA] bg-[#FEF2F2]">
+                <div className="font-bold text-[#991B1B] mb-2">
+                  ✗ Perlu Ditingkatkan ({recommendation.missing_skills.length})
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {recommendation.missing_skills.map((s) => (
-                    <span key={s} className="px-2 py-0.5 rounded bg-rose-100 text-rose-900 text-[11px] font-medium">
+                    <span
+                      key={s}
+                      className="px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#DC2626] text-[11px] font-bold"
+                    >
                       {s}
                     </span>
                   ))}
@@ -136,30 +151,29 @@ export const IDPPrintReport: React.FC<IDPPrintReportProps> = ({
             </div>
           </div>
 
-          {/* Action Plan Courses Table */}
-          <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 font-heading">
-              2. Rencana Aksi Pelatihan & Upskilling (Action Plan)
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#051C12]">
+              2. Rencana Aksi Pelatihan &amp; Upskilling (Action Plan)
             </h3>
-            <div className="border border-slate-200 rounded-lg overflow-hidden text-xs">
+            <div className="border border-[#E9EFEF] rounded-[16px] overflow-hidden text-xs">
               <table className="w-full text-left">
-                <thead className="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <thead className="bg-[#F8FAF9] text-[#6C7E75] border-b border-[#E9EFEF]">
                   <tr>
-                    <th className="py-2.5 px-3">No</th>
-                    <th className="py-2.5 px-3">Target Keahlian</th>
-                    <th className="py-2.5 px-3">Judul Modul Pelatihan</th>
-                    <th className="py-2.5 px-3">Penyedia Platform</th>
-                    <th className="py-2.5 px-3">Estimasi Durasi</th>
+                    <th className="py-3 px-4 font-bold">No</th>
+                    <th className="py-3 px-4 font-bold">Target Skill</th>
+                    <th className="py-3 px-4 font-bold">Judul Modul Pelatihan</th>
+                    <th className="py-3 px-4 font-bold">Platform</th>
+                    <th className="py-3 px-4 font-bold">Durasi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-[#E9EFEF]">
                   {courses.map((crs, idx) => (
-                    <tr key={crs.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-3 font-mono">{idx + 1}</td>
-                      <td className="py-2.5 px-3 font-semibold text-sky-800">{crs.target_skill}</td>
-                      <td className="py-2.5 px-3 text-slate-900">{crs.title}</td>
-                      <td className="py-2.5 px-3 text-slate-600">{crs.platform}</td>
-                      <td className="py-2.5 px-3 font-mono">{crs.duration_hours} Jam</td>
+                    <tr key={crs.id}>
+                      <td className="py-3 px-4 font-mono">{idx + 1}</td>
+                      <td className="py-3 px-4 font-bold text-[#072F1F]">{crs.target_skill}</td>
+                      <td className="py-3 px-4 font-semibold text-[#0B130F]">{crs.title}</td>
+                      <td className="py-3 px-4 text-[#6C7E75]">{crs.platform}</td>
+                      <td className="py-3 px-4 font-mono">{crs.duration_hours} Jam</td>
                     </tr>
                   ))}
                 </tbody>
@@ -167,23 +181,23 @@ export const IDPPrintReport: React.FC<IDPPrintReportProps> = ({
             </div>
           </div>
 
-          {/* Methodology Notes */}
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-500 leading-relaxed">
-            <strong>Catatan Metodologi:</strong> Evaluasi ini dikomputasikan menggunakan Hybrid Semantic Matching Engine dengan bobot α = {alphaWeight.toFixed(2)} (Leksikal {Math.round(alphaWeight * 100)}% + Semantik {Math.round((1 - alphaWeight) * 100)}%). Dokumen ini menjadi rujukan alokasi anggaran pelatihan dan rencana pengembangan karir tahunan.
+          <div className="p-4 rounded-[14px] bg-[#F4F6F5] border border-[#E9EFEF] text-[11px] text-[#6C7E75] leading-relaxed">
+            <strong className="text-[#0B130F]">Catatan Metodologi:</strong> Evaluasi dikomputasi
+            oleh Hybrid Semantic-Lexical NLP Engine dengan bobot α = {alphaWeight.toFixed(2)}{' '}
+            (Leksikal {Math.round(alphaWeight * 100)}% + Semantik{' '}
+            {Math.round((1 - alphaWeight) * 100)}%).
           </div>
 
-          {/* Signatures Row */}
-          <div className="pt-8 border-t border-slate-200 grid grid-cols-2 text-center text-xs">
+          <div className="pt-8 border-t border-[#E9EFEF] grid grid-cols-2 text-center text-xs">
             <div>
-              <div className="text-slate-500 mb-16">Disetujui oleh Karyawan / Kandidat:</div>
-              <div className="font-bold underline text-slate-900">{candidateName}</div>
-              <div className="text-slate-400 text-[11px]">NIP / Identitas Kandidat</div>
+              <div className="text-[#6C7E75] mb-16">Disetujui oleh Kandidat / Karyawan:</div>
+              <div className="font-extrabold underline text-[#0B130F]">{candidateName}</div>
+              <div className="text-[#6C7E75] text-[11px]">Identitas Kandidat</div>
             </div>
-
             <div>
-              <div className="text-slate-500 mb-16">Mengetahui, People & L&D Lead:</div>
-              <div className="font-bold underline text-slate-900">Siti Nurhaliza, M.Psi</div>
-              <div className="text-slate-400 text-[11px]">Head of Learning & Development</div>
+              <div className="text-[#6C7E75] mb-16">Mengetahui, People &amp; L&amp;D Lead:</div>
+              <div className="font-extrabold underline text-[#0B130F]">Siti Nurhaliza, M.Psi</div>
+              <div className="text-[#6C7E75] text-[11px]">Head of Learning &amp; Development</div>
             </div>
           </div>
         </div>

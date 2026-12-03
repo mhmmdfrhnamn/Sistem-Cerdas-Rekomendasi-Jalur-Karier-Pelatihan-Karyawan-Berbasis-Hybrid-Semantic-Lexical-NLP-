@@ -7,29 +7,47 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        heading: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        heading: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
-        brand: {
-          sidebar: '#0F172A', // Deep Obsidian Slate
-          surface: '#F8FAFC',
+        spark: {
+          canvas: '#F4F6F5',
           card: '#FFFFFF',
-          border: '#E2E8F0',
-          accent: '#0284C7',  // Professional Cobalt
-          ochre: '#D97706',   // Executive Warm Amber
-          matched: '#059669', // Verified Skill
-          gap: '#DC2626',     // Missing Skill
-          partial: '#F59E0B', // Partial match
-        }
+          forest: '#051C12',
+          'forest-mid': '#072F1F',
+          'forest-light': '#1A3E30',
+          lime: '#B4F105',
+          'lime-hover': '#C1F824',
+          sage: '#E2E8DF',
+          ink: '#0B130F',
+          muted: '#6C7E75',
+          'sidebar-muted': '#879A91',
+          border: '#E9EFEF',
+          surface: '#F8FAF9',
+          green: '#22C55E',
+          'green-bg': '#DCFCE7',
+          red: '#EF4444',
+          'red-bg': '#FEE2E2',
+          orange: '#F97316',
+          'orange-bg': '#FFEDD5',
+        },
+      },
+      borderRadius: {
+        'spark-xxl': '24px',
+        'spark-xl': '18px',
+        'spark-lg': '14px',
+        'spark-md': '10px',
+        'spark-sm': '6px',
       },
       boxShadow: {
-        'subtle': '0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px 0 rgba(15, 23, 42, 0.03)',
-        'card': '0 4px 6px -1px rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03)',
-        'elevated': '0 10px 15px -3px rgba(15, 23, 42, 0.07), 0 4px 6px -2px rgba(15, 23, 42, 0.04)',
-      }
+        'spark-sm': '0 2px 8px rgba(11, 19, 15, 0.02)',
+        'spark-md': '0 10px 30px rgba(11, 19, 15, 0.04)',
+        'spark-lg': '0 20px 50px rgba(11, 19, 15, 0.08)',
+        'spark-lime': '0 4px 14px rgba(180, 241, 5, 0.18)',
+      },
     },
   },
   plugins: [],
-}
+};

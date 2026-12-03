@@ -109,9 +109,11 @@ class _AuthScreenState extends State<AuthScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
           title: const Text(
             'Pengaturan URL Server FastAPI',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -123,7 +125,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   '• Windows / Web / iOS: http://127.0.0.1:8000/api\n'
                   '• Android Emulator: http://10.0.2.2:8000/api\n'
                   '• HP Fisik (Wi-Fi): http://IP_LAPTOP:8000/api',
-                  style: TextStyle(fontSize: 11.5, color: TalentaTheme.slate600),
+                  style: TextStyle(fontSize: 11.5, color: TalentaTheme.textMuted),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -174,22 +176,22 @@ class _AuthScreenState extends State<AuthScreen> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: pingOk == true ? TalentaTheme.emeraldBg : TalentaTheme.roseBg,
-                      borderRadius: BorderRadius.circular(8),
+                      color: pingOk == true ? TalentaTheme.sysGreenBg : TalentaTheme.sysRedBg,
+                      borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: pingOk == true
-                            ? TalentaTheme.emeraldBorder
-                            : TalentaTheme.roseBorder,
+                            ? TalentaTheme.sysGreenBorder
+                            : TalentaTheme.sysRedBorder,
                       ),
                     ),
                     child: Text(
                       pingMessage!,
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         color: pingOk == true
-                            ? TalentaTheme.emeraldMatch
-                            : TalentaTheme.roseGap,
+                            ? TalentaTheme.sysGreenDark
+                            : TalentaTheme.sysRedDark,
                       ),
                     ),
                   ),
@@ -227,91 +229,124 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: TalentaTheme.alabasterBg,
+      backgroundColor: TalentaTheme.canvasBg,
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              // 1. Hero Header Section (Deep Slate Navy - Matching Stitch Design)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(22, 24, 22, 34),
-                decoration: const BoxDecoration(
-                  color: TalentaTheme.slateNavy,
+        child: Stack(
+          children: [
+            // Signature Spark Admin Soft Lime Ambient Glow (Top Left)
+            Positioned(
+              top: -70,
+              left: -70,
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      TalentaTheme.limeAccent.withAlpha(56),
+                      TalentaTheme.limeAccent.withAlpha(0),
+                    ],
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              ),
+            ),
+            SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Top Utility Row (Server Settings)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      InkWell(
+                        onTap: _showServerSettingsDialog,
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
-                            color: TalentaTheme.skyPrimary.withAlpha(51),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: TalentaTheme.skyAccent.withAlpha(102),
-                            ),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: TalentaTheme.borderLight),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.auto_awesome, size: 14, color: TalentaTheme.skyAccent),
+                              Icon(
+                                Icons.settings_ethernet_rounded,
+                                size: 16,
+                                color: TalentaTheme.forestMedium,
+                              ),
                               SizedBox(width: 6),
                               Text(
-                                'TALENTA v2.0 • Asisten Karier Cerdas',
+                                'Server API',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 11,
+                                  color: TalentaTheme.textMain,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        IconButton(
-                          onPressed: _showServerSettingsDialog,
-                          tooltip: 'Atur & Tes Server FastAPI',
-                          icon: const Icon(
-                            Icons.settings_ethernet_rounded,
-                            color: TalentaTheme.skyAccent,
-                            size: 20,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Spark Centered Brand Identity
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SparkAsteriskWidget(
+                        size: 28,
+                        color: TalentaTheme.forestMedium,
+                      ),
+                      const SizedBox(width: 10),
+                      const Text(
+                        'TALENTA',
+                        style: TextStyle(
+                          fontSize: 25,
+                          fontWeight: FontWeight.w800,
+                          color: TalentaTheme.forestDark,
+                          letterSpacing: -0.6,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: TalentaTheme.limeAccent,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          'v2.0',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: TalentaTheme.forestDark,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Temukan Karier Terbaik & Pelatihan yang Tepat',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        height: 1.25,
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Sistem Cerdas Pemetaan Karier & Pelatihan Berbasis NLP',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: TalentaTheme.textMuted,
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Analisis CV otomatis, aman, dan langsung tahu keahlian apa yang perlu dipelajari tanpa panduan rumit.',
-                      style: TextStyle(
-                        color: TalentaTheme.slate400,
-                        fontSize: 12.5,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                  ),
+                  const SizedBox(height: 20),
 
-              // 2. Main Auth & Quick Demo Card
-              Transform.translate(
-                offset: const Offset(0, -16),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TalentaTheme.buildCard(
-                    radius: 20,
-                    padding: const EdgeInsets.all(20),
+                  // Centered Spark Floating Auth Card
+                  TalentaTheme.buildCard(
+                    radius: 24,
+                    padding: const EdgeInsets.all(22),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -319,8 +354,9 @@ class _AuthScreenState extends State<AuthScreen> {
                         Container(
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: TalentaTheme.slate100,
-                            borderRadius: BorderRadius.circular(12),
+                            color: TalentaTheme.canvasBg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: TalentaTheme.borderLight),
                           ),
                           child: Row(
                             children: [
@@ -334,9 +370,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                     padding: const EdgeInsets.symmetric(vertical: 10),
                                     decoration: BoxDecoration(
                                       color: _isLoginMode
-                                          ? TalentaTheme.skyPrimary
+                                          ? TalentaTheme.forestMedium
                                           : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(9),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                     alignment: Alignment.center,
                                     child: Text(
@@ -346,7 +382,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                         fontSize: 12.5,
                                         color: _isLoginMode
                                             ? Colors.white
-                                            : TalentaTheme.slate600,
+                                            : TalentaTheme.textMuted,
                                       ),
                                     ),
                                   ),
@@ -362,9 +398,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                     padding: const EdgeInsets.symmetric(vertical: 10),
                                     decoration: BoxDecoration(
                                       color: !_isLoginMode
-                                          ? TalentaTheme.skyPrimary
+                                          ? TalentaTheme.forestMedium
                                           : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(9),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                     alignment: Alignment.center,
                                     child: Text(
@@ -374,7 +410,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                         fontSize: 12.5,
                                         color: !_isLoginMode
                                             ? Colors.white
-                                            : TalentaTheme.slate600,
+                                            : TalentaTheme.textMuted,
                                       ),
                                     ),
                                   ),
@@ -387,16 +423,16 @@ class _AuthScreenState extends State<AuthScreen> {
 
                         if (_errorMsg != null) ...[
                           Container(
-                            padding: const EdgeInsets.all(10),
+                            padding: const EdgeInsets.all(11),
                             decoration: BoxDecoration(
-                              color: TalentaTheme.roseBg,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: TalentaTheme.roseBorder),
+                              color: TalentaTheme.sysRedBg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: TalentaTheme.sysRedBorder),
                             ),
                             child: Text(
                               _errorMsg!,
                               style: const TextStyle(
-                                color: TalentaTheme.roseGap,
+                                color: TalentaTheme.sysRedDark,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -492,104 +528,104 @@ class _AuthScreenState extends State<AuthScreen> {
                                   height: 15,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: TalentaTheme.limeAccent,
                                   ),
                                 )
-                              : const Icon(Icons.arrow_forward_rounded, size: 17),
+                              : const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 18,
+                                  color: TalentaTheme.limeAccent,
+                                ),
                           label: Text(_isLoginMode ? 'Masuk Sekarang' : 'Daftar & Masuk'),
                         ),
 
                         const SizedBox(height: 20),
-                        const Divider(color: TalentaTheme.slate200),
-                        const SizedBox(height: 10),
-
-                        const Text(
-                          'ATAU COBA INSTAN TANPA KETIK (MODE DEMO 1-KLIK)',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: TalentaTheme.slate600,
-                            letterSpacing: 0.4,
-                          ),
+                        const Row(
+                          children: [
+                            Expanded(child: Divider(color: TalentaTheme.borderLight)),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 10),
+                              child: Text(
+                                'MODE DEMO 1-KLIK',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: TalentaTheme.textMuted,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                            ),
+                            Expanded(child: Divider(color: TalentaTheme.borderLight)),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Pilih peran di bawah ini untuk langsung menjelajah aplikasi:',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
-                        ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
 
                         _demoRoleCard(
                           title: 'Masuk sebagai Kandidat / Karyawan',
-                          subtitle: 'Cek kecocokan CV, edit skill & lihat rekomendasi kursus',
+                          subtitle: 'Cek kecocokan CV, edit skill & rencana belajar IDP',
                           badge: 'User',
-                          accentColor: TalentaTheme.skyPrimary,
-                          bgColor: TalentaTheme.skyLight,
+                          iconBg: TalentaTheme.forestDark,
+                          iconColor: TalentaTheme.limeAccent,
                           icon: Icons.person_search_rounded,
                           onTap: () => _handleQuickDemo('employee'),
                         ),
                         const SizedBox(height: 10),
                         _demoRoleCard(
                           title: 'Masuk sebagai Manajer HRD',
-                          subtitle: 'Pantau kesiapan skill tim & riwayat evaluasi kandidat',
+                          subtitle: 'Analitik kesiapan skill tim & riwayat kandidat',
                           badge: 'HRD',
-                          accentColor: TalentaTheme.emeraldMatch,
-                          bgColor: TalentaTheme.emeraldBg,
+                          iconBg: TalentaTheme.forestMedium,
+                          iconColor: TalentaTheme.limeAccent,
                           icon: Icons.analytics_outlined,
                           onTap: () => _handleQuickDemo('hrd'),
                         ),
                         const SizedBox(height: 10),
                         _demoRoleCard(
                           title: 'Masuk sebagai Admin Sistem',
-                          subtitle: 'Kelola daftar jabatan, kursus & kamus kata kunci skill',
+                          subtitle: 'Full CRUD master jabatan, kursus & kamus skill',
                           badge: 'Admin',
-                          accentColor: TalentaTheme.purpleAdmin,
-                          bgColor: TalentaTheme.purpleBg,
+                          iconBg: TalentaTheme.sagePromo,
+                          iconColor: TalentaTheme.forestDark,
                           icon: Icons.admin_panel_settings_outlined,
                           onTap: () => _handleQuickDemo('admin'),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ),
+                  const SizedBox(height: 16),
 
-              // 3. Privacy Shield Footer
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: TalentaTheme.emeraldBg,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: TalentaTheme.emeraldBorder),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(
-                        Icons.verified_user_rounded,
-                        color: TalentaTheme.emeraldMatch,
-                        size: 18,
-                      ),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Privasi Terlindungi: Nomor HP, Email & NIK di dalam CV Anda disensor otomatis.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: TalentaTheme.emeraldMatch,
+                  // Privacy Shield Banner
+                  Container(
+                    padding: const EdgeInsets.all(13),
+                    decoration: BoxDecoration(
+                      color: TalentaTheme.sagePromo,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.verified_user_rounded,
+                          color: TalentaTheme.forestMedium,
+                          size: 18,
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Privasi Terlindungi: Nomor HP, Email & NIK pada CV otomatis disensor.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: TalentaTheme.forestDark,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -599,31 +635,31 @@ class _AuthScreenState extends State<AuthScreen> {
     required String title,
     required String subtitle,
     required String badge,
-    required Color accentColor,
-    required Color bgColor,
+    required Color iconBg,
+    required Color iconColor,
     required IconData icon,
     required VoidCallback onTap,
   }) {
     return InkWell(
       onTap: _isLoading ? null : onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: TalentaTheme.alabasterBg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: TalentaTheme.slate200),
+          color: TalentaTheme.canvasBg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: TalentaTheme.borderLight),
         ),
         child: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(10),
+                color: iconBg,
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: accentColor, size: 20),
+              child: Icon(icon, color: iconColor, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -636,25 +672,26 @@ class _AuthScreenState extends State<AuthScreen> {
                         child: Text(
                           title,
                           style: const TextStyle(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                             fontSize: 12.5,
-                            color: TalentaTheme.slateNavy,
+                            color: TalentaTheme.textMain,
                           ),
                         ),
                       ),
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
-                          color: bgColor,
-                          borderRadius: BorderRadius.circular(6),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: TalentaTheme.borderLight),
                         ),
                         child: Text(
                           badge,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w800,
-                            color: accentColor,
+                            color: TalentaTheme.forestMedium,
                           ),
                         ),
                       ),
@@ -663,12 +700,16 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 11, color: TalentaTheme.slate500),
+                    style: const TextStyle(fontSize: 11, color: TalentaTheme.textMuted),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: accentColor, size: 20),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: TalentaTheme.forestMedium,
+              size: 20,
+            ),
           ],
         ),
       ),

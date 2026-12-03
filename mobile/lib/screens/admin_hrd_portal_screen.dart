@@ -488,16 +488,26 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            const Text(
-              'Panel Manajemen HRD & Admin',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-            ),
-            Text(
-              '${widget.currentUser.fullName} • ${isAdmin ? "Mode Admin Sistem" : "Mode Manajer HRD"}',
-              style: const TextStyle(fontSize: 11, color: TalentaTheme.skyAccent),
+            const SparkAsteriskWidget(size: 22, color: TalentaTheme.limeAccent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Panel Manajemen HRD & Admin',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    '${widget.currentUser.fullName} • ${isAdmin ? "Mode Admin Sistem" : "Mode Manajer HRD"}',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, color: TalentaTheme.limeAccent),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -554,27 +564,25 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
-        backgroundColor: Colors.white,
-        indicatorColor: TalentaTheme.skyLight,
         destinations: [
           const NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart_rounded, color: TalentaTheme.skyPrimary),
+            selectedIcon: Icon(Icons.bar_chart_rounded),
             label: 'Analitik HRD',
           ),
           NavigationDestination(
             icon: const Icon(Icons.work_outline_rounded),
-            selectedIcon: const Icon(Icons.work_rounded, color: TalentaTheme.skyPrimary),
+            selectedIcon: const Icon(Icons.work_rounded),
             label: 'Jabatan (${_roles.length})',
           ),
           NavigationDestination(
             icon: const Icon(Icons.menu_book_outlined),
-            selectedIcon: const Icon(Icons.menu_book_rounded, color: TalentaTheme.skyPrimary),
+            selectedIcon: const Icon(Icons.menu_book_rounded),
             label: 'Kursus (${_courses.length})',
           ),
           NavigationDestination(
             icon: const Icon(Icons.spellcheck_rounded),
-            selectedIcon: const Icon(Icons.spellcheck_rounded, color: TalentaTheme.skyPrimary),
+            selectedIcon: const Icon(Icons.spellcheck_rounded),
             label: 'Kamus (${_taxonomies.length})',
           ),
         ],
@@ -603,6 +611,46 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            TalentaTheme.buildHeroBanner(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(26),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      'Prioritas Pelatihan Tim • Real-Time',
+                      style: TextStyle(
+                        color: TalentaTheme.limeAccent,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Skill Gap Utama: ${_stats["top_priority_skill"] ?? "Docker & Kubernetes"}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Data tersinkronisasi penuh dengan Web React & Database SQLite.',
+                    style: TextStyle(
+                      color: TalentaTheme.sidebarMuted,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
             Row(
               children: [
                 Expanded(

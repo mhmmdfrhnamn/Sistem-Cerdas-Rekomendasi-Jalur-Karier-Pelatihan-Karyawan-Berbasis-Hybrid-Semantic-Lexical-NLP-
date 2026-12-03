@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Cpu,
 } from 'lucide-react';
+import { SparkAsterisk } from '../common/SparkDecor';
 
 interface AdminSystemViewProps {
   stats: any;
@@ -17,129 +18,151 @@ interface AdminSystemViewProps {
 export const AdminSystemView: React.FC<AdminSystemViewProps> = ({ stats, onNavigateTab }) => {
   return (
     <div className="space-y-6">
-      {/* Admin Control Banner */}
-      <div className="p-6 rounded-xl bg-slate-900 text-white border border-slate-800 shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[11px] font-semibold border border-purple-500/30 mb-2">
-            <Cpu className="w-3.5 h-3.5" />
-            <span>Pusat Kendali Admin Sistem</span>
-          </div>
-          <h2 className="text-xl font-bold font-heading text-white">
-            Kelola Data Jabatan, Katalog Kursus & Kamus Kata Kunci Skill
+      {/* Dark Forest Executive Control Banner */}
+      <div className="spark-hero-card p-7 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 group">
+        <div className="relative z-10 max-w-2xl">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-bold mb-3.5">
+            <span className="w-2 h-2 rounded-full bg-[#B4F105] spark-pulse-dot" />
+            Pusat Kendali Admin Sistem
+          </span>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+            Kelola Master Jabatan, Kamus Sinonim &amp; Katalog Pelatihan
           </h2>
-          <p className="text-xs text-slate-300 mt-1 max-w-2xl">
-            Seluruh perubahan data yang Anda lakukan di sini akan langsung berlaku secara otomatis di aplikasi Web maupun aplikasi Mobile Flutter.
+          <p className="text-xs sm:text-sm text-[#879A91] mt-2 leading-relaxed">
+            Seluruh perubahan master data yang Anda simpan di sini otomatis tersinkronisasi ke
+            aplikasi Web React dan Mobile Flutter melalui satu REST API FastAPI.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-mono text-emerald-400 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            Server & Database Aktif
-          </span>
+        <div className="relative z-10 flex items-center gap-2.5 bg-[#051C12]/80 border border-white/10 px-4 py-2.5 rounded-full text-xs font-bold text-[#B4F105] whitespace-nowrap">
+          <span className="w-2 h-2 rounded-full bg-[#22C55E] spark-pulse-dot" />
+          <span>Server FastAPI &amp; SQLite Aktif</span>
         </div>
+
+        <SparkAsterisk className="w-40 h-40 absolute -bottom-10 -right-8 rotate-12 opacity-90 transition-transform duration-500 group-hover:rotate-45 pointer-events-none" />
       </div>
 
-      {/* 3 Main Admin Management Cards (Direct Action Shortcuts) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle flex flex-col justify-between space-y-4">
-          <div className="space-y-2">
-            <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-              <Briefcase className="w-5 h-5" />
+      {/* 3 Primary Management Action Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="spark-card p-7 flex flex-col justify-between space-y-5">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-[16px] bg-[#051C12] text-[#B4F105] flex items-center justify-center">
+                <Briefcase className="w-5 h-5" />
+              </div>
+              <span className="spark-badge spark-badge-forest">
+                {stats.total_job_roles || 16} Posisi
+              </span>
             </div>
-            <h3 className="text-base font-bold text-slate-900 font-heading">
-              1. Standar Posisi Jabatan ({stats.total_job_roles || 16} Posisi)
+            <h3 className="text-[1.08rem] font-extrabold text-[#0B130F]">
+              Standar Posisi Jabatan
             </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Tambah posisi pekerjaan baru, ubah deskripsi jabatan, atau perbarui daftar keahlian wajib untuk masing-masing jabatan.
+            <p className="text-xs text-[#6C7E75] leading-relaxed">
+              Tambah posisi pekerjaan baru, perbarui deskripsi jabatan, atau sesuaikan daftar
+              keahlian wajib yang menjadi acuan mesin pencocokan karier.
             </p>
           </div>
           <button
+            type="button"
             onClick={() => onNavigateTab && onNavigateTab('roles')}
-            className="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="spark-btn-primary w-full"
           >
             <span>Kelola Posisi Jabatan</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4 text-[#B4F105]" />
           </button>
         </div>
 
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle flex flex-col justify-between space-y-4">
-          <div className="space-y-2">
-            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-              <Sliders className="w-5 h-5" />
+        <div className="spark-card p-7 flex flex-col justify-between space-y-5">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-[16px] bg-[#072F1F] text-[#B4F105] flex items-center justify-center">
+                <Sliders className="w-5 h-5" />
+              </div>
+              <span className="spark-badge spark-badge-forest">
+                {stats.total_taxonomy_terms || 51} Skill
+              </span>
             </div>
-            <h3 className="text-base font-bold text-slate-900 font-heading">
-              2. Kamus Kata Kunci Skill ({stats.total_taxonomy_terms || 51} Skill)
+            <h3 className="text-[1.08rem] font-extrabold text-[#0B130F]">
+              Kamus Kata Kunci &amp; Sinonim
             </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Atur daftar nama keahlian beserta variasi singkatannya agar CV kandidat tetap terbaca akurat meskipun memakai istilah berbeda.
+            <p className="text-xs text-[#6C7E75] leading-relaxed">
+              Kelola daftar istilah standar keahlian beserta variasi singkatannya agar CV kandidat
+              tetap terbaca presisi tanpa perlu mengubah kode program.
             </p>
           </div>
           <button
+            type="button"
             onClick={() => onNavigateTab && onNavigateTab('taxonomy')}
-            className="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="spark-btn-lime w-full"
           >
             <span>Kelola Kamus Skill</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-subtle flex flex-col justify-between space-y-4">
-          <div className="space-y-2">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <GraduationCap className="w-5 h-5" />
+        <div className="spark-card p-7 flex flex-col justify-between space-y-5">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-[16px] bg-[#E2E8DF] text-[#051C12] flex items-center justify-center">
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <span className="spark-badge spark-badge-success">
+                {stats.total_courses || 36} Modul
+              </span>
             </div>
-            <h3 className="text-base font-bold text-slate-900 font-heading">
-              3. Katalog Kursus Pelatihan ({stats.total_courses || 36} Modul)
+            <h3 className="text-[1.08rem] font-extrabold text-[#0B130F]">
+              Katalog Kursus Pelatihan
             </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Kelola daftar kursus online gratis (Dicoding, Coursera, freeCodeCamp) yang direkomendasikan saat kandidat kekurangan skill tertentu.
+            <p className="text-xs text-[#6C7E75] leading-relaxed">
+              Kurasi materi pelatihan online gratis (Dicoding, Coursera, freeCodeCamp) yang otomatis
+              direkomendasikan saat kandidat memiliki skill gap.
             </p>
           </div>
           <button
+            type="button"
             onClick={() => onNavigateTab && onNavigateTab('courses')}
-            className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="spark-btn-primary w-full"
           >
             <span>Kelola Katalog Kursus</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4 text-[#B4F105]" />
           </button>
         </div>
       </div>
 
-      {/* System Status Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-subtle flex items-start gap-3">
-          <div className="p-2.5 rounded-lg bg-sky-50 text-sky-600">
+      {/* Infrastructure & AI Engine Health Strip */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="spark-card p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-full bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center flex-shrink-0">
             <Database className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs font-bold text-slate-900">Penyimpanan Database</div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              SQLite Relasional Aktif ({stats.total_evaluations_run || 4} Riwayat Analisis Tersimpan)
+            <div className="text-xs font-extrabold text-[#0B130F]">Database SQLite 3NF</div>
+            <div className="text-[11px] text-[#6C7E75] mt-0.5">
+              {stats.total_evaluations_run || 4} riwayat analisis tersimpan &amp; terverifikasi
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-subtle flex items-start gap-3">
-          <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-600">
+        <div className="spark-card p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-full bg-[#DCFCE7] text-[#15803D] flex items-center justify-center flex-shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs font-bold text-slate-900">Perlindungan Privasi CV</div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              Sensor otomatis Nomor Telepon, Email, dan NIK pada setiap berkas PDF
+            <div className="text-xs font-extrabold text-[#0B130F]">Privasi PII &amp; RBAC Aktif</div>
+            <div className="text-[11px] text-[#6C7E75] mt-0.5">
+              PBKDF2-SHA256 100k iterasi + sensor otomatis Email, HP &amp; NIK
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-subtle flex items-start gap-3">
-          <div className="p-2.5 rounded-lg bg-purple-50 text-purple-600">
+        <div className="spark-card p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-full bg-[#E2E8DF] text-[#051C12] flex items-center justify-center flex-shrink-0">
             <Cpu className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs font-bold text-slate-900">Mesin Pencocokan Cerdas</div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              Kombinasi Keahlian Wajib & Kemiripan Pengalaman (Kecepatan &le; 0.05 detik)
+            <div className="text-xs font-extrabold text-[#0B130F]">Hybrid NLP Engine</div>
+            <div className="text-[11px] text-[#6C7E75] mt-0.5">
+              Thread-safe inference &bull; rata-rata latensi &le; 0.05 detik
             </div>
           </div>
         </div>
