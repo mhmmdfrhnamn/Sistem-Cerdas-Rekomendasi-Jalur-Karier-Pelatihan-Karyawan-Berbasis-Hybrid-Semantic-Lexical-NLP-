@@ -55,10 +55,33 @@ export const App: React.FC = () => {
     }
   });
 
-  // Navigation, Global Search & Role State
+  // Navigation, Global Search & Role State (Single Source of Truth dari sesi login)
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [globalSearch, setGlobalSearch] = useState<string>('');
-  const [currentRole, setCurrentRole] = useState<UserRole>(currentUser?.role || 'employee');
+  const currentRole: UserRole = currentUser?.role || 'employee';
+
+  const allowedTabsByRole: Record<UserRole, string[]> = {
+    employee: ['dashboard', 'analysis', 'career-path', 'courses', 'history'],
+    hrd: ['dashboard', 'career-path', 'courses', 'history', 'roles'],
+    admin: ['dashboard', 'career-path', 'courses', 'history', 'roles', 'taxonomy'],
+  };
+
+  const handleSafeTabChange = useCallback(
+    (nextTab: string) => {
+      if (allowedTabsByRole[currentRole].includes(nextTab)) {
+        setActiveTab(nextTab);
+      } else {
+        setActiveTab('dashboard');
+      }
+    },
+    [currentRole]
+  );
+
+  useEffect(() => {
+    if (!allowedTabsByRole[currentRole].includes(activeTab)) {
+      setActiveTab('dashboard');
+    }
+  }, [currentRole, activeTab]);
   const [roles, setRoles] = useState<JobRole[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [taxonomies, setTaxonomies] = useState<SkillTaxonomy[]>([]);
@@ -160,7 +183,7 @@ export const App: React.FC = () => {
 
   const handleAuthSuccess = (user: UserProfile, token: string) => {
     setCurrentUser(user);
-    setCurrentRole(user.role);
+    setActiveTab('dashboard');
     setCandidateName(user.full_name);
     localStorage.setItem('talenta_user', JSON.stringify(user));
     localStorage.setItem('talenta_token', token);
@@ -169,20 +192,9 @@ export const App: React.FC = () => {
 
   const handleLogout = () => {
     setCurrentUser(null);
+    setActiveTab('dashboard');
     localStorage.removeItem('talenta_user');
     localStorage.removeItem('talenta_token');
-  };
-
-  const handleRoleSwitch = async (newRole: UserRole) => {
-    setCurrentRole(newRole);
-    try {
-      const res = await apiService.demoLogin(newRole);
-      setCurrentUser(res.user);
-      localStorage.setItem('talenta_user', JSON.stringify(res.user));
-      localStorage.setItem('talenta_token', res.access_token);
-    } catch {
-      // Fallback
-    }
   };
 
   const handleLoadPreset = async (preset: (typeof demoPresets)[0]) => {
@@ -445,9 +457,8 @@ export const App: React.FC = () => {
   return (
     <AppLayout
       activeTab={activeTab}
-      setActiveTab={setActiveTab}
+      setActiveTab={handleSafeTabChange}
       currentRole={currentRole}
-      setCurrentRole={handleRoleSwitch}
       currentUser={currentUser}
       onLogout={handleLogout}
       rolesCount={totalRolesCount}
@@ -1471,14 +1482,17 @@ export const App: React.FC = () => {
             historyItems={historyItems}
             onReloadSkills={handleReloadFromHistory}
             onDeleteRecord={handleDeleteHistory}
-            onGoToAnalyze={() => setActiveTab('analysis')}
+            onGoToAnalyze={() =>
+              handleSafeTabChange(currentRole === 'employee' ? 'analysis' : 'dashboard')
+            }
+            canRunAnalysis={currentRole === 'employee'}
           />
         )}
 
         {/* ========================================================= */}
-        {/* TAB 6: KELOLA POSISI JABATAN (FULL CRUD)                  */}
+        {/* TAB 6: KELOLA POSISI JABATAN (KHUSUS HRD & ADMIN)         */}
         {/* ========================================================= */}
-        {activeTab === 'roles' && (
+        {activeTab === 'roles' && (currentRole === 'hrd' || currentRole === 'admin') && (
           <RolesCrudView
             roles={roles}
             onRefresh={loadInitialData}
@@ -1487,9 +1501,9 @@ export const App: React.FC = () => {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 7: KELOLA KAMUS KATA KUNCI SKILL (FULL CRUD)          */}
+        {/* TAB 7: KELOLA KAMUS KATA KUNCI SKILL (KHUSUS ADMIN)       */}
         {/* ========================================================= */}
-        {activeTab === 'taxonomy' && (
+        {activeTab === 'taxonomy' && currentRole === 'admin' && (
           <TaxonomyCrudView
             taxonomies={taxonomies}
             onRefresh={loadInitialData}

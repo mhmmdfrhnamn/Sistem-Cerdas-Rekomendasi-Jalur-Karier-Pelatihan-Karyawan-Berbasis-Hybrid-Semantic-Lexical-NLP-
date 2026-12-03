@@ -29,6 +29,8 @@ wheels/
 # Database & Vectors
 *.sqlite3
 *.db
+*.db-shm
+*.db-wal
 !seed*.db
 data_cache/
 *.npy

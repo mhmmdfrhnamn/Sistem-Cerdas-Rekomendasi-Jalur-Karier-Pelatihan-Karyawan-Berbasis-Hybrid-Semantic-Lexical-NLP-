@@ -15,6 +15,7 @@ interface HistoryViewProps {
   onReloadSkills: (candidateName: string, skills: string[]) => void;
   onDeleteRecord: (recordId: string) => void;
   onGoToAnalyze: () => void;
+  canRunAnalysis?: boolean;
 }
 
 export const HistoryView: React.FC<HistoryViewProps> = ({
@@ -22,6 +23,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   onReloadSkills,
   onDeleteRecord,
   onGoToAnalyze,
+  canRunAnalysis = true,
 }) => {
   return (
     <div className="space-y-6">
@@ -41,10 +43,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           </p>
         </div>
 
-        <button type="button" onClick={onGoToAnalyze} className="spark-btn-primary whitespace-nowrap">
-          <span>Cek CV Baru</span>
-          <ArrowRight className="w-4 h-4 text-[#B4F105]" />
-        </button>
+        {canRunAnalysis && (
+          <button type="button" onClick={onGoToAnalyze} className="spark-btn-primary whitespace-nowrap">
+            <span>Cek CV Baru</span>
+            <ArrowRight className="w-4 h-4 text-[#B4F105]" />
+          </button>
+        )}
       </div>
 
       {historyItems.length === 0 ? (
@@ -98,14 +102,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onReloadSkills(item.candidate_name, item.extracted_skills)}
-                    className="spark-btn-light !py-2 !px-3.5 !text-xs"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 text-[#072F1F]" />
-                    <span>Muat Ulang</span>
-                  </button>
+                  {canRunAnalysis && (
+                    <button
+                      type="button"
+                      onClick={() => onReloadSkills(item.candidate_name, item.extracted_skills)}
+                      className="spark-btn-light !py-2 !px-3.5 !text-xs"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-[#072F1F]" />
+                      <span>Muat Ulang</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"

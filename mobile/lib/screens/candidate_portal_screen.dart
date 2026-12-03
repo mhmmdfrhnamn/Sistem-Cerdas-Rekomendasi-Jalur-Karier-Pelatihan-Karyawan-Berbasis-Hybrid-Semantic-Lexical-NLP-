@@ -555,34 +555,10 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
           ],
         ),
         actions: [
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.switch_account_rounded),
-            tooltip: 'Ganti Mode Peran / Keluar',
-            onSelected: (value) async {
-              if (value == 'logout') {
-                await widget.onLogout();
-              } else {
-                await widget.onSwitchRole(value);
-              }
-            },
-            itemBuilder: (ctx) => [
-              const PopupMenuItem(
-                value: 'hrd',
-                child: Text('Beralih ke Mode Manajer HRD', style: TextStyle(fontSize: 12.5)),
-              ),
-              const PopupMenuItem(
-                value: 'admin',
-                child: Text('Beralih ke Mode Admin Sistem', style: TextStyle(fontSize: 12.5)),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(
-                value: 'logout',
-                child: Text(
-                  'Keluar / Ganti Akun',
-                  style: TextStyle(fontSize: 12.5, color: TalentaTheme.roseGap),
-                ),
-              ),
-            ],
+          IconButton(
+            onPressed: () async => widget.onLogout(),
+            tooltip: 'Keluar / Ganti Akun',
+            icon: const Icon(Icons.logout_rounded, color: TalentaTheme.limeAccent),
           ),
         ],
       ),

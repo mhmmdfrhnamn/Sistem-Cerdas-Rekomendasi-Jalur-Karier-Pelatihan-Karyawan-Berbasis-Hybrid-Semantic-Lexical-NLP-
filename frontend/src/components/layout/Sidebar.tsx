@@ -8,7 +8,7 @@ import {
   Sliders,
   History,
   LogOut,
-  UserCheck,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { UserProfile, UserRole } from '../../types';
@@ -18,7 +18,6 @@ interface SidebarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   currentRole: UserRole;
-  setCurrentRole: (role: UserRole) => void;
   currentUser: UserProfile | null;
   onLogout: () => void;
   rolesCount?: number;
@@ -33,7 +32,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   setActiveTab,
   currentRole,
-  setCurrentRole,
   currentUser,
   onLogout,
   rolesCount = 16,
@@ -43,33 +41,85 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileOpen,
   onCloseMobile,
 }) => {
-  const navGroups = [
-    {
-      title: 'MENU UTAMA',
-      items: [
-        { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid, badge: null },
-        { id: 'analysis', label: 'Cek Kecocokan CV', icon: FileText, badge: 'AI' },
-        { id: 'career-path', label: 'Jalur Karier', icon: Compass, badge: `${rolesCount}` },
-        { id: 'courses', label: 'Katalog Kursus', icon: GraduationCap, badge: `${coursesCount}` },
-        { id: 'history', label: 'Riwayat Analisis', icon: History, badge: null },
-      ],
-    },
-    {
-      title: 'KELOLA DATA',
-      items: [
-        { id: 'roles', label: 'Master Jabatan', icon: Briefcase, badge: 'CRUD' },
-        { id: 'taxonomy', label: 'Kamus Skill', icon: Sliders, badge: `${taxonomiesCount}` },
-      ],
-    },
-  ];
+  // Menu dikunci ketat sesuai prosedur RBAC masing-masing peran
+  const navGroups =
+    currentRole === 'employee'
+      ? [
+          {
+            title: 'MENU KARIER',
+            items: [
+              { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid, badge: null },
+              { id: 'analysis', label: 'Cek Kecocokan CV', icon: FileText, badge: 'AI' },
+              { id: 'career-path', label: 'Jalur Karier', icon: Compass, badge: `${rolesCount}` },
+              {
+                id: 'courses',
+                label: 'Katalog Kursus',
+                icon: GraduationCap,
+                badge: `${coursesCount}`,
+              },
+              { id: 'history', label: 'Riwayat Analisis', icon: History, badge: null },
+            ],
+          },
+        ]
+      : currentRole === 'hrd'
+        ? [
+            {
+              title: 'ANALITIK HRD',
+              items: [
+                { id: 'dashboard', label: 'Dashboard HRD', icon: LayoutGrid, badge: null },
+                { id: 'history', label: 'Riwayat Evaluasi', icon: History, badge: null },
+                { id: 'career-path', label: 'Jalur Karier', icon: Compass, badge: `${rolesCount}` },
+              ],
+            },
+            {
+              title: 'KELOLA DATA HRD',
+              items: [
+                { id: 'roles', label: 'Master Jabatan', icon: Briefcase, badge: 'CRUD' },
+                {
+                  id: 'courses',
+                  label: 'Katalog Kursus',
+                  icon: GraduationCap,
+                  badge: 'CRUD',
+                },
+              ],
+            },
+          ]
+        : [
+            {
+              title: 'PUSAT KENDALI',
+              items: [
+                { id: 'dashboard', label: 'Dashboard Admin', icon: LayoutGrid, badge: null },
+                { id: 'history', label: 'Riwayat Evaluasi', icon: History, badge: null },
+              ],
+            },
+            {
+              title: 'MASTER DATA ADMIN',
+              items: [
+                { id: 'roles', label: 'Master Jabatan', icon: Briefcase, badge: 'CRUD' },
+                { id: 'taxonomy', label: 'Kamus Skill', icon: Sliders, badge: `${taxonomiesCount}` },
+                {
+                  id: 'courses',
+                  label: 'Katalog Kursus',
+                  icon: GraduationCap,
+                  badge: `${coursesCount}`,
+                },
+              ],
+            },
+          ];
+
+  const roleDisplayName: Record<UserRole, string> = {
+    employee: 'Karyawan / Kandidat',
+    hrd: 'Manajer HRD',
+    admin: 'Admin Sistem',
+  };
 
   const handleSelectTab = (tabId: string) => {
     setActiveTab(tabId);
     onCloseMobile();
   };
 
-  const displayName = currentUser?.full_name || 'Andi Pratama';
-  const displayEmail = currentUser?.email || 'karyawan@talenta.ai';
+  const displayName = currentUser?.full_name || 'Pengguna';
+  const displayEmail = currentUser?.email || '';
   const initials = displayName
     .split(' ')
     .slice(0, 2)
@@ -79,7 +129,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Mobile Overlay Backdrop */}
       {mobileOpen && (
         <div
           onClick={onCloseMobile}
@@ -94,7 +143,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           mobileOpen ? 'translate-x-0 shadow-spark-lg' : '-translate-x-full xl:translate-x-0'
         }`}
       >
-        {/* Brand Identity (Spark Asterisk + TALENTA) */}
+        {/* Brand Identity */}
         <div
           className={`flex items-center mb-9 ${
             minimized ? 'xl:justify-center xl:px-0' : 'justify-between px-2'
@@ -117,7 +166,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </span>
                 </div>
                 <p className="text-[11px] text-[#879A91] font-medium mt-1 truncate">
-                  Career & NLP Architect
+                  Career &amp; NLP Architect
                 </p>
               </div>
             )}
@@ -162,7 +211,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             : 'text-[#879A91] font-medium hover:text-white hover:bg-white/[0.03]'
                         }`}
                       >
-                        {/* Signature Spark Lime Left Indicator Bar */}
                         {isActive && (
                           <span
                             className={`absolute top-[16%] h-[68%] w-[4px] bg-[#B4F105] rounded-r-[4px] ${
@@ -202,39 +250,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ))}
         </div>
 
-        {/* Role Switcher (Expanded Mode) */}
+        {/* Active Role Badge (Read-Only RBAC Indicator) */}
         {!minimized && (
-          <div className="mt-4 mb-3 px-1">
-            <div className="flex items-center justify-between text-[11px] text-[#879A91] mb-1.5 px-1">
-              <span className="flex items-center gap-1.5 font-semibold">
-                <UserCheck className="w-3.5 h-3.5 text-[#B4F105]" />
-                Peran Aktif
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#B4F105]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] spark-pulse-dot" />
-                Live
-              </span>
+          <div className="mt-4 mb-3 px-3 py-2.5 rounded-[14px] bg-[#072F1F] border border-white/10 flex items-center justify-between">
+            <div className="flex items-center gap-2 min-w-0">
+              <ShieldCheck className="w-4 h-4 text-[#B4F105] flex-shrink-0" />
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#879A91]">
+                  Hak Akses Aktif
+                </div>
+                <div className="text-xs font-extrabold text-white truncate">
+                  {roleDisplayName[currentRole]}
+                </div>
+              </div>
             </div>
-            <select
-              value={currentRole}
-              onChange={(e) => setCurrentRole(e.target.value as UserRole)}
-              aria-label="Pilih Peran Aktif"
-              className="w-full bg-[#072F1F] hover:bg-[#1A3E30] text-white text-xs font-semibold rounded-[12px] border border-white/10 px-3 py-2 outline-none focus:border-[#B4F105] cursor-pointer transition-colors"
-            >
-              <option value="employee" className="bg-[#051C12] text-white">
-                Kandidat / Karyawan
-              </option>
-              <option value="hrd" className="bg-[#051C12] text-white">
-                Manajer HRD &amp; Pelatihan
-              </option>
-              <option value="admin" className="bg-[#051C12] text-white">
-                Admin Sistem
-              </option>
-            </select>
+            <span className="w-2 h-2 rounded-full bg-[#22C55E] spark-pulse-dot flex-shrink-0" />
           </div>
         )}
 
-        {/* Bottom Profile Card (Spark Sidebar Footer) */}
+        {/* Bottom Profile Card */}
         <div
           className={`mt-auto flex items-center gap-3 rounded-[18px] transition-all ${
             minimized

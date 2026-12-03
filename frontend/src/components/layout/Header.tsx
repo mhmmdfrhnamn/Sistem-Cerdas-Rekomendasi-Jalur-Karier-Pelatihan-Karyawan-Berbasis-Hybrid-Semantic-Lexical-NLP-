@@ -24,7 +24,6 @@ interface HeaderProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   currentRole: UserRole;
-  setCurrentRole: (role: UserRole) => void;
   currentUser: UserProfile | null;
   onLogout: () => void;
   sidebarMinimized: boolean;
@@ -37,7 +36,6 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   setActiveTab,
   currentRole,
-  setCurrentRole,
   currentUser,
   onLogout,
   sidebarMinimized,
@@ -79,7 +77,7 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  const displayName = currentUser?.full_name || 'Andi Pratama';
+  const displayName = currentUser?.full_name || 'Pengguna';
   const initials = displayName
     .split(' ')
     .slice(0, 2)
@@ -88,7 +86,7 @@ export const Header: React.FC<HeaderProps> = ({
     .toUpperCase();
 
   const roleLabelMap: Record<UserRole, string> = {
-    employee: 'Kandidat / Karyawan',
+    employee: 'Karyawan / Kandidat',
     hrd: 'Manajer HRD',
     admin: 'Admin Sistem',
   };
@@ -104,9 +102,8 @@ export const Header: React.FC<HeaderProps> = ({
       className="sticky top-0 z-30 bg-[#F4F6F5]/85 backdrop-blur-md border-b border-[#0B130F]/[0.05] px-5 sm:px-8 lg:px-10 py-4 print:hidden"
     >
       <div className="flex flex-wrap xl:grid xl:grid-cols-[1fr_minmax(320px,480px)_1fr] items-center justify-between gap-3 xl:gap-6">
-        {/* LEFT: Sidebar Toggle + Quick Actions Dropdown */}
+        {/* LEFT: Sidebar Toggle + Role-Aware Quick Actions */}
         <div className="flex items-center gap-2.5">
-          {/* Desktop Minimize Toggle */}
           <button
             type="button"
             onClick={onToggleMinimize}
@@ -120,7 +117,6 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </button>
 
-          {/* Mobile Drawer Button */}
           <button
             type="button"
             onClick={onOpenMobileSidebar}
@@ -130,7 +126,7 @@ export const Header: React.FC<HeaderProps> = ({
             <Menu className="w-5 h-5" />
           </button>
 
-          {/* Spark Quick Action Pill Dropdown */}
+          {/* Role-Aware Quick Actions */}
           <div className="relative">
             <button
               type="button"
@@ -146,49 +142,103 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {quickOpen && (
-              <div className="absolute left-0 mt-2 w-56 bg-white rounded-[18px] border border-[#E9EFEF] shadow-spark-lg py-2 z-50">
+              <div className="absolute left-0 mt-2 w-60 bg-white rounded-[18px] border border-[#E9EFEF] shadow-spark-lg py-2 z-50">
                 <div className="px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6C7E75]">
-                  Pintasan TALENTA
+                  Pintasan {roleLabelMap[currentRole]}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleQuickNav('analysis')}
-                  className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <FileUp className="w-4 h-4 text-[#6C7E75]" />
-                  <span>Analisis CV PDF Baru</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickNav('career-path')}
-                  className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <Briefcase className="w-4 h-4 text-[#6C7E75]" />
-                  <span>Eksplorasi Karier</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickNav('courses')}
-                  className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <GraduationCap className="w-4 h-4 text-[#6C7E75]" />
-                  <span>Katalog Kursus Gratis</span>
-                </button>
-                <div className="my-1.5 border-t border-[#E9EFEF]" />
-                <button
-                  type="button"
-                  onClick={() => handleQuickNav('roles')}
-                  className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <Sliders className="w-4 h-4 text-[#6C7E75]" />
-                  <span>Kelola Master Jabatan</span>
-                </button>
+
+                {currentRole === 'employee' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickNav('analysis')}
+                      className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <FileUp className="w-4 h-4 text-[#6C7E75]" />
+                      <span>Analisis CV PDF Baru</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickNav('career-path')}
+                      className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <Briefcase className="w-4 h-4 text-[#6C7E75]" />
+                      <span>Eksplorasi Jalur Karier</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickNav('courses')}
+                      className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <GraduationCap className="w-4 h-4 text-[#6C7E75]" />
+                      <span>Lihat Katalog Kursus</span>
+                    </button>
+                  </>
+                )}
+
+                {currentRole === 'hrd' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickNav('roles')}
+                      className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <Briefcase className="w-4 h-4 text-[#6C7E75]" />
+                      <span>Kelola Master Jabatan</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickNav('courses')}
+                      className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <GraduationCap className="w-4 h-4 text-[#6C7E75]" />
+                      <span>Kelola Katalog Kursus</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickNav('history')}
+                      className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <FileUp className="w-4 h-4 text-[#6C7E75]" />
+                      <span>Riwayat Evaluasi Tim</span>
+                    </button>
+                  </>
+                )}
+
+                {currentRole === 'admin' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickNav('roles')}
+                      className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <Briefcase className="w-4 h-4 text-[#6C7E75]" />
+                      <span>Kelola Master Jabatan</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickNav('taxonomy')}
+                      className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <Sliders className="w-4 h-4 text-[#6C7E75]" />
+                      <span>Kelola Kamus Skill</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickNav('courses')}
+                      className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <GraduationCap className="w-4 h-4 text-[#6C7E75]" />
+                      <span>Kelola Katalog Kursus</span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
         </div>
 
-        {/* CENTER: Spark Pill Search Bar */}
+        {/* CENTER: Pill Search Bar */}
         <div className="order-3 xl:order-none w-full xl:w-full relative">
           <input
             type="text"
@@ -211,7 +261,7 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
 
-        {/* RIGHT: Fullscreen + Notifications + Profile Pill */}
+        {/* RIGHT: Fullscreen + Status + Account Dropdown */}
         <div className="flex items-center justify-end gap-2.5">
           <button
             type="button"
@@ -222,7 +272,7 @@ export const Header: React.FC<HeaderProps> = ({
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
 
-          {/* Notifications / System Status */}
+          {/* System Status Bell */}
           <div className="relative">
             <button
               type="button"
@@ -241,11 +291,11 @@ export const Header: React.FC<HeaderProps> = ({
             {notifOpen && (
               <div className="absolute right-0 mt-2 w-80 bg-white rounded-[18px] border border-[#E9EFEF] shadow-spark-lg overflow-hidden z-50">
                 <div className="px-5 py-3.5 border-b border-[#E9EFEF] flex items-center justify-between">
-                  <span className="text-[0.88rem] font-bold text-[#0B130F]">Status Sistem AI</span>
-                  <span className="spark-badge spark-badge-success text-[11px]">Aktif</span>
+                  <span className="text-[0.88rem] font-bold text-[#0B130F]">Keamanan &amp; Status</span>
+                  <span className="spark-badge spark-badge-success text-[11px]">RBAC Aktif</span>
                 </div>
                 <div className="divide-y divide-[#E9EFEF]">
-                  <div className="px-5 py-3.5 flex items-start gap-3 hover:bg-[#F4F6F5]/70 transition-colors">
+                  <div className="px-5 py-3.5 flex items-start gap-3">
                     <div className="w-9 h-9 rounded-full bg-[#072F1F] text-[#B4F105] flex items-center justify-center flex-shrink-0">
                       <ShieldCheck className="w-4 h-4" />
                     </div>
@@ -256,35 +306,25 @@ export const Header: React.FC<HeaderProps> = ({
                       <span className="text-[11px] text-[#6C7E75]">Terverifikasi 100%</span>
                     </div>
                   </div>
-                  <div className="px-5 py-3.5 flex items-start gap-3 hover:bg-[#F4F6F5]/70 transition-colors">
+                  <div className="px-5 py-3.5 flex items-start gap-3">
                     <div className="w-9 h-9 rounded-full bg-[#DCFCE7] text-[#15803D] flex items-center justify-center flex-shrink-0">
                       <UserCheck className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-[#0B130F] leading-snug">
-                        Mode Aktif: <strong>{roleLabelMap[currentRole]}</strong>
+                        Login sebagai: <strong>{roleLabelMap[currentRole]}</strong>
                       </p>
                       <span className="text-[11px] text-[#6C7E75]">
-                        RBAC Server-Side FastAPI Terlindungi
+                        Otorisasi menu &amp; API dikunci sesuai peran
                       </span>
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('history');
-                    setNotifOpen(false);
-                  }}
-                  className="w-full py-3 text-center text-xs font-bold text-[#072F1F] hover:bg-[#F4F6F5] transition-colors cursor-pointer"
-                >
-                  Lihat Riwayat Analisis &rarr;
-                </button>
               </div>
             )}
           </div>
 
-          {/* Profile Dropdown */}
+          {/* Profile Dropdown (No Unauthorized Role Switching) */}
           <div className="relative pl-1">
             <button
               type="button"
@@ -314,31 +354,16 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {profileOpen && (
-              <div className="absolute right-0 mt-2 w-56 bg-white rounded-[18px] border border-[#E9EFEF] shadow-spark-lg py-2 z-50">
-                <div className="px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6C7E75]">
-                  Ganti Peran Demo
+              <div className="absolute right-0 mt-2 w-60 bg-white rounded-[18px] border border-[#E9EFEF] shadow-spark-lg py-2 z-50">
+                <div className="px-4 py-2.5 border-b border-[#E9EFEF]">
+                  <div className="text-xs font-extrabold text-[#0B130F] truncate">
+                    {displayName}
+                  </div>
+                  <div className="text-[11px] text-[#6C7E75] truncate">{currentUser?.email}</div>
+                  <span className="inline-block mt-1.5 spark-badge spark-badge-forest !text-[10px]">
+                    {roleLabelMap[currentRole]}
+                  </span>
                 </div>
-                {(['employee', 'hrd', 'admin'] as UserRole[]).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => {
-                      setCurrentRole(r);
-                      setProfileOpen(false);
-                    }}
-                    className={`w-full px-4 py-2 text-left text-[0.84rem] font-semibold flex items-center justify-between transition-colors cursor-pointer ${
-                      currentRole === r
-                        ? 'bg-[#F4F6F5] text-[#072F1F]'
-                        : 'text-[#0B130F] hover:bg-[#F4F6F5]'
-                    }`}
-                  >
-                    <span>{roleLabelMap[r]}</span>
-                    {currentRole === r && (
-                      <span className="w-2 h-2 rounded-full bg-[#B4F105] ring-2 ring-[#072F1F]" />
-                    )}
-                  </button>
-                ))}
-                <div className="my-1.5 border-t border-[#E9EFEF]" />
                 <button
                   type="button"
                   onClick={onLogout}

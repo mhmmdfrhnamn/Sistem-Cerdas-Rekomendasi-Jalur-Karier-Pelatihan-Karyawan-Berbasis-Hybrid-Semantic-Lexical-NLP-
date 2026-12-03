@@ -514,61 +514,35 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
         actions: [
           IconButton(
             onPressed: _refreshAllData,
+            tooltip: 'Muat Ulang Data',
             icon: const Icon(Icons.refresh_rounded, size: 20),
           ),
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.switch_account_rounded),
-            onSelected: (value) async {
-              if (value == 'logout') {
-                await widget.onLogout();
-              } else {
-                await widget.onSwitchRole(value);
-              }
-            },
-            itemBuilder: (ctx) => [
-              const PopupMenuItem(
-                value: 'employee',
-                child: Text('Beralih ke Mode Kandidat / User', style: TextStyle(fontSize: 12.5)),
-              ),
-              const PopupMenuItem(
-                value: 'hrd',
-                child: Text('Beralih ke Mode Manajer HRD', style: TextStyle(fontSize: 12.5)),
-              ),
-              const PopupMenuItem(
-                value: 'admin',
-                child: Text('Beralih ke Mode Admin Sistem', style: TextStyle(fontSize: 12.5)),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(
-                value: 'logout',
-                child: Text(
-                  'Keluar / Ganti Akun',
-                  style: TextStyle(fontSize: 12.5, color: TalentaTheme.roseGap),
-                ),
-              ),
-            ],
+          IconButton(
+            onPressed: () async => widget.onLogout(),
+            tooltip: 'Keluar / Ganti Akun',
+            icon: const Icon(Icons.logout_rounded, color: TalentaTheme.limeAccent),
           ),
         ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : IndexedStack(
-              index: _selectedIndex,
+              index: isAdmin ? _selectedIndex : (_selectedIndex > 2 ? 0 : _selectedIndex),
               children: [
                 _buildHrdAnalyticsTab(),
                 _buildManageRolesCrudTab(),
                 _buildManageCoursesCrudTab(),
-                _buildManageTaxonomyCrudTab(),
+                if (isAdmin) _buildManageTaxonomyCrudTab(),
               ],
             ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
+        selectedIndex: isAdmin ? _selectedIndex : (_selectedIndex > 2 ? 0 : _selectedIndex),
         onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
         destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart_rounded),
-            label: 'Analitik HRD',
+          NavigationDestination(
+            icon: const Icon(Icons.bar_chart_outlined),
+            selectedIcon: const Icon(Icons.bar_chart_rounded),
+            label: isAdmin ? 'Analitik' : 'Analitik HRD',
           ),
           NavigationDestination(
             icon: const Icon(Icons.work_outline_rounded),
@@ -580,11 +554,12 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
             selectedIcon: const Icon(Icons.menu_book_rounded),
             label: 'Kursus (${_courses.length})',
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.spellcheck_rounded),
-            selectedIcon: const Icon(Icons.spellcheck_rounded),
-            label: 'Kamus (${_taxonomies.length})',
-          ),
+          if (isAdmin)
+            NavigationDestination(
+              icon: const Icon(Icons.spellcheck_rounded),
+              selectedIcon: const Icon(Icons.spellcheck_rounded),
+              label: 'Kamus (${_taxonomies.length})',
+            ),
         ],
       ),
     );

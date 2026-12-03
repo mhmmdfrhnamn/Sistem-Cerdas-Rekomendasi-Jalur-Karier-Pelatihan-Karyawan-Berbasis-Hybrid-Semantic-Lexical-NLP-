@@ -9,7 +9,6 @@ interface AppLayoutProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   currentRole: UserRole;
-  setCurrentRole: (role: UserRole) => void;
   currentUser: UserProfile | null;
   onLogout: () => void;
   rolesCount?: number;
@@ -24,7 +23,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   activeTab,
   setActiveTab,
   currentRole,
-  setCurrentRole,
   currentUser,
   onLogout,
   rolesCount,
@@ -107,7 +105,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         currentRole={currentRole}
-        setCurrentRole={setCurrentRole}
         currentUser={currentUser}
         onLogout={onLogout}
         rolesCount={rolesCount}
@@ -128,7 +125,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           currentRole={currentRole}
-          setCurrentRole={setCurrentRole}
           currentUser={currentUser}
           onLogout={onLogout}
           sidebarMinimized={sidebarMinimized}
@@ -180,13 +176,15 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             >
               Dashboard
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('analysis')}
-              className="hover:text-[#051C12] transition-colors cursor-pointer"
-            >
-              Analisis CV
-            </button>
+            {currentRole === 'employee' && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('analysis')}
+                className="hover:text-[#051C12] transition-colors cursor-pointer"
+              >
+                Analisis CV
+              </button>
+            )}
             <span className="inline-flex items-center gap-1.5 text-[#072F1F]">
               API Status
               <span className="w-2 h-2 rounded-full bg-[#22C55E] spark-pulse-dot" />

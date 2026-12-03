@@ -23,7 +23,6 @@ class _AuthScreenState extends State<AuthScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _titleCtrl = TextEditingController();
-  String _selectedRole = 'employee';
 
   @override
   void dispose() {
@@ -64,7 +63,7 @@ class _AuthScreenState extends State<AuthScreen> {
           fullName: _nameCtrl.text.trim(),
           email: email,
           password: password,
-          role: _selectedRole,
+          role: 'employee',
           currentTitle: _titleCtrl.text.trim().isEmpty
               ? 'Kandidat / Karyawan'
               : _titleCtrl.text.trim(),
@@ -461,29 +460,10 @@ class _AuthScreenState extends State<AuthScreen> {
                               prefixIcon: Icon(Icons.work_outline_rounded, size: 18),
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<String>(
-                            initialValue: _selectedRole,
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'employee',
-                                child: Text('Kandidat / Karyawan', style: TextStyle(fontSize: 13)),
-                              ),
-                              DropdownMenuItem(
-                                value: 'hrd',
-                                child: Text('Manajer HRD', style: TextStyle(fontSize: 13)),
-                              ),
-                              DropdownMenuItem(
-                                value: 'admin',
-                                child: Text('Admin Sistem', style: TextStyle(fontSize: 13)),
-                              ),
-                            ],
-                            onChanged: (val) =>
-                                setState(() => _selectedRole = val ?? 'employee'),
-                            decoration: const InputDecoration(
-                              labelText: 'Peran Pengguna',
-                              prefixIcon: Icon(Icons.badge_outlined, size: 18),
-                            ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Akun pendaftaran baru otomatis berperan sebagai Karyawan / Kandidat.',
+                            style: TextStyle(fontSize: 11, color: TalentaTheme.textMuted),
                           ),
                           const SizedBox(height: 12),
                         ],
@@ -588,6 +568,41 @@ class _AuthScreenState extends State<AuthScreen> {
                           iconColor: TalentaTheme.forestDark,
                           icon: Icons.admin_panel_settings_outlined,
                           onTap: () => _handleQuickDemo('admin'),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: TalentaTheme.canvasBg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: TalentaTheme.borderLight),
+                          ),
+                          child: const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'AKUN PERCOBAAN MANUAL (PASS: talenta123)',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: TalentaTheme.textMain,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                '• Karyawan: karyawan@talenta.ai\n'
+                                '• Manajer HRD: hrd@talenta.ai\n'
+                                '• Admin Sistem: admin@talenta.ai',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 1.45,
+                                  color: TalentaTheme.forestMedium,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),

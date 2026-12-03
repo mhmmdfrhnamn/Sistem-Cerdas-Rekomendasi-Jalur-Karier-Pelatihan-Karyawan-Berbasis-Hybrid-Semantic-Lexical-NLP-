@@ -3,7 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
 from app.config import PROJECT_NAME, PROJECT_VERSION, API_V1_STR
+from app.database import engine, Base
+from app import models as _models  # noqa: F401 - pastikan seluruh tabel terdaftar di Base.metadata
 from app.api import analyze, roles, courses, analytics, auth, taxonomies
+
+# Pastikan seluruh skema tabel tersedia saat server startup
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title=PROJECT_NAME,

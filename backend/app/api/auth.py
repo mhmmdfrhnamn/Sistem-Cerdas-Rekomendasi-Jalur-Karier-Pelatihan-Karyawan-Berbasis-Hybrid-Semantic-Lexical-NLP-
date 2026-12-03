@@ -149,7 +149,7 @@ def login_user(payload: UserLoginRequest, db: Session = Depends(get_db)):
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def register_user(payload: UserRegisterRequest, db: Session = Depends(get_db)):
-    """Pendaftaran akun baru (Kandidat / Karyawan, HRD, atau Admin)"""
+    """Pendaftaran akun publik baru (otomatis berperan sebagai Kandidat / Karyawan demi keamanan RBAC)"""
     email_clean = payload.email.strip().lower()
     existing = db.query(User).filter(User.email.ilike(email_clean)).first()
     if existing:
@@ -158,8 +158,8 @@ def register_user(payload: UserRegisterRequest, db: Session = Depends(get_db)):
             detail="Alamat email sudah terdaftar. Silakan langsung masuk."
         )
 
-    valid_roles = ["employee", "hrd", "admin"]
-    role = payload.role if payload.role in valid_roles else "employee"
+    # Standar keamanan RBAC: pendaftaran publik selalu dikunci sebagai 'employee'
+    role = "employee"
 
     new_user = User(
         id=f"usr_{uuid.uuid4().hex[:8]}",

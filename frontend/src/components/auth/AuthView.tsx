@@ -24,7 +24,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('employee');
   const [currentTitle, setCurrentTitle] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -73,7 +72,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
           fullName,
           email,
           password,
-          role,
+          'employee',
           currentTitle || 'Kandidat / Karyawan'
         );
         onAuthSuccess(res.user, res.access_token);
@@ -198,33 +197,20 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[0.8rem] font-bold text-[#0B130F] mb-1.5">
-                    Peran
-                  </label>
-                  <select
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as UserRole)}
-                    className="w-full bg-[#F4F6F5] border border-[#E9EFEF] focus:bg-white focus:border-[#072F1F] rounded-[14px] py-3 px-3.5 text-xs font-semibold text-[#0B130F] outline-none transition-all"
-                  >
-                    <option value="employee">Kandidat / Karyawan</option>
-                    <option value="hrd">Manajer HRD</option>
-                    <option value="admin">Admin Sistem</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[0.8rem] font-bold text-[#0B130F] mb-1.5">
-                    Posisi Saat Ini
-                  </label>
-                  <input
-                    type="text"
-                    value={currentTitle}
-                    onChange={(e) => setCurrentTitle(e.target.value)}
-                    placeholder="Mahasiswa / Staf"
-                    className="w-full bg-[#F4F6F5] border border-[#E9EFEF] focus:bg-white focus:border-[#072F1F] rounded-[14px] py-3 px-3.5 text-xs font-semibold text-[#0B130F] outline-none transition-all"
-                  />
-                </div>
+              <div>
+                <label className="block text-[0.8rem] font-bold text-[#0B130F] mb-1.5">
+                  Posisi / Profesi Saat Ini
+                </label>
+                <input
+                  type="text"
+                  value={currentTitle}
+                  onChange={(e) => setCurrentTitle(e.target.value)}
+                  placeholder="Contoh: Mahasiswa / Junior Developer / Staf"
+                  className="w-full bg-[#F4F6F5] border border-[#E9EFEF] focus:bg-white focus:border-[#072F1F] focus:ring-4 focus:ring-[#B4F105]/20 rounded-[14px] py-3 px-4 text-[0.88rem] font-semibold text-[#0B130F] outline-none transition-all"
+                />
+                <p className="text-[11px] text-[#6C7E75] mt-1">
+                  Akun pendaftaran baru otomatis berperan sebagai <strong>Karyawan / Kandidat</strong>.
+                </p>
               </div>
             </>
           )}
@@ -288,7 +274,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
           <span className="flex-1 h-px bg-[#E9EFEF]" />
         </div>
 
-        {/* 1-Click Demo Role Cards (Styled like Spark .btn-social) */}
+        {/* 1-Click Demo Role Cards + Akun Percobaan Manual */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <button
             type="button"
@@ -301,7 +287,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
                 <UserIcon className="w-4 h-4" />
               </div>
               <div className="text-left sm:text-center">
-                <div className="text-xs font-bold text-[#0B130F]">Kandidat</div>
+                <div className="text-xs font-bold text-[#0B130F]">Karyawan</div>
                 <div className="text-[10px] text-[#6C7E75]">Cek CV &amp; IDP</div>
               </div>
             </div>
@@ -320,7 +306,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
               </div>
               <div className="text-left sm:text-center">
                 <div className="text-xs font-bold text-[#0B130F]">Manajer HRD</div>
-                <div className="text-[10px] text-[#6C7E75]">Analitik Tim</div>
+                <div className="text-[10px] text-[#6C7E75]">Analitik &amp; CRUD</div>
               </div>
             </div>
             <ArrowRight className="w-3.5 h-3.5 text-[#6C7E75] sm:hidden" />
@@ -338,11 +324,30 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
               </div>
               <div className="text-left sm:text-center">
                 <div className="text-xs font-bold text-[#0B130F]">Admin Sistem</div>
-                <div className="text-[10px] text-[#6C7E75]">Full CRUD</div>
+                <div className="text-[10px] text-[#6C7E75]">Full Master Data</div>
               </div>
             </div>
             <ArrowRight className="w-3.5 h-3.5 text-[#6C7E75] sm:hidden" />
           </button>
+        </div>
+
+        {/* Kredensial Akun Percobaan (Untuk Login Manual) */}
+        <div className="mt-4 p-3.5 rounded-[14px] bg-[#F4F6F5] border border-[#E9EFEF] text-[11px] text-[#6C7E75] space-y-1">
+          <div className="font-extrabold text-[#0B130F] uppercase tracking-wider text-[10px]">
+            Akun Percobaan Manual (Password: talenta123)
+          </div>
+          <div className="flex justify-between">
+            <span>Karyawan:</span>
+            <span className="font-mono font-bold text-[#072F1F]">karyawan@talenta.ai</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Manajer HRD:</span>
+            <span className="font-mono font-bold text-[#072F1F]">hrd@talenta.ai</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Admin Sistem:</span>
+            <span className="font-mono font-bold text-[#072F1F]">admin@talenta.ai</span>
+          </div>
         </div>
 
         {/* Privacy Assurance Footer */}
