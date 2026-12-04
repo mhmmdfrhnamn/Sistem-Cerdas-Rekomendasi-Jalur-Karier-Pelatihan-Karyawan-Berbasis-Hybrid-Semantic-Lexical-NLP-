@@ -86,39 +86,76 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* TOP ROW: Spark 3-Column KPI Strip (1 Dark Forest Alert Card + 2 Crisp Stat Cards) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Card 1: Dark Forest Alert Banner (Spark alert-green-card) */}
-        <div className="spark-hero-card p-7 flex flex-col justify-between min-h-[195px] group">
-          <div className="relative z-10">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-bold mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
-              Prioritas Pelatihan
+      {/* FULL-WIDTH SPARK HRD HERO BANNER (Tujuan & Konteks Portal HRD) */}
+      <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#051C12] via-[#072F1F] to-[#0C3B28] text-white p-7 sm:p-8 shadow-spark-lg border border-white/10 group">
+        <SparkAsterisk className="w-[200px] h-[200px] absolute -bottom-14 -right-10 rotate-12 opacity-15 transition-transform duration-700 group-hover:rotate-45 pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="max-w-2xl space-y-3">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/10 text-xs font-bold text-[#B4F105]">
+              <span className="w-2 h-2 rounded-full bg-[#B4F105] spark-pulse-dot" />
+              Portal Manajer HRD &amp; Pelatihan &bull; Data Real-Time
             </span>
-            <div className="text-xs text-[#879A91] font-medium mb-1">
-              Kebutuhan upskilling tertinggi tim saat ini
-            </div>
-            <div className="text-[1.25rem] font-extrabold text-white leading-snug max-w-[85%]">
-              {prioritySkill} menjadi skill gap utama kandidat
-            </div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-snug">
+              Pantau Kesiapan Kompetensi Tim &amp; Tentukan Prioritas Pelatihan Perusahaan
+            </h2>
+            <p className="text-xs sm:text-sm text-[#C7D6CE] leading-relaxed">
+              Dashboard ini merangkum seluruh hasil analisis CV karyawan dari Web &amp; Mobile,
+              mengidentifikasi kesenjangan keahlian terbesar tim, serta memudahkan HRD mengelola
+              standar jabatan dan katalog kursus.
+            </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="relative z-10 mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#B4F105] hover:text-white transition-colors cursor-pointer w-fit"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>Cetak Laporan HRD</span>
-            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-          </button>
+          <div className="bg-[#051C12]/65 border border-white/10 rounded-[18px] p-5 min-w-[260px] space-y-3">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#879A91]">
+              Prioritas Upskilling Tertinggi
+            </div>
+            <div className="text-lg font-extrabold text-[#B4F105] leading-tight">
+              {prioritySkill}
+            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="spark-btn-lime w-full !py-2.5 !text-xs"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>Cetak Laporan HRD</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
 
-          {/* Oversized Lime Asterisk Decoration */}
-          <SparkAsterisk className="w-[125px] h-[125px] absolute -bottom-6 -right-6 rotate-12 transition-transform duration-500 group-hover:rotate-45 group-hover:scale-105 opacity-95 pointer-events-none" />
+      {/* TOP ROW: 3 Balanced White Spark KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Card 1: Total Evaluasi CV */}
+        <div className="spark-card p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
+                Total Evaluasi CV
+              </span>
+              <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
+                <Users className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2.5">
+              {totalEval} <span className="text-sm font-bold text-[#6C7E75]">Kandidat</span>
+            </div>
+            <div className="inline-flex items-center gap-1 text-xs font-bold text-[#072F1F]">
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#22C55E]" />
+              <span>Tercatat otomatis di SQLite</span>
+            </div>
+          </div>
+          <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
+            <div className="h-2 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+              <div className="h-full w-[85%] rounded-full bg-[#072F1F]" />
+            </div>
+          </div>
         </div>
 
-        {/* Card 2: Total Evaluasi & Kesiapan */}
-        <div className="spark-card p-7 flex flex-col justify-between">
+        {/* Card 2: Kandidat Siap Kerja */}
+        <div className="spark-card p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
@@ -128,16 +165,16 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
                 <Award className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-[2.1rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-3">
+            <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2.5">
               {qualifiedPct}%
             </div>
             <div className="inline-flex items-center gap-1 text-xs font-bold text-[#22C55E]">
               <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>{totalEval} evaluasi CV tercatat real-time</span>
+              <span>Memenuhi skor kualifikasi &ge; 75%</span>
             </div>
           </div>
-          <div className="mt-5 pt-4 border-t border-[#E9EFEF]">
-            <div className="h-2.5 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+          <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
+            <div className="h-2 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
               <div
                 className="h-full rounded-full bg-[#B4F105] transition-all duration-500"
                 style={{ width: `${Math.min(100, Number(qualifiedPct))}%` }}
@@ -147,7 +184,7 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
         </div>
 
         {/* Card 3: Rata-rata Skill Gap */}
-        <div className="spark-card p-7 flex flex-col justify-between">
+        <div className="spark-card p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
@@ -157,15 +194,15 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
                 <TrendingDown className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-[2.1rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-3">
-              {avgGap} <span className="text-base font-bold text-[#6C7E75]">Skill/Orang</span>
+            <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2.5">
+              {avgGap} <span className="text-sm font-bold text-[#6C7E75]">Skill/Orang</span>
             </div>
             <div className="inline-flex items-center gap-1 text-xs font-bold text-[#F97316]">
               <ArrowDownLeft className="w-3.5 h-3.5" />
               <span>Target ideal &le; 1.5 skill per kandidat</span>
             </div>
           </div>
-          <div className="mt-5 pt-4 border-t border-[#E9EFEF] flex items-center justify-between text-xs text-[#6C7E75] font-semibold">
+          <div className="mt-4 pt-3.5 border-t border-[#E9EFEF] flex items-center justify-between text-xs text-[#6C7E75] font-semibold">
             <span className="inline-flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-[#072F1F]" />
               Sinkron Web &amp; Mobile

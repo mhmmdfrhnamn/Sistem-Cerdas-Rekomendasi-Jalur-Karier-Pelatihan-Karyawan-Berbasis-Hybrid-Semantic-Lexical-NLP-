@@ -487,37 +487,130 @@ export const App: React.FC = () => {
 
             {currentRole === 'employee' && (
               <div className="space-y-6">
-                {/* TOP ROW: 3-Column Spark Stat Strip */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* Card 1: Spark Dark Forest Alert / CTA Card */}
-                  <div className="spark-hero-card p-7 flex flex-col justify-between min-h-[195px] group">
-                    <div className="relative z-10">
-                      <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-bold mb-4">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#B4F105]" />
-                        Privasi Aman
-                      </span>
-                      <div className="text-xs text-[#879A91] font-medium mb-1">
-                        Halo, {currentUser.full_name}
+                {/* FULL-WIDTH SPARK WELCOME HERO BANNER (Onboarding Pengguna Baru) */}
+                <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#051C12] via-[#072F1F] to-[#0C3B28] text-white p-7 sm:p-9 shadow-spark-lg border border-white/10 group">
+                  {/* Subtle Oversized Lime Asterisk Watermark */}
+                  <SparkAsterisk className="w-[220px] h-[220px] absolute -bottom-16 -right-12 rotate-12 opacity-15 transition-transform duration-700 group-hover:rotate-45 pointer-events-none" />
+
+                  <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+                    {/* Left: Purpose & Main CTAs */}
+                    <div className="lg:col-span-7 space-y-4">
+                      <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-bold text-[#B4F105]">
+                        <span className="w-2 h-2 rounded-full bg-[#B4F105] spark-pulse-dot" />
+                        <span>TALENTA v2.0 &bull; Sistem Cerdas Karier &amp; Pelatihan</span>
                       </div>
-                      <div className="text-[1.22rem] font-extrabold text-white leading-snug max-w-[85%]">
-                        Cek kecocokan CV PDF &amp; temukan kursus gratis Anda
+
+                      <h2 className="text-2xl sm:text-[1.85rem] font-extrabold text-white leading-[1.2] tracking-tight">
+                        Temukan Karier Paling Cocok &amp; Tutup Celah Keahlian Anda Secara Cerdas
+                      </h2>
+
+                      <p className="text-sm text-[#C7D6CE] leading-relaxed max-w-2xl">
+                        Halo, <strong className="text-white">{currentUser.full_name}</strong>.
+                        Platform ini menganalisis CV PDF Anda menggunakan mesin{' '}
+                        <strong className="text-white">Hybrid NLP</strong> untuk merekomendasikan 3
+                        posisi karier paling sesuai, memetakan keahlian yang masih kurang, dan
+                        memberikan kursus gratis yang tepat sasaran.
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('analysis')}
+                          className="spark-btn-lime !py-3 !px-5 !text-sm shadow-spark-lime"
+                        >
+                          <FileUp className="w-4 h-4" />
+                          <span>Mulai Cek Kecocokan CV</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('analysis');
+                            handleLoadPreset(demoPresets[0]);
+                          }}
+                          className="inline-flex items-center gap-2 px-5 py-3 rounded-[14px] bg-white/10 hover:bg-white/15 border border-white/15 text-white text-sm font-bold transition-all cursor-pointer"
+                        >
+                          <Zap className="w-4 h-4 text-[#B4F105]" />
+                          <span>Coba Simulasi 1-Klik</span>
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-[#879A91] font-semibold">
+                        <span className="inline-flex items-center gap-1.5">
+                          <ShieldCheck className="w-4 h-4 text-[#B4F105]" />
+                          Email, HP &amp; NIK disensor otomatis
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-[#22C55E]" />
+                          Hasil instan &le; 1 detik
+                        </span>
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('analysis')}
-                      className="relative z-10 mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#B4F105] hover:text-white transition-colors cursor-pointer w-fit"
-                    >
-                      <span>Mulai Analisis Sekarang</span>
-                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                    </button>
+                    {/* Right: 3-Step Quick Onboarding Guide */}
+                    <div className="lg:col-span-5 bg-[#051C12]/65 backdrop-blur-sm border border-white/10 rounded-[20px] p-5 space-y-3.5">
+                      <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#B4F105]">
+                          Cara Kerja Dalam 3 Langkah
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#879A91]">
+                          Mudah &amp; Transparan
+                        </span>
+                      </div>
 
-                    <SparkAsterisk className="w-[125px] h-[125px] absolute -bottom-6 -right-6 rotate-12 transition-transform duration-500 group-hover:rotate-45 group-hover:scale-105 opacity-95 pointer-events-none" />
+                      <div className="flex items-start gap-3">
+                        <span className="w-7 h-7 rounded-[10px] bg-[#B4F105] text-[#051C12] text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">
+                          01
+                        </span>
+                        <div>
+                          <div className="text-xs font-extrabold text-white">
+                            Unggah CV PDF atau Pilih Sampel
+                          </div>
+                          <p className="text-[11px] text-[#879A91] mt-0.5 leading-relaxed">
+                            Sistem membaca seluruh keahlian dari CV Anda dan melindungi privasi data
+                            kontak pribadi.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3">
+                        <span className="w-7 h-7 rounded-[10px] bg-[#1A3E30] text-[#B4F105] border border-[#B4F105]/30 text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">
+                          02
+                        </span>
+                        <div>
+                          <div className="text-xs font-extrabold text-white">
+                            Cek &amp; Sesuaikan Keahlian Anda
+                          </div>
+                          <p className="text-[11px] text-[#879A91] mt-0.5 leading-relaxed">
+                            Tambahkan skill baru secara interaktif dan atur prioritas penilaian
+                            karier.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3">
+                        <span className="w-7 h-7 rounded-[10px] bg-[#1A3E30] text-[#B4F105] border border-[#B4F105]/30 text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">
+                          03
+                        </span>
+                        <div>
+                          <div className="text-xs font-extrabold text-white">
+                            Lihat Top-3 Karier &amp; Rencana Belajar
+                          </div>
+                          <p className="text-[11px] text-[#879A91] mt-0.5 leading-relaxed">
+                            Dapatkan skor kecocokan, radar kompetensi, kursus gratis &amp; dokumen
+                            IDP siap cetak.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                   </div>
+                </div>
 
-                  {/* Card 2: Posisi Jabatan */}
-                  <div className="spark-card p-7 flex flex-col justify-between">
+                {/* KPI STAT CARDS ROW (3 Balanced White Spark Cards) */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Card 1: Standar Posisi Karier */}
+                  <div className="spark-card p-6 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-3">
                         <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
@@ -527,7 +620,7 @@ export const App: React.FC = () => {
                           <Briefcase className="w-4 h-4" />
                         </div>
                       </div>
-                      <div className="text-[2.1rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-3">
+                      <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2.5">
                         {totalRolesCount}{' '}
                         <span className="text-sm font-bold text-[#6C7E75]">Jabatan</span>
                       </div>
@@ -536,15 +629,15 @@ export const App: React.FC = () => {
                         <span>Software, Data, AI, Cloud &amp; UI/UX</span>
                       </div>
                     </div>
-                    <div className="mt-5 pt-4 border-t border-[#E9EFEF]">
-                      <div className="h-2.5 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+                    <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
+                      <div className="h-2 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
                         <div className="h-full w-[82%] rounded-full bg-[#B4F105]" />
                       </div>
                     </div>
                   </div>
 
-                  {/* Card 3: Kursus Gratis */}
-                  <div className="spark-card p-7 flex flex-col justify-between">
+                  {/* Card 2: Katalog Kursus Gratis */}
+                  <div className="spark-card p-6 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-3">
                         <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
@@ -554,7 +647,7 @@ export const App: React.FC = () => {
                           <GraduationCap className="w-4 h-4" />
                         </div>
                       </div>
-                      <div className="text-[2.1rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-3">
+                      <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2.5">
                         {totalCoursesCount}{' '}
                         <span className="text-sm font-bold text-[#6C7E75]">Modul</span>
                       </div>
@@ -563,9 +656,36 @@ export const App: React.FC = () => {
                         <span>Dicoding, Coursera, freeCodeCamp &amp; Kaggle</span>
                       </div>
                     </div>
-                    <div className="mt-5 pt-4 border-t border-[#E9EFEF]">
-                      <div className="h-2.5 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+                    <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
+                      <div className="h-2 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
                         <div className="h-full w-[74%] rounded-full bg-[#072F1F]" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card 3: Kamus Taksonomi Skill */}
+                  <div className="spark-card p-6 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
+                          Kamus Taksonomi AI
+                        </span>
+                        <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
+                          <Layers className="w-4 h-4" />
+                        </div>
+                      </div>
+                      <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2.5">
+                        {totalTaxCount}{' '}
+                        <span className="text-sm font-bold text-[#6C7E75]">Skill &amp; Sinonim</span>
+                      </div>
+                      <div className="inline-flex items-center gap-1 text-xs font-bold text-[#6C7E75]">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E]" />
+                        <span>Mengenali variasi singkatan CV otomatis</span>
+                      </div>
+                    </div>
+                    <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
+                      <div className="h-2 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+                        <div className="h-full w-[90%] rounded-full bg-[#B4F105]" />
                       </div>
                     </div>
                   </div>
