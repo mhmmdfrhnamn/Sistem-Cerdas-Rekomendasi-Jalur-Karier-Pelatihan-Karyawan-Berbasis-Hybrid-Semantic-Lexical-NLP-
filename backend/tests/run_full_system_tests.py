@@ -204,6 +204,33 @@ def run_all_tests():
             ci_ok,
             (time.perf_counter() - t0) * 1000,
         )
+
+        # S1-06 White-Box: TF-IDF Joint-Fit (tidak terkunci OOV) & Stopwords Bilingual ID+EN
+        t0 = time.perf_counter()
+        from app.engine.embedding_engine import EmbeddingEngine
+        emb = EmbeddingEngine()
+        # Batch 1 domain Backend, lalu Batch 2 domain baru Blockchain (sebelumnya OOV = 0.0)
+        _ = emb.compute_similarities("Python FastAPI PostgreSQL", ["Python FastAPI Backend"])
+        sims_new_domain = emb.compute_similarities(
+            "Solidity SmartContract Hardhat Web3",
+            ["Solidity SmartContract Hardhat Web3", "Figma Wireframe Prototyping"],
+        )
+        sims_id_stopwords = emb.compute_similarities(
+            "Posisi divisi yang dan untuk dengan pada dalam pengalaman kandidat",
+            ["Posisi divisi yang dan untuk dengan pada dalam deskripsi keahlian wajib"],
+        )
+        wb06_ok = (
+            sims_new_domain[0] >= 0.8
+            and sims_new_domain[0] > sims_new_domain[1]
+            and sims_id_stopwords[0] == 0.0
+        )
+        record_case(
+            "White-Box & AI", "WB-06", "S1-06 TF-IDF Joint-Fit (Tanpa Vocab Lock) & Stopwords Bilingual ID+EN",
+            "NewDomain>=0.8 > Unrelated & StopwordsOnly==0.0",
+            f"NewDomain={[round(s, 3) for s in sims_new_domain]}, IDStopwords={round(sims_id_stopwords[0], 3)}",
+            wb06_ok,
+            (time.perf_counter() - t0) * 1000,
+        )
     finally:
         db.close()
 

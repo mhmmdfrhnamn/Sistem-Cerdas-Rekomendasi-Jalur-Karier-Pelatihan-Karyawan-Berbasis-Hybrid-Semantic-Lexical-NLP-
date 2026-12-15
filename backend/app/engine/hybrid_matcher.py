@@ -37,8 +37,8 @@ class HybridMatcher:
             role_text = f"Posisi: {role.title}. Divisi: {role.division}. Level: {role.career_level}. Deskripsi: {role.description}. Keahlian wajib: {skills_str}."
             texts_to_encode.append(role_text)
 
-        # Batch encode untuk efisiensi
-        vectors = self.embedding_engine.encode(texts_to_encode)
+        # Pre-compute dense vectors hanya untuk model neural; mode TF-IDF memakai joint-fit per match
+        vectors = self.embedding_engine.encode(texts_to_encode) if self.embedding_engine.is_neural else None
 
         for idx, role in enumerate(self.roles):
             req_map = {
@@ -48,8 +48,9 @@ class HybridMatcher:
             }
             self.role_data.append({
                 "role": role,
+                "role_text": texts_to_encode[idx],
                 "required_skills_map": req_map,
-                "vector": vectors[idx]
+                "vector": vectors[idx] if vectors is not None else None,
             })
 
     def match(
@@ -71,16 +72,23 @@ class HybridMatcher:
         else:
             user_text = f"Profil Keahlian: {', '.join(user_skills)}"
 
-        user_vector = self.embedding_engine.encode(user_text)[0]
+        if self.embedding_engine.is_neural:
+            user_vector = self.embedding_engine.encode(user_text)[0]
+            semantic_scores = [
+                self.embedding_engine.calculate_similarity(user_vector, item["vector"])
+                for item in self.role_data
+            ]
+        else:
+            role_texts = [item["role_text"] for item in self.role_data]
+            semantic_scores = self.embedding_engine.compute_similarities(user_text, role_texts)
 
         scored_results = []
         all_missing_skills: Set[str] = set()
 
         # 2. Hitung skor untuk tiap posisi jabatan
-        for item in self.role_data:
+        for idx, item in enumerate(self.role_data):
             role = item["role"]
             req_map: Dict[str, str] = item["required_skills_map"]
-            role_vec = item["vector"]
 
             # A. Skor Leksikal (Case-Insensitive Set Overlap)
             if len(req_map) > 0:
@@ -101,7 +109,7 @@ class HybridMatcher:
                 lexical_score = 1.0
 
             # B. Skor Semantik (Cosine Similarity)
-            semantic_score = self.embedding_engine.calculate_similarity(user_vector, role_vec)
+            semantic_score = semantic_scores[idx] if idx < len(semantic_scores) else 0.0
 
             # C. Skor Hibrida Terbobot
             # Score = (alpha * lexical) + ((1 - alpha) * semantic)
