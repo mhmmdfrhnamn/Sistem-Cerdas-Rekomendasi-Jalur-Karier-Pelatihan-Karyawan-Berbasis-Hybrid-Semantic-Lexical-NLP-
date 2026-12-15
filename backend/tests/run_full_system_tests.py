@@ -280,6 +280,34 @@ def run_all_tests():
         r_td = requests.delete(f"{BASE}/api/taxonomies/{tid}", headers=admin_hdr) if tid else None
         record_case("Security RBAC", "SEC-07", "Role 'admin' Akses Users & CRUD /api/taxonomies", "HTTP 200, 201 & 200", f"Users={r_u.status_code}, POST={r_tc.status_code}, DEL={r_td.status_code if r_td else None}", r_u.status_code == 200 and r_tc.status_code == 201 and r_td is not None and r_td.status_code == 200)
 
+        # SEC-08 (S1-01): Unauthenticated & Employee blocked from GET /api/analytics/summary -> 401 & 403
+        r_an_noauth = requests.get(f"{BASE}/api/analytics/summary")
+        r_an_emp = requests.get(f"{BASE}/api/analytics/summary", headers=emp_hdr)
+        record_case(
+            "Security RBAC", "SEC-08", "Proteksi GET /api/analytics/summary (Anon & Employee)",
+            "Anon=401, Employee=403",
+            f"Anon={r_an_noauth.status_code}, Employee={r_an_emp.status_code}",
+            r_an_noauth.status_code == 401 and r_an_emp.status_code == 403,
+        )
+
+        # SEC-09 (S1-01): HRD & Admin allowed on /api/analytics/summary + Public Counts exposes zero candidate PII
+        r_an_hrd = requests.get(f"{BASE}/api/analytics/summary", headers=hrd_hdr)
+        r_an_adm = requests.get(f"{BASE}/api/analytics/summary", headers=admin_hdr)
+        r_pub = requests.get(f"{BASE}/api/analytics/public-counts")
+        pub_json = r_pub.json() if r_pub.status_code == 200 else {}
+        pub_safe = (
+            r_pub.status_code == 200
+            and "stats" in pub_json
+            and "recent_evaluations" not in pub_json
+            and "total_users" not in pub_json.get("stats", {})
+        )
+        record_case(
+            "Security RBAC", "SEC-09", "Akses HRD/Admin /analytics/summary & Isolasi /public-counts",
+            "HRD=200, Admin=200, PublicCounts aman",
+            f"HRD={r_an_hrd.status_code}, Admin={r_an_adm.status_code}, PublicSafe={pub_safe}",
+            r_an_hrd.status_code == 200 and r_an_adm.status_code == 200 and pub_safe,
+        )
+
         # =====================================================================
         # METODE 4: PERFORMANCE & CONCURRENT LOAD TESTING (50 REQUESTS)
         # =====================================================================

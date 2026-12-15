@@ -181,6 +181,11 @@ export const apiService = {
   },
 
   // === ANALITIK HRD & RINGKASAN SISTEM ===
+  async getPublicCounts() {
+    const response = await apiClient.get('/analytics/public-counts');
+    return response.data;
+  },
+
   async getAnalyticsSummary() {
     const response = await apiClient.get('/analytics/summary');
     return response.data;

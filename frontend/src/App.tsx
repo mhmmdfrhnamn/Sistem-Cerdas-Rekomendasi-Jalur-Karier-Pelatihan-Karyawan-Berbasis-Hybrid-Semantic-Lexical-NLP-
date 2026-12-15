@@ -153,12 +153,15 @@ export const App: React.FC = () => {
 
   const loadInitialData = useCallback(async () => {
     try {
+      const isPrivileged = currentRole === 'hrd' || currentRole === 'admin';
       const historyUserId = currentRole === 'employee' ? currentUser?.id : undefined;
       const [rolesData, coursesData, taxData, summaryData, historyData] = await Promise.all([
         apiService.getRoles().catch(() => []),
         apiService.getCourses().catch(() => []),
         apiService.getTaxonomies().catch(() => []),
-        apiService.getAnalyticsSummary().catch(() => null),
+        isPrivileged
+          ? apiService.getAnalyticsSummary().catch(() => null)
+          : apiService.getPublicCounts().catch(() => null),
         currentUser
           ? apiService.getAnalysisHistory(historyUserId).catch(() => [])
           : Promise.resolve([]),
@@ -168,9 +171,16 @@ export const App: React.FC = () => {
       if (taxData.length) setTaxonomies(taxData);
       setHistoryItems(historyData);
       if (summaryData) {
-        if (summaryData.stats) setAnalyticsStats(summaryData.stats);
-        if (summaryData.top_missing_skills) setTopMissingSkills(summaryData.top_missing_skills);
-        if (summaryData.recent_evaluations) setRecentEvaluations(summaryData.recent_evaluations);
+        if (summaryData.stats) {
+          setAnalyticsStats((prev: any) => ({ ...prev, ...summaryData.stats }));
+        }
+        if (isPrivileged) {
+          setTopMissingSkills(summaryData.top_missing_skills || []);
+          setRecentEvaluations(summaryData.recent_evaluations || []);
+        } else {
+          setTopMissingSkills([]);
+          setRecentEvaluations([]);
+        }
       }
     } catch {
       console.warn('Backend API standby, using local state.');

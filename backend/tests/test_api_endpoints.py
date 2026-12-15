@@ -118,17 +118,23 @@ def run_api_tests():
             user_context="Pengalaman membangun dasbor interaktif Tableau dan manipulasi dataset SQL.",
             alpha_weight=0.6
         )
-        analysis_res = analyze_manual_skills(payload=payload, db=db)
+        analysis_res = analyze_manual_skills(payload=payload, current_user=demo_res.user, db=db)
         assert analysis_res.total_skills_detected == 5
         assert len(analysis_res.top_recommendations) == 3
 
-        history = get_analysis_history(user_id=demo_res.user.id, limit=10, db=db)
+        history = get_analysis_history(
+            user_id=demo_res.user.id,
+            limit=10,
+            current_user=demo_res.user,
+            db=db,
+        )
         assert len(history) >= 1
         print(f"  ✓ Inferensi & Penyimpanan Riwayat Berhasil ({len(history)} riwayat tercatat untuk user).")
 
-        # 6. Test Analytics Summary Controller
+        # 6. Test Analytics Summary Controller (dengan aktor HRD)
         print("\n[Uji 6] Menguji Endpoint Dasbor Analitik (/api/analytics/summary)...")
-        summary = get_analytics_summary(db=db)
+        hrd_res = demo_quick_login(payload=DemoLoginRequest(role="hrd"), db=db)
+        summary = get_analytics_summary(db=db, _actor=hrd_res.user)
         stats = summary.get("stats", {})
         assert stats["total_job_roles"] >= 16
         assert "qualified_percentage" in stats
