@@ -484,6 +484,84 @@ def run_all_tests():
             (time.perf_counter() - t0) * 1000,
         )
 
+        # BB-14 (S2-01): Admin User Lifecycle + Edit Profil (/me) + Ganti Password + FK-Safe User Delete
+        t0 = time.perf_counter()
+        s201_email = "s201_lifecycle_user@talenta.ai"
+        r_u_create = requests.post(
+            f"{BASE}/api/auth/users",
+            headers=admin_hdr,
+            json={
+                "full_name": "S201 Test HRD",
+                "email": s201_email,
+                "password": "TalentaPass1",
+                "role": "hrd",
+                "current_title": "HRD Specialist",
+            },
+        )
+        new_uid = r_u_create.json().get("id") if r_u_create.status_code == 201 else None
+        r_u_login1 = requests.post(f"{BASE}/api/auth/login", json={"email": s201_email, "password": "TalentaPass1"})
+        u_tok = r_u_login1.json().get("access_token", "") if r_u_login1.status_code == 200 else ""
+        u_hdr = {"Authorization": f"Bearer {u_tok}"}
+
+        r_prof = requests.put(
+            f"{BASE}/api/auth/me",
+            headers=u_hdr,
+            json={"full_name": "S201 Updated Name", "current_title": "Senior HRD Manager"},
+        )
+        r_pw_wrong = requests.put(
+            f"{BASE}/api/auth/change-password",
+            headers=u_hdr,
+            json={"current_password": "WrongOldPassword1", "new_password": "NewPassword2"},
+        )
+        r_pw_ok = requests.put(
+            f"{BASE}/api/auth/change-password",
+            headers=u_hdr,
+            json={"current_password": "TalentaPass1", "new_password": "NewPassword2"},
+        )
+        r_login_old = requests.post(f"{BASE}/api/auth/login", json={"email": s201_email, "password": "TalentaPass1"})
+        r_login_new = requests.post(f"{BASE}/api/auth/login", json={"email": s201_email, "password": "NewPassword2"})
+
+        r_role_patch = requests.patch(
+            f"{BASE}/api/auth/users/{new_uid}/role",
+            headers=admin_hdr,
+            json={"role": "employee"},
+        ) if new_uid else None
+
+        # Buat 1 record analisis milik user sementara untuk uji FK-safe delete user, lalu bersihkan
+        r_u_anl = requests.post(
+            f"{BASE}/api/analyze/skills",
+            headers=u_hdr,
+            json={"candidate_name": "S201 Temp Rec", "skills": ["Python", "SQL"], "alpha_weight": 0.6, "save_history": True},
+        )
+        temp_anl_id = r_u_anl.json().get("record_id") if r_u_anl.status_code == 200 else None
+        r_u_del = requests.delete(f"{BASE}/api/auth/users/{new_uid}", headers=admin_hdr) if new_uid else None
+        if temp_anl_id:
+            requests.delete(f"{BASE}/api/analyze/history/{temp_anl_id}", headers=admin_hdr)
+
+        bb14_ok = (
+            r_u_create.status_code == 201
+            and r_u_login1.status_code == 200
+            and r_prof.status_code == 200
+            and r_prof.json().get("full_name") == "S201 Updated Name"
+            and r_pw_wrong.status_code == 400
+            and r_pw_ok.status_code == 200
+            and r_login_old.status_code == 401
+            and r_login_new.status_code == 200
+            and r_role_patch is not None
+            and r_role_patch.status_code == 200
+            and r_role_patch.json().get("role") == "employee"
+            and r_u_del is not None
+            and r_u_del.status_code == 200
+            and r_u_del.json().get("detached_records", 0) >= 1
+        )
+        record_case(
+            "Black-Box", "BB-14", "S2-01 Lifecycle Admin User, Edit Profil, Ganti Sandi & FK-Safe Delete",
+            "Create=201, Prof=200, PwWrong=400, PwOk=200, ReLogin=401/200, Patch=200, Del=200",
+            f"C={r_u_create.status_code}, P={r_prof.status_code}, Pw={r_pw_wrong.status_code}/{r_pw_ok.status_code}, ReLog={r_login_old.status_code}/{r_login_new.status_code}, Role={r_role_patch.status_code if r_role_patch else None}, Del={r_u_del.status_code if r_u_del else None}",
+            bb14_ok,
+            (time.perf_counter() - t0) * 1000,
+        )
+
         # =====================================================================
         # METODE 3: SECURITY & RBAC AUTHORIZATION MATRIX TESTING
         # =====================================================================
@@ -717,6 +795,51 @@ def run_all_tests():
             "AnonSkills/PDF record_id=None; LongTitle=422",
             f"AnonSkillsRec={r_anon_skills.json().get('record_id')}, AnonPdfRec={r_anon_pdf.json().get('record_id')}, LongTitle={r_long_title.status_code}",
             sec15_ok,
+        )
+
+        # SEC-16 (S2-01): RBAC Admin-only User Management + Proteksi Self-Delete / Self-Demotion + Invalid Role
+        admin_me_id = requests.get(f"{BASE}/api/auth/me", headers=admin_hdr).json().get("id")
+        r_emp_mk = requests.post(
+            f"{BASE}/api/auth/users",
+            headers=emp_hdr,
+            json={"full_name": "Hack", "email": "hack1@talenta.ai", "password": "Password123", "role": "admin"},
+        )
+        r_hrd_mk = requests.post(
+            f"{BASE}/api/auth/users",
+            headers=hrd_hdr,
+            json={"full_name": "Hack", "email": "hack2@talenta.ai", "password": "Password123", "role": "admin"},
+        )
+        r_hrd_patch = requests.patch(
+            f"{BASE}/api/auth/users/usr_karyawan_01/role",
+            headers=hrd_hdr,
+            json={"role": "admin"},
+        )
+        r_hrd_del = requests.delete(f"{BASE}/api/auth/users/usr_karyawan_01", headers=hrd_hdr)
+        r_self_del = requests.delete(f"{BASE}/api/auth/users/{admin_me_id}", headers=admin_hdr)
+        r_self_demote = requests.patch(
+            f"{BASE}/api/auth/users/{admin_me_id}/role",
+            headers=admin_hdr,
+            json={"role": "employee"},
+        )
+        r_bad_role = requests.post(
+            f"{BASE}/api/auth/users",
+            headers=admin_hdr,
+            json={"full_name": "Bad Role", "email": "badrole@talenta.ai", "password": "Password123", "role": "superadmin"},
+        )
+        sec16_ok = (
+            r_emp_mk.status_code == 403
+            and r_hrd_mk.status_code == 403
+            and r_hrd_patch.status_code == 403
+            and r_hrd_del.status_code == 403
+            and r_self_del.status_code == 400
+            and r_self_demote.status_code == 400
+            and r_bad_role.status_code == 422
+        )
+        record_case(
+            "Security RBAC", "SEC-16", "S2-01 RBAC Manajemen User (Admin-Only) & Proteksi Self-Delete/Self-Demote",
+            "Emp/HRD=403, SelfDel/Demote=400, InvalidRole=422",
+            f"Emp={r_emp_mk.status_code}, HRD={r_hrd_mk.status_code}/{r_hrd_patch.status_code}/{r_hrd_del.status_code}, Self={r_self_del.status_code}/{r_self_demote.status_code}, BadRole={r_bad_role.status_code}",
+            sec16_ok,
         )
 
         # =====================================================================

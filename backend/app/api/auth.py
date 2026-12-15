@@ -14,11 +14,15 @@ from sqlalchemy.orm import Session
 
 from app.config import SECRET_KEY, is_demo_auth_enabled
 from app.database import get_db
-from app.models import User
+from app.models import User, AnalysisRecord
 from app.schemas.auth import (
     UserLoginRequest,
     UserRegisterRequest,
     DemoLoginRequest,
+    AdminCreateUserRequest,
+    AdminUpdateUserRoleRequest,
+    UpdateProfileRequest,
+    ChangePasswordRequest,
     UserResponse,
     AuthResponse
 )
@@ -364,6 +368,54 @@ def get_current_user_profile(current_user: User = Depends(get_current_user)):
     """Mengambil profil pengguna yang sedang login dari header Authorization Bearer"""
     return current_user
 
+@router.put("/me", response_model=UserResponse)
+def update_current_user_profile(
+    payload: UpdateProfileRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Memperbarui nama lengkap atau jabatan pengguna yang sedang login"""
+    if payload.full_name is None and payload.current_title is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Harap sertakan minimal satu kolom profil (full_name atau current_title) untuk diperbarui.",
+        )
+
+    if payload.full_name is not None:
+        current_user.full_name = payload.full_name
+    if payload.current_title is not None:
+        current_user.current_title = payload.current_title
+
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+@router.put("/change-password")
+def change_current_user_password(
+    payload: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mengganti kata sandi pengguna aktif setelah memverifikasi kata sandi lama"""
+    if not verify_password(payload.current_password, current_user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Kata sandi saat ini tidak sesuai.",
+        )
+
+    if payload.current_password == payload.new_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Kata sandi baru tidak boleh sama dengan kata sandi saat ini.",
+        )
+
+    current_user.hashed_password = hash_password(payload.new_password)
+    db.commit()
+    return {
+        "status": "password_updated",
+        "message": "Kata sandi berhasil diperbarui.",
+    }
+
 @router.get("/users", response_model=List[UserResponse])
 def get_all_users(
     db: Session = Depends(get_db),
@@ -371,3 +423,110 @@ def get_all_users(
 ):
     """Daftar seluruh akun pengguna terdaftar (Khusus Admin Sistem)"""
     return db.query(User).order_by(User.created_at.desc()).all()
+
+@router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def admin_create_user(
+    payload: AdminCreateUserRequest,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_roles(["admin"])),
+):
+    """Membuat akun resmi baru dengan peran pilihan (employee / hrd / admin — Khusus Admin)"""
+    email_clean = payload.email.strip().lower()
+    existing = db.query(User).filter(User.email.ilike(email_clean)).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Alamat email sudah terdaftar pada akun lain.",
+        )
+
+    default_titles = {
+        "admin": "Administrator Sistem & Data",
+        "hrd": "Manajer HRD & Pelatihan",
+        "employee": "Kandidat / Karyawan",
+    }
+
+    new_user = User(
+        id=f"usr_{uuid.uuid4().hex[:8]}",
+        full_name=payload.full_name,
+        email=email_clean,
+        hashed_password=hash_password(payload.password),
+        role=payload.role,
+        current_title=payload.current_title or default_titles[payload.role],
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    return new_user
+
+@router.patch("/users/{user_id}/role", response_model=UserResponse)
+def admin_update_user_role(
+    user_id: str,
+    payload: AdminUpdateUserRoleRequest,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(require_roles(["admin"])),
+):
+    """Mengubah peran akun pengguna (Khusus Admin, dengan proteksi self-demotion & last-admin)"""
+    target_user = db.query(User).filter(User.id == user_id).first()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="Akun pengguna tidak ditemukan.")
+
+    if target_user.id == admin_user.id and payload.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Anda tidak dapat menurunkan peran admin milik Anda sendiri.",
+        )
+
+    if target_user.role == "admin" and payload.role != "admin":
+        admin_count = db.query(User).filter(User.role == "admin").count()
+        if admin_count <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Tidak dapat menurunkan peran satu-satunya admin aktif di sistem.",
+            )
+
+    target_user.role = payload.role
+    db.commit()
+    db.refresh(target_user)
+    return target_user
+
+@router.delete("/users/{user_id}")
+def admin_delete_user(
+    user_id: str,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(require_roles(["admin"])),
+):
+    """Menghapus akun pengguna (Khusus Admin, tidak boleh menghapus diri sendiri / admin terakhir)"""
+    target_user = db.query(User).filter(User.id == user_id).first()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="Akun pengguna tidak ditemukan.")
+
+    if target_user.id == admin_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Anda tidak dapat menghapus akun Anda sendiri.",
+        )
+
+    if target_user.role == "admin":
+        admin_count = db.query(User).filter(User.role == "admin").count()
+        if admin_count <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Tidak dapat menghapus satu-satunya akun admin di sistem.",
+            )
+
+    # Lepaskan referensi FK analysis_records.user_id secara eksplisit agar aman terhadap SQLite FK ON
+    detached_records = (
+        db.query(AnalysisRecord)
+        .filter(AnalysisRecord.user_id == user_id)
+        .update({AnalysisRecord.user_id: None}, synchronize_session=False)
+    )
+    email = target_user.email
+    db.delete(target_user)
+    db.commit()
+    return {
+        "status": "deleted",
+        "id": user_id,
+        "email": email,
+        "detached_records": detached_records,
+        "message": f"Akun '{email}' berhasil dihapus.",
+    }
