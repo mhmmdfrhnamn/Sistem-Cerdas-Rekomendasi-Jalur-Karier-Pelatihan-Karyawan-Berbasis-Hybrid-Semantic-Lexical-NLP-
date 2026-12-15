@@ -50,11 +50,17 @@ import { SparkAsterisk } from './components/common/SparkDecor';
 export const App: React.FC = () => {
   const { showToast, confirmAction } = useToast();
 
-  // Authentication & Session State
+  // Authentication & Session State (wajib memiliki talenta_user DAN talenta_token valid)
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     try {
-      const saved = localStorage.getItem('talenta_user');
-      return saved ? JSON.parse(saved) : null;
+      const savedUser = localStorage.getItem('talenta_user');
+      const savedToken = localStorage.getItem('talenta_token');
+      if (!savedUser || !savedToken || !savedToken.trim()) {
+        localStorage.removeItem('talenta_user');
+        localStorage.removeItem('talenta_token');
+        return null;
+      }
+      return JSON.parse(savedUser);
     } catch {
       return null;
     }
@@ -159,39 +165,66 @@ export const App: React.FC = () => {
   ];
 
   const loadInitialData = useCallback(async () => {
-    try {
-      const isPrivileged = currentRole === 'hrd' || currentRole === 'admin';
-      const historyUserId = currentRole === 'employee' ? currentUser?.id : undefined;
-      const [rolesData, coursesData, taxData, summaryData, historyData] = await Promise.all([
-        apiService.getRoles().catch(() => []),
-        apiService.getCourses().catch(() => []),
-        apiService.getTaxonomies().catch(() => []),
-        isPrivileged
-          ? apiService.getAnalyticsSummary().catch(() => null)
-          : apiService.getPublicCounts().catch(() => null),
-        currentUser
-          ? apiService.getAnalysisHistory(historyUserId).catch(() => [])
-          : Promise.resolve([]),
-      ]);
-      if (rolesData.length) setRoles(rolesData);
-      if (coursesData.length) setCourses(coursesData);
-      if (taxData.length) setTaxonomies(taxData);
-      setHistoryItems(historyData);
-      if (summaryData) {
-        if (summaryData.stats) {
-          setAnalyticsStats((prev: any) => ({ ...prev, ...summaryData.stats }));
-        }
-        if (isPrivileged) {
-          setTopMissingSkills(summaryData.top_missing_skills || []);
-          setRecentEvaluations(summaryData.recent_evaluations || []);
-        } else {
-          setTopMissingSkills([]);
-          setRecentEvaluations([]);
-        }
+    if (!currentUser) return;
+
+    let firstNonAuthErr: unknown = null;
+    const captureErr = (err: any) => {
+      if (err?.response?.status !== 401 && firstNonAuthErr === null) {
+        firstNonAuthErr = err;
       }
-    } catch (err) {
+    };
+
+    const isPrivileged = currentRole === 'hrd' || currentRole === 'admin';
+    const historyUserId = currentRole === 'employee' ? currentUser.id : undefined;
+
+    const [rolesData, coursesData, taxData, summaryData, historyData] = await Promise.all([
+      apiService.getRoles().catch((err) => {
+        captureErr(err);
+        return [] as JobRole[];
+      }),
+      apiService.getCourses().catch((err) => {
+        captureErr(err);
+        return [] as Course[];
+      }),
+      apiService.getTaxonomies().catch((err) => {
+        captureErr(err);
+        return [] as SkillTaxonomy[];
+      }),
+      isPrivileged
+        ? apiService.getAnalyticsSummary().catch((err) => {
+            captureErr(err);
+            return null;
+          })
+        : apiService.getPublicCounts().catch((err) => {
+            captureErr(err);
+            return null;
+          }),
+      apiService.getAnalysisHistory(historyUserId).catch((err) => {
+        captureErr(err);
+        return [] as AnalysisHistoryItem[];
+      }),
+    ]);
+
+    if (rolesData.length) setRoles(rolesData);
+    if (coursesData.length) setCourses(coursesData);
+    if (taxData.length) setTaxonomies(taxData);
+    setHistoryItems(historyData);
+    if (summaryData) {
+      if (summaryData.stats) {
+        setAnalyticsStats((prev: any) => ({ ...prev, ...summaryData.stats }));
+      }
+      if (isPrivileged) {
+        setTopMissingSkills(summaryData.top_missing_skills || []);
+        setRecentEvaluations(summaryData.recent_evaluations || []);
+      } else {
+        setTopMissingSkills([]);
+        setRecentEvaluations([]);
+      }
+    }
+
+    if (firstNonAuthErr) {
       showToast(
-        extractApiError(err, 'Sebagian data gagal dimuat dari server backend.'),
+        extractApiError(firstNonAuthErr, 'Sebagian data gagal dimuat dari server backend.'),
         'warning'
       );
     }
@@ -201,10 +234,9 @@ export const App: React.FC = () => {
     loadInitialData();
   }, [loadInitialData]);
 
-  // Dengarkan event 401 dari Axios response interceptor (auto-logout bersih)
+  // Dengarkan event 401 (interceptor) & sinkronisasi logout/profil antar-tab browser
   useEffect(() => {
-    const handleUnauthorized = (ev: Event) => {
-      const detailMsg = (ev as CustomEvent<{ message?: string }>)?.detail?.message;
+    const clearSessionState = () => {
       setCurrentUser(null);
       setActiveTab('dashboard');
       setIsProfileModalOpen(false);
@@ -214,13 +246,37 @@ export const App: React.FC = () => {
       setAnalysisError(null);
       setHistoryItems([]);
       setEditableSkills([]);
+    };
+
+    const handleUnauthorized = (ev: Event) => {
+      const detailMsg = (ev as CustomEvent<{ message?: string }>)?.detail?.message;
+      clearSessionState();
       showToast(
         detailMsg || 'Sesi Anda telah berakhir. Silakan masuk kembali.',
         'warning'
       );
     };
+
+    const handleStorageSync = (ev: StorageEvent) => {
+      if (ev.key === 'talenta_token' && !ev.newValue) {
+        clearSessionState();
+        showToast('Sesi akun telah keluar dari tab lain.', 'info');
+      } else if (ev.key === 'talenta_user' && ev.newValue) {
+        try {
+          const parsed = JSON.parse(ev.newValue) as UserProfile;
+          setCurrentUser(parsed);
+        } catch {
+          // Abaikan JSON tidak valid
+        }
+      }
+    };
+
     window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
-    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    window.addEventListener('storage', handleStorageSync);
+    return () => {
+      window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+      window.removeEventListener('storage', handleStorageSync);
+    };
   }, [showToast]);
 
   // Verifikasi validitas sesi tersimpan terhadap /api/auth/me saat aplikasi dibuka

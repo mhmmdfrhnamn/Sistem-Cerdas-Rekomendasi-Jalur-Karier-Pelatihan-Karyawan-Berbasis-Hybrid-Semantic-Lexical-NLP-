@@ -50,18 +50,32 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [confirmState, setConfirmState] = useState<ConfirmOptions | null>(null);
   const confirmResolverRef = useRef<((value: boolean) => void) | null>(null);
   const nextIdRef = useRef(1);
+  const timersRef = useRef<Map<number, number>>(new Map());
 
   const dismissToast = useCallback((id: number) => {
+    const timer = timersRef.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((timer) => window.clearTimeout(timer));
+      timersRef.current.clear();
+    };
   }, []);
 
   const showToast = useCallback(
     (message: string, type: ToastType = 'info') => {
       const id = nextIdRef.current++;
       setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
-      window.setTimeout(() => {
+      const timer = window.setTimeout(() => {
         dismissToast(id);
       }, 4200);
+      timersRef.current.set(id, timer);
     },
     [dismissToast]
   );
@@ -148,7 +162,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       {/* Custom Spark Confirm Dialog */}
       {confirmState && (
-        <div className="fixed inset-0 bg-[#051C12]/60 backdrop-blur-xs z-[110] flex items-center justify-center p-4 print:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="spark-confirm-title"
+          className="fixed inset-0 bg-[#051C12]/60 backdrop-blur-xs z-[110] flex items-center justify-center p-4 print:hidden"
+        >
           <div className="bg-white rounded-[24px] border border-[#E9EFEF] shadow-spark-lg w-full max-w-md p-6 sm:p-7 space-y-5">
             <div className="flex items-start gap-3.5">
               <div
@@ -161,7 +180,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-base font-extrabold text-[#0B130F] leading-snug">
+                <h3
+                  id="spark-confirm-title"
+                  className="text-base font-extrabold text-[#0B130F] leading-snug"
+                >
                   {confirmState.title}
                 </h3>
                 <p className="text-xs text-[#6C7E75] mt-1.5 leading-relaxed">

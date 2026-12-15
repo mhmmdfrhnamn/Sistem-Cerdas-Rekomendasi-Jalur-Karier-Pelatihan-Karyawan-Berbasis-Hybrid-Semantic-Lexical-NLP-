@@ -28,18 +28,20 @@ class ApiService {
   static void Function(String message)? onUnauthorized;
   static DateTime? _lastUnauthorizedAt;
 
-  static void _checkUnauthorized(http.Response res) {
+  static void _checkUnauthorized(http.Response res, {bool notifyGlobal = true}) {
     if (res.statusCode != 401) return;
     final msg = _extractError(
       res,
       'Sesi Anda telah berakhir. Silakan masuk kembali.',
     );
     accessToken = null;
-    final now = DateTime.now();
-    if (_lastUnauthorizedAt == null ||
-        now.difference(_lastUnauthorizedAt!) > const Duration(milliseconds: 1500)) {
-      _lastUnauthorizedAt = now;
-      onUnauthorized?.call(msg);
+    if (notifyGlobal) {
+      final now = DateTime.now();
+      if (_lastUnauthorizedAt == null ||
+          now.difference(_lastUnauthorizedAt!) > const Duration(milliseconds: 1500)) {
+        _lastUnauthorizedAt = now;
+        onUnauthorized?.call(msg);
+      }
     }
     throw UnauthorizedException(msg);
   }
@@ -196,12 +198,12 @@ class ApiService {
     throw Exception(_extractError(res, 'Mode Demo 1-Klik tidak tersedia atau server belum terhubung'));
   }
 
-  static Future<UserProfile> getMe() async {
+  static Future<UserProfile> getMe({bool notifyGlobal = true}) async {
     final uri = Uri.parse('$baseUrl/auth/me');
     final res = await http
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 6));
-    _checkUnauthorized(res);
+    _checkUnauthorized(res, notifyGlobal: notifyGlobal);
     if (res.statusCode == 200) {
       return UserProfile.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     }

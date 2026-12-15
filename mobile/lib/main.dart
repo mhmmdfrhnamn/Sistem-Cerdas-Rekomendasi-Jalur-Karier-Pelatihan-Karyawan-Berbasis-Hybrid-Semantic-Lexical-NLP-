@@ -70,7 +70,8 @@ class _TalentaArchitectMobileAppState extends State<TalentaArchitectMobileApp> {
         ApiService.accessToken = session.accessToken;
         try {
           // Verifikasi validitas token & segarkan profil/role terbaru ke /api/auth/me
-          final freshUser = await ApiService.getMe();
+          // notifyGlobal=false agar penanganan 401 startup berjalan satu kali secara deterministik
+          final freshUser = await ApiService.getMe(notifyGlobal: false);
           await SessionStorage.saveSession(freshUser, session.accessToken);
           if (mounted) {
             setState(() {
