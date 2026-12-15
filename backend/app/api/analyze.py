@@ -100,12 +100,10 @@ async def analyze_pdf_resume(
 
     top_recs = match_result["top_recommendations"]
 
-    # Hanya ikat user_id dari sesi Bearer terverifikasi (cegah injeksi riwayat ke akun lain oleh anonim)
-    resolved_user_id = current_user.id if current_user else None
-
-    # Cegah pelanggaran FK top_role_id: simpan riwayat hanya bila ada posisi jabatan aktif yang cocok
+    # Hanya simpan riwayat ke database apabila pengguna terautentikasi & ada jabatan aktif
+    # (mencegah anonim membanjiri tabel analysis_records atau mencemari analitik HRD)
     record_id = None
-    if top_recs:
+    if current_user is not None and top_recs:
         top_role_id = top_recs[0]["role_id"]
         top_role_title = top_recs[0]["role_title"]
         top_score = top_recs[0]["overall_match_percentage"]
@@ -113,7 +111,7 @@ async def analyze_pdf_resume(
         record_id = f"anl_{uuid.uuid4().hex[:10]}"
         new_record = AnalysisRecord(
             id=record_id,
-            user_id=resolved_user_id,
+            user_id=current_user.id,
             candidate_name=clean_candidate_name,
             extracted_skills=extracted_skills,
             top_role_id=top_role_id,
@@ -183,13 +181,13 @@ def analyze_manual_skills(
 
     top_recs = match_result["top_recommendations"]
     record_id = None
-    resolved_user_id = current_user.id if current_user else None
 
-    if payload.save_history and top_recs:
+    # Hanya simpan ke analysis_records bila pengguna terautentikasi (cegah spam record user_id=NULL)
+    if payload.save_history and current_user is not None and top_recs:
         record_id = f"anl_{uuid.uuid4().hex[:10]}"
         new_record = AnalysisRecord(
             id=record_id,
-            user_id=resolved_user_id,
+            user_id=current_user.id,
             candidate_name=payload.candidate_name or "Kandidat Mandiri",
             extracted_skills=normalized_skills,
             top_role_id=top_recs[0]["role_id"],

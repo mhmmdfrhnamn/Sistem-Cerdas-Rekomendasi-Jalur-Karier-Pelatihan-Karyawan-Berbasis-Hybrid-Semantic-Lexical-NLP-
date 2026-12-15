@@ -10,7 +10,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { SkillTaxonomy } from '../../types';
-import { apiService } from '../../services/api';
+import { apiService, extractApiError } from '../../services/api';
 
 interface TaxonomyCrudViewProps {
   taxonomies: SkillTaxonomy[];
@@ -85,7 +85,7 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
       setIsModalOpen(false);
       onRefresh();
     } catch (err: any) {
-      setErrorMsg(err?.response?.data?.detail || 'Gagal menyimpan kata kunci keahlian.');
+      setErrorMsg(extractApiError(err, 'Gagal menyimpan kata kunci keahlian.'));
     } finally {
       setIsSaving(false);
     }
@@ -93,12 +93,13 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
 
   const handleDelete = async (tax: SkillTaxonomy) => {
     if (!window.confirm(`Hapus keahlian "${tax.canonical_name}" dari kamus?`)) return;
+    setErrorMsg(null);
     try {
       await apiService.deleteTaxonomy(tax.id);
       setNotice(`Kata kunci "${tax.canonical_name}" telah dihapus.`);
       onRefresh();
-    } catch {
-      setErrorMsg('Gagal menghapus kata kunci keahlian.');
+    } catch (err: any) {
+      setErrorMsg(extractApiError(err, 'Gagal menghapus kata kunci keahlian.'));
     }
   };
 
@@ -123,6 +124,22 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
             type="button"
             onClick={() => setNotice(null)}
             className="text-[#166534] hover:opacity-70 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {errorMsg && !isModalOpen && (
+        <div className="p-4 rounded-[14px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#991B1B] flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-[#EF4444]" />
+            <span>{errorMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setErrorMsg(null)}
+            className="text-[#991B1B] hover:opacity-70 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

@@ -12,7 +12,7 @@ from app.api.courses import get_all_courses, create_course, update_course, delet
 from app.api.taxonomies import get_all_taxonomies, create_taxonomy, update_taxonomy, delete_taxonomy
 from app.api.auth import login_user, demo_quick_login, create_access_token, decode_access_token
 from app.api.analytics import get_analytics_summary
-from app.api.analyze import analyze_manual_skills, get_analysis_history
+from app.api.analyze import analyze_manual_skills, get_analysis_history, delete_analysis_history
 from app.schemas.analysis import ManualSkillsAnalysisRequest
 from app.schemas.auth import UserLoginRequest, DemoLoginRequest
 from app.schemas.role import JobRoleCreate, JobRoleUpdate
@@ -129,7 +129,13 @@ def run_api_tests():
             db=db,
         )
         assert len(history) >= 1
-        print(f"  ✓ Inferensi & Penyimpanan Riwayat Berhasil ({len(history)} riwayat tercatat untuk user).")
+        if analysis_res.record_id:
+            delete_analysis_history(
+                record_id=analysis_res.record_id,
+                current_user=demo_res.user,
+                db=db,
+            )
+        print(f"  ✓ Inferensi, Penyimpanan & Cleanup Riwayat Berhasil ({len(history)} riwayat tercatat untuk user).")
 
         # 6. Test Analytics Summary Controller (dengan aktor HRD)
         print("\n[Uji 6] Menguji Endpoint Dasbor Analitik (/api/analytics/summary)...")

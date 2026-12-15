@@ -10,7 +10,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { JobRole } from '../../types';
-import { apiService } from '../../services/api';
+import { apiService, extractApiError } from '../../services/api';
 
 interface RolesCrudViewProps {
   roles: JobRole[];
@@ -96,7 +96,7 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
       setIsModalOpen(false);
       onRefresh();
     } catch (err: any) {
-      setErrorMsg(err?.response?.data?.detail || 'Gagal menyimpan data jabatan.');
+      setErrorMsg(extractApiError(err, 'Gagal menyimpan data jabatan.'));
     } finally {
       setIsSaving(false);
     }
@@ -110,7 +110,7 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
       setNotice(res?.message || `Posisi jabatan "${role.title}" telah dihapus.`);
       onRefresh();
     } catch (err: any) {
-      setErrorMsg(err?.response?.data?.detail || 'Gagal menghapus posisi jabatan.');
+      setErrorMsg(extractApiError(err, 'Gagal menghapus posisi jabatan.'));
     }
   };
 

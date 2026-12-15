@@ -252,7 +252,7 @@ class ApiService {
           .map((e) => AnalysisHistoryModel.fromJson(e as Map<String, dynamic>))
           .toList();
     }
-    return [];
+    throw Exception(_extractError(res, 'Gagal memuat riwayat analisis'));
   }
 
   static Future<void> deleteHistory(String recordId) async {
@@ -279,7 +279,7 @@ class ApiService {
           .map((e) => JobRoleModel.fromJson(e as Map<String, dynamic>))
           .toList();
     }
-    return [];
+    throw Exception(_extractError(res, 'Gagal memuat daftar posisi jabatan'));
   }
 
   static Future<JobRoleModel> createRole({
@@ -370,7 +370,7 @@ class ApiService {
           .map((e) => CourseModel.fromJson(e as Map<String, dynamic>))
           .toList();
     }
-    return [];
+    throw Exception(_extractError(res, 'Gagal memuat katalog kursus'));
   }
 
   static Future<CourseModel> createCourse({
@@ -458,7 +458,7 @@ class ApiService {
           .map((e) => SkillTaxonomyModel.fromJson(e as Map<String, dynamic>))
           .toList();
     }
-    return [];
+    throw Exception(_extractError(res, 'Gagal memuat kamus kata kunci keahlian'));
   }
 
   static Future<SkillTaxonomyModel> createTaxonomy({

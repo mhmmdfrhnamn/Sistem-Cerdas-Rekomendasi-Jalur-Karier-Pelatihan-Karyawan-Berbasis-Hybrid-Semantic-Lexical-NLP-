@@ -295,12 +295,22 @@ def run_all_tests():
         is_scan = r.status_code == 200 and r.json().get("is_scanned_pdf") is True
         record_case("Black-Box", "BB-06", "Unggah PDF Scan / Tanpa Lapisan Teks", "HTTP 200 & is_scanned_pdf=True", f"HTTP {r.status_code}, is_scanned_pdf={r.json().get('is_scanned_pdf')}", is_scan, (time.perf_counter() - t0) * 1000)
 
-        # BB-07: Valid PDF Resume Upload
+        # BB-07: Valid PDF Resume Upload (authenticated -> tersimpan + dibersihkan)
         t0 = time.perf_counter()
         with open(SAMPLE_PDF, "rb") as f:
-            r = requests.post(f"{BASE}/api/analyze/resume", files={"file": ("sample_resume_andi.pdf", f, "application/pdf")}, data={"candidate_name": "Andi QA", "alpha_weight": "0.6"})
+            r = requests.post(
+                f"{BASE}/api/analyze/resume",
+                headers=admin_hdr,
+                files={"file": ("sample_resume_andi.pdf", f, "application/pdf")},
+                data={"candidate_name": "Andi QA", "alpha_weight": "0.6"},
+            )
         pdf_rec_id = r.json().get("record_id")
-        ok_pdf = r.status_code == 200 and r.json()["total_skills_detected"] >= 6 and r.json()["top_recommendations"][0]["role_title"] == "Backend Developer"
+        ok_pdf = (
+            r.status_code == 200
+            and bool(pdf_rec_id)
+            and r.json()["total_skills_detected"] >= 6
+            and r.json()["top_recommendations"][0]["role_title"] == "Backend Developer"
+        )
         record_case("Black-Box", "BB-07", "Unggah CV PDF Valid (sample_resume_andi.pdf)", "HTTP 200, Top1=Backend Developer", f"HTTP {r.status_code}, Skills={r.json()['total_skills_detected']}, Top1={r.json()['top_recommendations'][0]['role_title']}", ok_pdf, (time.perf_counter() - t0) * 1000)
         if pdf_rec_id:
             requests.delete(f"{BASE}/api/analyze/history/{pdf_rec_id}", headers=admin_hdr)
@@ -673,6 +683,40 @@ def run_all_tests():
                 and reg_429
                 and reg_retry is not None
             ),
+        )
+
+        # SEC-15 (S1-08): Anonim tidak dapat menulis record NULL ke analysis_records & current_title max 100 chars
+        r_anon_skills = requests.post(
+            f"{BASE}/api/analyze/skills",
+            json={"candidate_name": "Anon Spam", "skills": ["Python", "SQL"], "alpha_weight": 0.6, "save_history": True},
+        )
+        with open(SAMPLE_PDF, "rb") as f:
+            r_anon_pdf = requests.post(
+                f"{BASE}/api/analyze/resume",
+                files={"file": ("sample_resume_andi.pdf", f, "application/pdf")},
+                data={"candidate_name": "Anon PDF Spam", "alpha_weight": "0.6"},
+            )
+        r_long_title = requests.post(
+            f"{BASE}/api/auth/register",
+            json={
+                "full_name": "Long Title User",
+                "email": "longtitle@talenta.ai",
+                "password": "Password123",
+                "current_title": "X" * 150,
+            },
+        )
+        sec15_ok = (
+            r_anon_skills.status_code == 200
+            and r_anon_skills.json().get("record_id") is None
+            and r_anon_pdf.status_code == 200
+            and r_anon_pdf.json().get("record_id") is None
+            and r_long_title.status_code == 422
+        )
+        record_case(
+            "Security RBAC", "SEC-15", "S1-08 Anti-Spam DB Anonim (record_id=None) & Validasi current_title<=100",
+            "AnonSkills/PDF record_id=None; LongTitle=422",
+            f"AnonSkillsRec={r_anon_skills.json().get('record_id')}, AnonPdfRec={r_anon_pdf.json().get('record_id')}, LongTitle={r_long_title.status_code}",
+            sec15_ok,
         )
 
         # =====================================================================

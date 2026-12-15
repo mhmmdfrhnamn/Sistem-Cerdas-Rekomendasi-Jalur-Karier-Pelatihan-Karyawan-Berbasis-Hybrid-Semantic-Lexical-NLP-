@@ -32,7 +32,7 @@ import {
   UserProfile,
   UserRole,
 } from './types';
-import { apiService } from './services/api';
+import { apiService, extractApiError } from './services/api';
 import { CompetencyRadar } from './components/analysis/CompetencyRadar';
 import { ExplainableScoreCard } from './components/analysis/ExplainableScoreCard';
 import { IDPPrintReport } from './components/analysis/IDPPrintReport';
@@ -91,12 +91,12 @@ export const App: React.FC = () => {
   );
   const [recentEvaluations, setRecentEvaluations] = useState<Array<any>>([]);
   const [analyticsStats, setAnalyticsStats] = useState<any>({
-    total_job_roles: 16,
-    total_courses: 36,
-    total_taxonomy_terms: 51,
-    total_evaluations_run: 4,
-    avg_gap_per_candidate: 1.8,
-    qualified_percentage: 75.0,
+    total_job_roles: 0,
+    total_courses: 0,
+    total_taxonomy_terms: 0,
+    total_evaluations_run: 0,
+    avg_gap_per_candidate: 0,
+    qualified_percentage: 0,
     ai_accuracy_target: '88.5%',
   });
 
@@ -132,6 +132,7 @@ export const App: React.FC = () => {
   const [newCourseLevel, setNewCourseLevel] = useState('Intermediate');
   const [newCourseHours, setNewCourseHours] = useState(12);
   const [newCourseUrl, setNewCourseUrl] = useState('https://www.dicoding.com');
+  const [courseError, setCourseError] = useState<string | null>(null);
 
   const demoPresets = [
     {
@@ -243,7 +244,10 @@ export const App: React.FC = () => {
       setInspectorNotice(`Rekomendasi karier untuk '${preset.name}' berhasil ditampilkan.`);
       loadInitialData();
     } catch (err) {
-      console.warn('Backend API call failed:', err);
+      setInspectorNotice(null);
+      setAnalysisError(
+        extractApiError(err, 'Gagal menghitung rekomendasi karier. Pastikan server FastAPI aktif.')
+      );
     } finally {
       setIsRecalculating(false);
     }
@@ -292,9 +296,12 @@ export const App: React.FC = () => {
         );
       }
       loadInitialData();
-    } catch {
+    } catch (err) {
       setAnalysisError(
-        'Gagal memproses PDF pada server. Pastikan server backend FastAPI aktif di port 8000.'
+        extractApiError(
+          err,
+          'Gagal memproses PDF pada server. Pastikan server backend FastAPI aktif di port 8000.'
+        )
       );
     } finally {
       setIsAnalyzing(false);
@@ -326,7 +333,10 @@ export const App: React.FC = () => {
       );
       if (saveToHistory) loadInitialData();
     } catch (err) {
-      console.warn('Backend call failed:', err);
+      setInspectorNotice(null);
+      setAnalysisError(
+        extractApiError(err, 'Gagal memperbarui rekomendasi karier. Pastikan server FastAPI aktif.')
+      );
     } finally {
       setIsRecalculating(false);
     }
@@ -395,6 +405,7 @@ export const App: React.FC = () => {
     setNewCourseLevel('Intermediate');
     setNewCourseHours(12);
     setNewCourseUrl('https://www.dicoding.com');
+    setCourseError(null);
     setIsCourseModalOpen(true);
   };
 
@@ -406,12 +417,17 @@ export const App: React.FC = () => {
     setNewCourseLevel(crs.level || 'Intermediate');
     setNewCourseHours(crs.duration_hours);
     setNewCourseUrl(crs.course_url);
+    setCourseError(null);
     setIsCourseModalOpen(true);
   };
 
   const handleSaveCourse = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCourseTitle.trim() || !newCourseSkill.trim()) return;
+    if (!newCourseTitle.trim() || !newCourseSkill.trim()) {
+      setCourseError('Judul kursus dan target keahlian wajib diisi.');
+      return;
+    }
+    setCourseError(null);
     try {
       if (editingCourse) {
         await apiService.updateCourse(editingCourse.id, {
@@ -438,19 +454,21 @@ export const App: React.FC = () => {
       setEditingCourse(null);
       setNewCourseTitle('');
       setNewCourseSkill('');
+      setCourseError(null);
       loadInitialData();
-    } catch {
-      console.warn('Gagal menyimpan data kursus.');
+    } catch (err) {
+      setCourseError(extractApiError(err, 'Gagal menyimpan data kursus. Periksa kembali isian form.'));
     }
   };
 
   const handleDeleteCourse = async (courseId: string, title: string) => {
     if (!window.confirm(`Hapus kursus "${title}"?`)) return;
+    setCourseError(null);
     try {
       await apiService.deleteCourse(courseId);
       loadInitialData();
-    } catch {
-      console.warn('Gagal menghapus kursus.');
+    } catch (err) {
+      setCourseError(extractApiError(err, 'Gagal menghapus kursus.'));
     }
   };
 
@@ -1597,6 +1615,12 @@ export const App: React.FC = () => {
                         className="spark-input"
                       />
                     </div>
+                    {courseError && (
+                      <div className="p-3 rounded-[12px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#991B1B] flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#EF4444]" />
+                        <span>{courseError}</span>
+                      </div>
+                    )}
                     <div className="pt-3 border-t border-[#E9EFEF] flex justify-end gap-2.5">
                       <button
                         type="button"

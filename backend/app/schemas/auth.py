@@ -60,6 +60,16 @@ class UserRegisterRequest(BaseModel):
             raise ValueError("Kata sandi harus mengandung kombinasi huruf dan angka.")
         return v
 
+    @field_validator("current_title")
+    @classmethod
+    def validate_current_title(cls, v: Optional[str]) -> str:
+        if v is None:
+            return "Kandidat / Karyawan"
+        cleaned = v.strip()
+        if len(cleaned) > 100:
+            raise ValueError("Jabatan saat ini maksimal 100 karakter.")
+        return cleaned or "Kandidat / Karyawan"
+
 
 class DemoLoginRequest(BaseModel):
     role: str  # employee, hrd, admin

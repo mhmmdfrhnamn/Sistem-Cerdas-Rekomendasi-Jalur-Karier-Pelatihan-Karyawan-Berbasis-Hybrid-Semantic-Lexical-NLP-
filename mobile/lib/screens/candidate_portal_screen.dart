@@ -99,17 +99,29 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
 
   Future<void> _loadInitialData() async {
     try {
+      String? fetchError;
       final results = await Future.wait([
-        ApiService.getCourses().catchError((_) => <CourseModel>[]),
-        ApiService.getRoles().catchError((_) => <JobRoleModel>[]),
-        ApiService.getHistory(userId: widget.currentUser.id)
-            .catchError((_) => <AnalysisHistoryModel>[]),
+        ApiService.getCourses().catchError((e) {
+          fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
+          return <CourseModel>[];
+        }),
+        ApiService.getRoles().catchError((e) {
+          fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
+          return <JobRoleModel>[];
+        }),
+        ApiService.getHistory(userId: widget.currentUser.id).catchError((e) {
+          fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
+          return <AnalysisHistoryModel>[];
+        }),
       ]);
       if (mounted) {
         setState(() {
           _courses = results[0] as List<CourseModel>;
           _roles = results[1] as List<JobRoleModel>;
           _history = results[2] as List<AnalysisHistoryModel>;
+          if (fetchError != null && _errorMessage == null) {
+            _errorMessage = 'Sebagian data gagal dimuat dari server: $fetchError';
+          }
         });
       }
     } catch (_) {}

@@ -11,6 +11,29 @@ import {
 
 const API_BASE_URL = '/api';
 
+export function extractApiError(err: any, fallback: string): string {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail.trim();
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    const firstMsg = detail
+      .map((item: any) =>
+        typeof item === 'string'
+          ? item
+          : typeof item?.msg === 'string'
+            ? item.msg.replace(/^Value error,\s*/i, '')
+            : ''
+      )
+      .filter(Boolean)[0];
+    if (firstMsg) return firstMsg;
+  }
+  if (typeof err?.message === 'string' && err.message.trim() && !err?.response) {
+    return `${fallback} (${err.message.trim()})`;
+  }
+  return fallback;
+}
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
