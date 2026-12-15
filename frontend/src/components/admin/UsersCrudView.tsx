@@ -16,6 +16,7 @@ import { apiService, extractApiError } from '../../services/api';
 interface UsersCrudViewProps {
   currentUserId: string;
   externalSearch?: string;
+  onRefresh?: () => void;
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -33,6 +34,7 @@ const ROLE_BADGE_CLASS: Record<UserRole, string> = {
 export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
   currentUserId,
   externalSearch = '',
+  onRefresh,
 }) => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -50,6 +52,7 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
 
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
     setIsLoading(true);
@@ -73,14 +76,19 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
     setPassword('');
     setRole('hrd');
     setCurrentTitle('');
-    setErrorMsg(null);
+    setModalError(null);
     setIsModalOpen(true);
+  };
+
+  const closeCreateModal = () => {
+    setIsModalOpen(false);
+    setModalError(null);
   };
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-    setErrorMsg(null);
+    setModalError(null);
     try {
       const created = await apiService.adminCreateUser({
         full_name: fullName.trim(),
@@ -90,10 +98,12 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
         current_title: currentTitle.trim() || undefined,
       });
       setIsModalOpen(false);
+      setModalError(null);
       setNotice(`Akun baru "${created.full_name}" (${ROLE_LABELS[created.role]}) berhasil dibuat.`);
       await loadUsers();
+      onRefresh?.();
     } catch (err) {
-      setErrorMsg(extractApiError(err, 'Gagal membuat akun pengguna baru.'));
+      setModalError(extractApiError(err, 'Gagal membuat akun pengguna baru.'));
     } finally {
       setIsSaving(false);
     }
@@ -107,6 +117,7 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
       await apiService.adminUpdateUserRole(user.id, nextRole);
       setNotice(`Peran "${user.full_name}" diperbarui menjadi ${ROLE_LABELS[nextRole]}.`);
       await loadUsers();
+      onRefresh?.();
     } catch (err) {
       setErrorMsg(extractApiError(err, 'Gagal mengubah peran pengguna.'));
     } finally {
@@ -121,6 +132,7 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
       const res = await apiService.adminDeleteUser(user.id);
       setNotice(res?.message || `Akun "${user.email}" berhasil dihapus.`);
       await loadUsers();
+      onRefresh?.();
     } catch (err) {
       setErrorMsg(extractApiError(err, 'Gagal menghapus akun pengguna.'));
     }
@@ -155,7 +167,7 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
         </div>
       )}
 
-      {errorMsg && !isModalOpen && (
+      {errorMsg && (
         <div className="p-4 rounded-[14px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#991B1B] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-[#EF4444]" />
@@ -327,17 +339,17 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
               </h3>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
+                onClick={closeCreateModal}
                 className="w-8 h-8 rounded-[10px] hover:bg-[#F4F6F5] text-[#6C7E75] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {errorMsg && (
+            {modalError && (
               <div className="p-3.5 rounded-[14px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#991B1B] flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#EF4444]" />
-                <span>{errorMsg}</span>
+                <span>{modalError}</span>
               </div>
             )}
 
@@ -417,7 +429,7 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
               <div className="pt-3 border-t border-[#E9EFEF] flex items-center justify-end gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={closeCreateModal}
                   className="spark-btn-light"
                 >
                   Batal

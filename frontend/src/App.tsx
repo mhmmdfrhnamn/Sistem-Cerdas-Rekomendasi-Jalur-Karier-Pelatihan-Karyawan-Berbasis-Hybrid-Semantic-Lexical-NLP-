@@ -1695,7 +1695,11 @@ export const App: React.FC = () => {
         {/* TAB 8: KELOLA PENGGUNA & HAK AKSES (KHUSUS ADMIN)         */}
         {/* ========================================================= */}
         {activeTab === 'users' && currentRole === 'admin' && (
-          <UsersCrudView currentUserId={currentUser.id} externalSearch={globalSearch} />
+          <UsersCrudView
+            currentUserId={currentUser.id}
+            externalSearch={globalSearch}
+            onRefresh={loadInitialData}
+          />
         )}
       </div>
 

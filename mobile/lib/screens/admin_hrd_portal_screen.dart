@@ -120,7 +120,10 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
         ApiService.getCourses().catchError((_) => <CourseModel>[]),
         ApiService.getTaxonomies().catchError((_) => <SkillTaxonomyModel>[]),
         isAdmin
-            ? ApiService.getUsers().catchError((_) => <UserProfile>[])
+            ? ApiService.getUsers().catchError((e) {
+                fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
+                return <UserProfile>[];
+              })
             : Future.value(<UserProfile>[]),
       ]);
 
@@ -1429,9 +1432,12 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
     final titleCtrl = TextEditingController();
     final passwordCtrl = TextEditingController();
     String selectedRole = 'hrd';
+    bool isSubmitting = false;
+    String? dialogError;
 
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Text(
@@ -1441,7 +1447,26 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (dialogError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: TalentaTheme.roseBg,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      dialogError!,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: TalentaTheme.roseGap,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 TextField(
                   controller: nameCtrl,
                   style: const TextStyle(fontSize: 12.5),
@@ -1463,9 +1488,11 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                     DropdownMenuItem(value: 'admin', child: Text('Admin Sistem')),
                     DropdownMenuItem(value: 'employee', child: Text('Karyawan / Kandidat')),
                   ],
-                  onChanged: (val) {
-                    if (val != null) setDialogState(() => selectedRole = val);
-                  },
+                  onChanged: isSubmitting
+                      ? null
+                      : (val) {
+                          if (val != null) setDialogState(() => selectedRole = val);
+                        },
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -1487,40 +1514,46 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx),
+              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
               child: const Text('Batal'),
             ),
             ElevatedButton(
-              onPressed: () async {
-                final name = nameCtrl.text.trim();
-                final email = emailCtrl.text.trim();
-                final password = passwordCtrl.text;
-                if (name.length < 2 || email.isEmpty || password.length < 8) {
-                  _showSnack(
-                    'Lengkapi nama, email valid, dan sandi minimal 8 karakter.',
-                    isError: true,
-                  );
-                  return;
-                }
-                Navigator.pop(ctx);
-                try {
-                  final created = await ApiService.adminCreateUser(
-                    fullName: name,
-                    email: email,
-                    password: password,
-                    role: selectedRole,
-                    currentTitle: titleCtrl.text.trim(),
-                  );
-                  _showSnack('Akun "${created.fullName}" berhasil dibuat.');
-                  await _refreshAllData();
-                } catch (e) {
-                  _showSnack(
-                    e.toString().replaceAll('Exception: ', ''),
-                    isError: true,
-                  );
-                }
-              },
-              child: const Text('Buat Akun'),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      final name = nameCtrl.text.trim();
+                      final email = emailCtrl.text.trim();
+                      final password = passwordCtrl.text;
+                      if (name.length < 2 || email.isEmpty || password.length < 8) {
+                        setDialogState(() {
+                          dialogError =
+                              'Lengkapi nama (min. 2 huruf), email valid, dan sandi minimal 8 karakter.';
+                        });
+                        return;
+                      }
+                      setDialogState(() {
+                        isSubmitting = true;
+                        dialogError = null;
+                      });
+                      try {
+                        final created = await ApiService.adminCreateUser(
+                          fullName: name,
+                          email: email,
+                          password: password,
+                          role: selectedRole,
+                          currentTitle: titleCtrl.text.trim(),
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        _showSnack('Akun "${created.fullName}" berhasil dibuat.');
+                        await _refreshAllData();
+                      } catch (e) {
+                        setDialogState(() {
+                          isSubmitting = false;
+                          dialogError = e.toString().replaceAll('Exception: ', '');
+                        });
+                      }
+                    },
+              child: Text(isSubmitting ? 'Menyimpan...' : 'Buat Akun'),
             ),
           ],
         ),
@@ -1590,6 +1623,48 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
               ),
             ),
             const SizedBox(height: 12),
+            if (_loadError != null && _users.isEmpty) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: TalentaTheme.roseBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: TalentaTheme.roseGap.withAlpha(90)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline_rounded, color: TalentaTheme.roseGap, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Gagal memuat akun: $_loadError',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: TalentaTheme.roseGap,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _refreshAllData,
+                      child: const Text('Coba Lagi', style: TextStyle(fontSize: 11.5)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (filtered.isEmpty)
+              TalentaTheme.buildCard(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  _users.isEmpty
+                      ? 'Belum ada akun pengguna yang tercatat.'
+                      : 'Tidak ada akun pengguna yang cocok dengan pencarian.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12, color: TalentaTheme.slate500),
+                ),
+              ),
             ...filtered.map((user) {
               final isSelf = user.id == widget.currentUser.id;
               return Padding(

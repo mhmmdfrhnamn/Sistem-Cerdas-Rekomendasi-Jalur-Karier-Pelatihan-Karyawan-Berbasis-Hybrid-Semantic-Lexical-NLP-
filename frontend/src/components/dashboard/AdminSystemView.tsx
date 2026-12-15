@@ -3,6 +3,7 @@ import {
   Briefcase,
   GraduationCap,
   Sliders,
+  Users,
   ShieldCheck,
   Database,
   ArrowRight,
@@ -42,8 +43,8 @@ export const AdminSystemView: React.FC<AdminSystemViewProps> = ({ stats, onNavig
         <SparkAsterisk className="w-40 h-40 absolute -bottom-10 -right-8 rotate-12 opacity-90 transition-transform duration-500 group-hover:rotate-45 pointer-events-none" />
       </div>
 
-      {/* 3 Primary Management Action Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* 4 Primary Management Action Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         <div className="spark-card p-7 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -51,7 +52,7 @@ export const AdminSystemView: React.FC<AdminSystemViewProps> = ({ stats, onNavig
                 <Briefcase className="w-5 h-5" />
               </div>
               <span className="spark-badge spark-badge-forest">
-                {stats.total_job_roles || 16} Posisi
+                {stats?.total_job_roles ?? 0} Posisi
               </span>
             </div>
             <h3 className="text-[1.08rem] font-extrabold text-[#0B130F]">
@@ -79,7 +80,7 @@ export const AdminSystemView: React.FC<AdminSystemViewProps> = ({ stats, onNavig
                 <Sliders className="w-5 h-5" />
               </div>
               <span className="spark-badge spark-badge-forest">
-                {stats.total_taxonomy_terms || 51} Skill
+                {stats?.total_taxonomy_terms ?? 0} Skill
               </span>
             </div>
             <h3 className="text-[1.08rem] font-extrabold text-[#0B130F]">
@@ -107,7 +108,7 @@ export const AdminSystemView: React.FC<AdminSystemViewProps> = ({ stats, onNavig
                 <GraduationCap className="w-5 h-5" />
               </div>
               <span className="spark-badge spark-badge-success">
-                {stats.total_courses || 36} Modul
+                {stats?.total_courses ?? 0} Modul
               </span>
             </div>
             <h3 className="text-[1.08rem] font-extrabold text-[#0B130F]">
@@ -127,6 +128,34 @@ export const AdminSystemView: React.FC<AdminSystemViewProps> = ({ stats, onNavig
             <ArrowRight className="w-4 h-4 text-[#B4F105]" />
           </button>
         </div>
+
+        <div className="spark-card p-7 flex flex-col justify-between space-y-5">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="w-12 h-12 rounded-[16px] bg-[#051C12] text-[#B4F105] flex items-center justify-center">
+                <Users className="w-5 h-5" />
+              </div>
+              <span className="spark-badge spark-badge-forest">
+                {stats?.total_users ?? 0} Akun
+              </span>
+            </div>
+            <h3 className="text-[1.08rem] font-extrabold text-[#0B130F]">
+              Manajemen Pengguna &amp; RBAC
+            </h3>
+            <p className="text-xs text-[#6C7E75] leading-relaxed">
+              Buat akun resmi Manajer HRD, Admin, atau Karyawan serta atur hak akses peran RBAC
+              secara terpusat.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab && onNavigateTab('users')}
+            className="spark-btn-lime w-full"
+          >
+            <span>Kelola Pengguna</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Infrastructure & AI Engine Health Strip */}
@@ -138,7 +167,7 @@ export const AdminSystemView: React.FC<AdminSystemViewProps> = ({ stats, onNavig
           <div>
             <div className="text-xs font-extrabold text-[#0B130F]">Database SQLite 3NF</div>
             <div className="text-[11px] text-[#6C7E75] mt-0.5">
-              {stats.total_evaluations_run || 4} riwayat analisis tersimpan &amp; terverifikasi
+              {stats?.total_evaluations_run ?? 0} riwayat analisis tersimpan &amp; terverifikasi
             </div>
           </div>
         </div>

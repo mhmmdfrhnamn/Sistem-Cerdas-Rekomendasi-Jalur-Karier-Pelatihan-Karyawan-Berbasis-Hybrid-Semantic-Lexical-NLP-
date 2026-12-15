@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../models/talenta_models.dart';
 import '../services/api_service.dart';
+import '../services/session_storage.dart';
 
 Future<void> showProfileSettingsSheet(
   BuildContext context, {
@@ -133,6 +134,10 @@ class _ProfileSettingsSheetBodyState extends State<_ProfileSettingsSheetBody> {
         currentPassword: oldPw,
         newPassword: newPw,
       );
+      final latestToken = ApiService.accessToken;
+      if (latestToken != null && latestToken.isNotEmpty) {
+        await SessionStorage.saveSession(widget.currentUser, latestToken);
+      }
       if (!mounted) return;
       _currentPwCtrl.clear();
       _newPwCtrl.clear();

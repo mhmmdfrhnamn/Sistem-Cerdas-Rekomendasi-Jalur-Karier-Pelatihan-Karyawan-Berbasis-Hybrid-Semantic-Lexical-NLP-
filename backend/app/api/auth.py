@@ -109,7 +109,13 @@ class _IPActionRateLimiter:
 
 
 _login_rate_limiter = _LoginRateLimiter(max_failures=5, max_ip_failures=20, window_seconds=60)
+_change_pw_rate_limiter = _LoginRateLimiter(max_failures=5, max_ip_failures=20, window_seconds=60)
 _register_rate_limiter = _IPActionRateLimiter(max_requests=10, window_seconds=60)
+
+
+def _password_fingerprint(hashed_password: Optional[str]) -> str:
+    """Sidik jari pendek dari hash sandi untuk mencabut token lama saat sandi diubah."""
+    return hashlib.sha256(f"{SECRET_KEY}:{hashed_password or ''}".encode("utf-8")).hexdigest()[:16]
 
 def hash_password(password: str) -> str:
     """
@@ -152,6 +158,7 @@ def create_access_token(user: User, expires_days: int = 7) -> str:
         "email": user.email,
         "role": user.role,
         "full_name": user.full_name,
+        "pwd_fp": _password_fingerprint(getattr(user, "hashed_password", None)),
         "exp": (datetime.now(timezone.utc) + timedelta(days=expires_days)).isoformat()
     }
     raw_json = json.dumps(payload).encode("utf-8")
@@ -195,7 +202,15 @@ def get_optional_current_user(
     data = decode_access_token(token)
     if not data:
         return None
-    return db.query(User).filter(User.id == data.get("sub")).first()
+    user = db.query(User).filter(User.id == data.get("sub")).first()
+    if not user:
+        return None
+    token_fp = data.get("pwd_fp")
+    if token_fp is not None and not hmac.compare_digest(
+        str(token_fp), _password_fingerprint(user.hashed_password)
+    ):
+        return None
+    return user
 
 def get_current_user(
     authorization: Optional[str] = Header(None),
@@ -221,6 +236,15 @@ def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Akun pengguna tidak ditemukan."
+        )
+
+    token_fp = data.get("pwd_fp")
+    if token_fp is not None and not hmac.compare_digest(
+        str(token_fp), _password_fingerprint(user.hashed_password)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sesi telah berakhir karena kata sandi diubah. Silakan masuk kembali."
         )
     return user
 
@@ -393,11 +417,25 @@ def update_current_user_profile(
 @router.put("/change-password")
 def change_current_user_password(
     payload: ChangePasswordRequest,
+    request: Request = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Mengganti kata sandi pengguna aktif setelah memverifikasi kata sandi lama"""
+    """
+    Mengganti kata sandi pengguna aktif setelah memverifikasi kata sandi lama.
+    Dilengkapi rate limiting dan mencabut seluruh token sesi lama secara otomatis.
+    """
+    client_ip = request.client.host if (request is not None and request.client) else "local"
+    retry_after = _change_pw_rate_limiter.check_allowed(client_ip, current_user.id)
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Terlalu banyak percobaan ganti kata sandi gagal. Coba lagi dalam {retry_after} detik.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     if not verify_password(payload.current_password, current_user.hashed_password):
+        _change_pw_rate_limiter.record_failure(client_ip, current_user.id)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Kata sandi saat ini tidak sesuai.",
@@ -409,11 +447,16 @@ def change_current_user_password(
             detail="Kata sandi baru tidak boleh sama dengan kata sandi saat ini.",
         )
 
+    _change_pw_rate_limiter.reset(client_ip, current_user.id)
     current_user.hashed_password = hash_password(payload.new_password)
     db.commit()
+    db.refresh(current_user)
+    new_token = create_access_token(current_user)
     return {
         "status": "password_updated",
-        "message": "Kata sandi berhasil diperbarui.",
+        "message": "Kata sandi berhasil diperbarui. Seluruh sesi perangkat lain telah dicabut.",
+        "access_token": new_token,
+        "token_type": "bearer",
     }
 
 @router.get("/users", response_model=List[UserResponse])

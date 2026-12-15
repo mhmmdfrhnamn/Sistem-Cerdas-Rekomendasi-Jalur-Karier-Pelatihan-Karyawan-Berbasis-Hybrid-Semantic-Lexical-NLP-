@@ -94,6 +94,17 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant CandidatePortalScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentUser.fullName != widget.currentUser.fullName &&
+        _candidateName == oldWidget.currentUser.fullName) {
+      setState(() {
+        _candidateName = widget.currentUser.fullName;
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _newSkillCtrl.dispose();
     _catalogSearchCtrl.dispose();

@@ -205,6 +205,10 @@ class ApiService {
         .timeout(const Duration(seconds: 10));
     if (res.statusCode == 200) {
       final parsed = jsonDecode(res.body) as Map<String, dynamic>;
+      final newToken = parsed['access_token']?.toString();
+      if (newToken != null && newToken.isNotEmpty) {
+        accessToken = newToken;
+      }
       return parsed['message']?.toString() ?? 'Kata sandi berhasil diperbarui.';
     }
     throw Exception(_extractError(res, 'Gagal mengganti kata sandi'));

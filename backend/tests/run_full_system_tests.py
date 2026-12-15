@@ -518,6 +518,12 @@ def run_all_tests():
             headers=u_hdr,
             json={"current_password": "TalentaPass1", "new_password": "NewPassword2"},
         )
+        new_u_tok = r_pw_ok.json().get("access_token", "") if r_pw_ok.status_code == 200 else ""
+        u_new_hdr = {"Authorization": f"Bearer {new_u_tok}"}
+        # Token lama wajib dicabut otomatis (401); token baru dari change-password wajib aktif (200)
+        r_old_tok_revoked = requests.get(f"{BASE}/api/auth/me", headers=u_hdr)
+        r_new_tok_valid = requests.get(f"{BASE}/api/auth/me", headers=u_new_hdr)
+
         r_login_old = requests.post(f"{BASE}/api/auth/login", json={"email": s201_email, "password": "TalentaPass1"})
         r_login_new = requests.post(f"{BASE}/api/auth/login", json={"email": s201_email, "password": "NewPassword2"})
 
@@ -527,10 +533,10 @@ def run_all_tests():
             json={"role": "employee"},
         ) if new_uid else None
 
-        # Buat 1 record analisis milik user sementara untuk uji FK-safe delete user, lalu bersihkan
+        # Buat 1 record analisis milik user sementara (pakai token baru!) untuk uji FK-safe delete user, lalu bersihkan
         r_u_anl = requests.post(
             f"{BASE}/api/analyze/skills",
-            headers=u_hdr,
+            headers=u_new_hdr,
             json={"candidate_name": "S201 Temp Rec", "skills": ["Python", "SQL"], "alpha_weight": 0.6, "save_history": True},
         )
         temp_anl_id = r_u_anl.json().get("record_id") if r_u_anl.status_code == 200 else None
@@ -545,6 +551,9 @@ def run_all_tests():
             and r_prof.json().get("full_name") == "S201 Updated Name"
             and r_pw_wrong.status_code == 400
             and r_pw_ok.status_code == 200
+            and bool(new_u_tok)
+            and r_old_tok_revoked.status_code == 401
+            and r_new_tok_valid.status_code == 200
             and r_login_old.status_code == 401
             and r_login_new.status_code == 200
             and r_role_patch is not None
@@ -555,9 +564,9 @@ def run_all_tests():
             and r_u_del.json().get("detached_records", 0) >= 1
         )
         record_case(
-            "Black-Box", "BB-14", "S2-01 Lifecycle Admin User, Edit Profil, Ganti Sandi & FK-Safe Delete",
-            "Create=201, Prof=200, PwWrong=400, PwOk=200, ReLogin=401/200, Patch=200, Del=200",
-            f"C={r_u_create.status_code}, P={r_prof.status_code}, Pw={r_pw_wrong.status_code}/{r_pw_ok.status_code}, ReLog={r_login_old.status_code}/{r_login_new.status_code}, Role={r_role_patch.status_code if r_role_patch else None}, Del={r_u_del.status_code if r_u_del else None}",
+            "Black-Box", "BB-14", "S2-01/S2-02b Lifecycle User, Profil, Ganti Sandi, Token Revocation & FK-Safe Delete",
+            "OldTok=401, NewTok=200, ReLogin=401/200, Patch=200, Del=200",
+            f"C={r_u_create.status_code}, P={r_prof.status_code}, Pw={r_pw_wrong.status_code}/{r_pw_ok.status_code}, Revoke={r_old_tok_revoked.status_code}/{r_new_tok_valid.status_code}, Del={r_u_del.status_code if r_u_del else None}",
             bb14_ok,
             (time.perf_counter() - t0) * 1000,
         )
@@ -840,6 +849,43 @@ def run_all_tests():
             "Emp/HRD=403, SelfDel/Demote=400, InvalidRole=422",
             f"Emp={r_emp_mk.status_code}, HRD={r_hrd_mk.status_code}/{r_hrd_patch.status_code}/{r_hrd_del.status_code}, Self={r_self_del.status_code}/{r_self_demote.status_code}, BadRole={r_bad_role.status_code}",
             sec16_ok,
+        )
+
+        # SEC-17 (S2-02b): Rate Limiting pada PUT /api/auth/change-password (5x salah -> ke-6 429)
+        r_rl_u = requests.post(
+            f"{BASE}/api/auth/users",
+            headers=admin_hdr,
+            json={
+                "full_name": "ChangePw Rate Test",
+                "email": "sec17_changepw@talenta.ai",
+                "password": "StartPassword1",
+                "role": "employee",
+            },
+        )
+        rl_uid = r_rl_u.json().get("id") if r_rl_u.status_code == 201 else None
+        rl_tok = requests.post(
+            f"{BASE}/api/auth/login",
+            json={"email": "sec17_changepw@talenta.ai", "password": "StartPassword1"},
+        ).json().get("access_token", "")
+        rl_hdr = {"Authorization": f"Bearer {rl_tok}"}
+        cpw_codes = []
+        cpw_retry = None
+        for _ in range(6):
+            r_cpw = requests.put(
+                f"{BASE}/api/auth/change-password",
+                headers=rl_hdr,
+                json={"current_password": "WrongPassword9", "new_password": "OtherPassword2"},
+            )
+            cpw_codes.append(r_cpw.status_code)
+            if r_cpw.status_code == 429:
+                cpw_retry = r_cpw.headers.get("retry-after")
+        if rl_uid:
+            requests.delete(f"{BASE}/api/auth/users/{rl_uid}", headers=admin_hdr)
+        record_case(
+            "Security RBAC", "SEC-17", "S2-02b Rate Limiting PUT /api/auth/change-password (5 gagal -> 429)",
+            "5x HTTP 400 lalu ke-6 HTTP 429 + Retry-After",
+            f"Codes={cpw_codes}, Retry-After={cpw_retry}",
+            cpw_codes == [400, 400, 400, 400, 400, 429] and cpw_retry is not None,
         )
 
         # =====================================================================
