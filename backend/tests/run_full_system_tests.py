@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import statistics
 import subprocess
 import sys
@@ -149,6 +150,38 @@ def run_all_tests():
             "decode_access_token -> None",
             f"Decoded: {decode_access_token(exp_tok)}",
             decode_access_token(exp_tok) is None,
+        )
+
+        # S1-02 White-Box: ENABLE_DEMO_AUTH=false -> 403 & Production Secret Guard
+        from fastapi import HTTPException as _HTTPExc
+        from app.api.auth import demo_quick_login
+        from app.schemas.auth import DemoLoginRequest
+
+        old_demo_env = os.environ.get("ENABLE_DEMO_AUTH")
+        os.environ["ENABLE_DEMO_AUTH"] = "false"
+        demo_blocked_code = None
+        try:
+            demo_quick_login(DemoLoginRequest(role="admin"), db=db)
+        except _HTTPExc as exc:
+            demo_blocked_code = exc.status_code
+        finally:
+            if old_demo_env is None:
+                os.environ.pop("ENABLE_DEMO_AUTH", None)
+            else:
+                os.environ["ENABLE_DEMO_AUTH"] = old_demo_env
+
+        prod_guard_proc = subprocess.run(
+            [sys.executable, "-c", "import sys; sys.path.insert(0, 'backend'); import app.config"],
+            env={**os.environ, "APP_ENV": "production", "TALENTA_SECRET_KEY": ""},
+            capture_output=True,
+            text=True,
+        )
+        prod_secret_blocked = prod_guard_proc.returncode != 0 and "TALENTA_SECRET_KEY" in prod_guard_proc.stderr
+        record_case(
+            "White-Box & AI", "WB-04", "S1-02 Guard ENABLE_DEMO_AUTH=false & Production SECRET_KEY",
+            "Demo=403, ProdNoSecret=RuntimeError",
+            f"DemoCode={demo_blocked_code}, ProdSecretBlocked={prod_secret_blocked}",
+            demo_blocked_code == 403 and prod_secret_blocked,
         )
     finally:
         db.close()
@@ -306,6 +339,30 @@ def run_all_tests():
             "HRD=200, Admin=200, PublicCounts aman",
             f"HRD={r_an_hrd.status_code}, Admin={r_an_adm.status_code}, PublicSafe={pub_safe}",
             r_an_hrd.status_code == 200 and r_an_adm.status_code == 200 and pub_safe,
+        )
+
+        # SEC-10 (S1-02): Strict CORS origin verification (trusted vs untrusted origin)
+        r_cors_ok = requests.options(
+            f"{BASE}/api/roles",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        r_cors_bad = requests.options(
+            f"{BASE}/api/roles",
+            headers={
+                "Origin": "https://untrusted-attacker.example.com",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        allow_ok = r_cors_ok.headers.get("access-control-allow-origin")
+        allow_bad = r_cors_bad.headers.get("access-control-allow-origin")
+        record_case(
+            "Security RBAC", "SEC-10", "Strict CORS Origin (Trusted localhost vs Untrusted domain)",
+            "Trusted echoed, Untrusted rejected (None)",
+            f"Trusted={allow_ok}, Untrusted={allow_bad}",
+            allow_ok == "http://localhost:5173" and allow_bad is None,
         )
 
         # =====================================================================

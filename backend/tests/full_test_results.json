@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-16 05:10:11",
+  "timestamp": "2026-12-16 05:14:18",
   "methods": {
     "ai_evaluation": {
       "0.35": {
@@ -8,7 +8,7 @@
         "precision_at_1_pct": 100.0,
         "recall_at_3_pct": 100.0,
         "mrr": 1.0,
-        "avg_latency_ms": 8.76
+        "avg_latency_ms": 9.07
       },
       "0.6": {
         "n_samples": 16,
@@ -16,7 +16,7 @@
         "precision_at_1_pct": 100.0,
         "recall_at_3_pct": 100.0,
         "mrr": 1.0,
-        "avg_latency_ms": 8.25
+        "avg_latency_ms": 9.0
       },
       "0.85": {
         "n_samples": 16,
@@ -24,7 +24,7 @@
         "precision_at_1_pct": 100.0,
         "recall_at_3_pct": 100.0,
         "mrr": 1.0,
-        "avg_latency_ms": 7.52
+        "avg_latency_ms": 8.1
       }
     },
     "performance_load": {
@@ -32,11 +32,11 @@
       "concurrency": 5,
       "success_count": 50,
       "error_rate_pct": 0.0,
-      "min_ms": 35.18,
-      "mean_ms": 97.42,
-      "p95_ms": 182.71,
-      "max_ms": 205.86,
-      "throughput_rps": 49.92
+      "min_ms": 27.0,
+      "mean_ms": 83.52,
+      "p95_ms": 114.5,
+      "max_ms": 169.32,
+      "throughput_rps": 59.33
     }
   },
   "cases": [
@@ -47,7 +47,7 @@
       "expected": "100% PII tersensor",
       "actual": "Redacted: {'emails_redacted': 1, 'phones_redacted': 1, 'nik_redacted': 1}",
       "status": "PASS",
-      "duration_ms": 0.04
+      "duration_ms": 0.03
     },
     {
       "method": "White-Box & AI",
@@ -56,16 +56,16 @@
       "expected": "6 skill kanonikal terdeteksi",
       "actual": "Detected (6): ['Docker', 'FastAPI', 'Git', 'PostgreSQL', 'Python', 'REST API']",
       "status": "PASS",
-      "duration_ms": 7.48
+      "duration_ms": 5.87
     },
     {
       "method": "White-Box & AI",
       "id": "AI-01",
       "scenario": "Benchmark N=16 CV (alpha=0.60 Seimbang)",
       "expected": "F1>=88%, P@1>=80%, R@3>=85%",
-      "actual": "Macro F1=98.63%, P@1=100.0%, R@3=100.0%, MRR=1.0, Avg=8.25ms",
+      "actual": "Macro F1=98.63%, P@1=100.0%, R@3=100.0%, MRR=1.0, Avg=9.0ms",
       "status": "PASS",
-      "duration_ms": 8.25
+      "duration_ms": 9.0
     },
     {
       "method": "White-Box & AI",
@@ -77,13 +77,22 @@
       "duration_ms": 0.0
     },
     {
+      "method": "White-Box & AI",
+      "id": "WB-04",
+      "scenario": "S1-02 Guard ENABLE_DEMO_AUTH=false & Production SECRET_KEY",
+      "expected": "Demo=403, ProdNoSecret=RuntimeError",
+      "actual": "DemoCode=403, ProdSecretBlocked=True",
+      "status": "PASS",
+      "duration_ms": 0.0
+    },
+    {
       "method": "Black-Box",
       "id": "BB-01",
       "scenario": "Login Kata Sandi Salah (Invalid Partition)",
       "expected": "HTTP 401",
       "actual": "HTTP 401",
       "status": "PASS",
-      "duration_ms": 69.34
+      "duration_ms": 76.59
     },
     {
       "method": "Black-Box",
@@ -92,7 +101,7 @@
       "expected": "HTTP 200 + Bearer Token",
       "actual": "HTTP 200, Role=admin",
       "status": "PASS",
-      "duration_ms": 54.48
+      "duration_ms": 64.91
     },
     {
       "method": "Black-Box",
@@ -101,7 +110,7 @@
       "expected": "HTTP 400",
       "actual": "HTTP 400",
       "status": "PASS",
-      "duration_ms": 4.7
+      "duration_ms": 4.27
     },
     {
       "method": "Black-Box",
@@ -119,7 +128,7 @@
       "expected": "HTTP 400 Rejected",
       "actual": "HTTP 400",
       "status": "PASS",
-      "duration_ms": 44.58
+      "duration_ms": 102.94
     },
     {
       "method": "Black-Box",
@@ -128,7 +137,7 @@
       "expected": "HTTP 200 & is_scanned_pdf=True",
       "actual": "HTTP 200, is_scanned_pdf=True",
       "status": "PASS",
-      "duration_ms": 1238.03
+      "duration_ms": 314.19
     },
     {
       "method": "Black-Box",
@@ -137,7 +146,7 @@
       "expected": "HTTP 200, Top1=Backend Developer",
       "actual": "HTTP 200, Skills=9, Top1=Backend Developer",
       "status": "PASS",
-      "duration_ms": 93.48
+      "duration_ms": 98.73
     },
     {
       "method": "Black-Box",
@@ -146,7 +155,7 @@
       "expected": "HTTP 400 Rejected",
       "actual": "HTTP 400",
       "status": "PASS",
-      "duration_ms": 3.83
+      "duration_ms": 4.23
     },
     {
       "method": "Black-Box",
@@ -155,7 +164,7 @@
       "expected": "HTTP 404 Not Found",
       "actual": "HTTP 404",
       "status": "PASS",
-      "duration_ms": 5.42
+      "duration_ms": 5.66
     },
     {
       "method": "Security RBAC",
@@ -239,18 +248,27 @@
       "duration_ms": 0.0
     },
     {
+      "method": "Security RBAC",
+      "id": "SEC-10",
+      "scenario": "Strict CORS Origin (Trusted localhost vs Untrusted domain)",
+      "expected": "Trusted echoed, Untrusted rejected (None)",
+      "actual": "Trusted=http://localhost:5173, Untrusted=None",
+      "status": "PASS",
+      "duration_ms": 0.0
+    },
+    {
       "method": "Performance & Load",
       "id": "PERF-01",
       "scenario": "50 Concurrent Inference Requests (5 Workers)",
       "expected": "Error=0%, P95<=3000ms",
-      "actual": "Success=50/50, Mean=97.42ms, P95=182.71ms, Max=205.86ms, RPS=49.92 req/s",
+      "actual": "Success=50/50, Mean=83.52ms, P95=114.5ms, Max=169.32ms, RPS=59.33 req/s",
       "status": "PASS",
-      "duration_ms": 97.42
+      "duration_ms": 83.52
     }
   ],
   "totals": {
-    "total_cases": 23,
-    "passed": 23,
+    "total_cases": 25,
+    "passed": 25,
     "failed": 0,
     "pass_rate_pct": 100.0
   }

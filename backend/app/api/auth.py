@@ -9,6 +9,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Header, status
 from sqlalchemy.orm import Session
 
+from app.config import SECRET_KEY, is_demo_auth_enabled
 from app.database import get_db
 from app.models import User
 from app.schemas.auth import (
@@ -20,11 +21,6 @@ from app.schemas.auth import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Autentikasi & Manajemen Akun"])
-
-SECRET_KEY = os.getenv(
-    "TALENTA_SECRET_KEY",
-    "talenta_architect_v2_secret_key_sistem_cerdas"
-)
 
 def hash_password(password: str) -> str:
     """
@@ -179,9 +175,15 @@ def register_user(payload: UserRegisterRequest, db: Session = Depends(get_db)):
 @router.post("/demo", response_model=AuthResponse)
 def demo_quick_login(payload: DemoLoginRequest, db: Session = Depends(get_db)):
     """
-    Mode Demo 1-Klik (Zero-Friction Login untuk Pengujian / Sidang):
-    Otomatis masuk sebagai Kandidat (employee), Manajer HRD (hrd), atau Admin Sistem (admin).
+    Mode Demo 1-Klik (dikontrol oleh flag environment ENABLE_DEMO_AUTH).
+    Otomatis nonaktif di lingkungan produksi (APP_ENV=production) untuk mencegah login tanpa sandi.
     """
+    if not is_demo_auth_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Mode Demo 1-Klik dinonaktifkan pada lingkungan ini. Silakan masuk menggunakan email dan kata sandi resmi.",
+        )
+
     role_map = {
         "employee": {
             "id": "usr_karyawan_01",
