@@ -183,6 +183,27 @@ def run_all_tests():
             f"DemoCode={demo_blocked_code}, ProdSecretBlocked={prod_secret_blocked}",
             demo_blocked_code == 403 and prod_secret_blocked,
         )
+
+        # S1-05 White-Box: normalize_skills & case-insensitive HybridMatcher
+        t0 = time.perf_counter()
+        norm_out = matcher.normalize_skills(["py", "PYTHON", "fast api", "postgres", "docker", "git", "CustomSkillX"])
+        norm_expected = ["Python", "FastAPI", "PostgreSQL", "Docker", "Git", "CustomSkillX"]
+        ci_hybrid = HybridMatcher(db=db, alpha=0.6)
+        ci_res = ci_hybrid.match(["python", "fastapi", "postgresql", "docker", "git"], top_k=3)
+        ci_top = ci_res["top_recommendations"][0] if ci_res["top_recommendations"] else {}
+        ci_ok = (
+            norm_out == norm_expected
+            and ci_top.get("role_title") == "Backend Developer"
+            and ci_top.get("lexical_match_percentage", 0.0) >= 50.0
+            and {"Python", "FastAPI", "PostgreSQL", "Docker", "Git"}.issubset(set(ci_top.get("matched_skills", [])))
+        )
+        record_case(
+            "White-Box & AI", "WB-05", "S1-05 Normalisasi Sinonim Manual & Case-Insensitive HybridMatcher",
+            "Normalized=6 unik & Backend Developer lexical >= 50%",
+            f"Norm={norm_out}, Top={ci_top.get('role_title')}({ci_top.get('lexical_match_percentage')}%)",
+            ci_ok,
+            (time.perf_counter() - t0) * 1000,
+        )
     finally:
         db.close()
 
@@ -395,6 +416,34 @@ def run_all_tests():
             "Soft=200(archived,is_active=False) lalu Hard=200(deleted)",
             f"TopRole={fk_top_id}, Soft={r_soft_del.status_code}({soft_body.get('deletion_mode')}), Hard={r_hard_del.status_code}({hard_body.get('deletion_mode')})",
             fk_ok,
+            (time.perf_counter() - t0) * 1000,
+        )
+
+        # BB-13 (S1-05): POST /api/analyze/skills dengan input huruf kecil & sinonim tidak menghasilkan 0%
+        t0 = time.perf_counter()
+        r_ci_skills = requests.post(
+            f"{BASE}/api/analyze/skills",
+            json={
+                "candidate_name": "Lowercase Synonym Candidate",
+                "skills": ["py", "fast api", "postgres", "docker", "git", "restful api"],
+                "alpha_weight": 0.6,
+                "save_history": False,
+            },
+        )
+        ci_body = r_ci_skills.json() if r_ci_skills.status_code == 200 else {}
+        ci_top_rec = (ci_body.get("top_recommendations") or [{}])[0]
+        ci_ext = set(ci_body.get("extracted_skills", []))
+        bb13_ok = (
+            r_ci_skills.status_code == 200
+            and {"Python", "FastAPI", "PostgreSQL", "Docker", "Git", "REST API"}.issubset(ci_ext)
+            and ci_top_rec.get("role_title") == "Backend Developer"
+            and ci_top_rec.get("lexical_match_percentage", 0.0) >= 60.0
+        )
+        record_case(
+            "Black-Box", "BB-13", "S1-05 POST /api/analyze/skills Input Huruf Kecil & Sinonim (py, fast api, postgres)",
+            "HTTP 200, Normalized -> Top1=Backend Developer, Lexical>=60%",
+            f"HTTP {r_ci_skills.status_code}, Top1={ci_top_rec.get('role_title')}, Lex={ci_top_rec.get('lexical_match_percentage')}%, Skills={sorted(list(ci_ext))}",
+            bb13_ok,
             (time.perf_counter() - t0) * 1000,
         )
 

@@ -164,10 +164,19 @@ def analyze_manual_skills(
             detail="Daftar keahlian tidak boleh kosong.",
         )
 
+    # Normalisasi skill input manual (case-insensitive & sinonim taksonomi terbaru di DB)
+    matcher = TaxonomyMatcher(taxonomy_data=_get_live_taxonomy_data(db))
+    normalized_skills = matcher.normalize_skills(payload.skills)
+    if not normalized_skills:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Daftar keahlian tidak boleh kosong.",
+        )
+
     alpha = 0.6 if payload.alpha_weight is None else payload.alpha_weight
     hybrid = HybridMatcher(db=db, alpha=alpha)
     match_result = hybrid.match(
-        user_skills=payload.skills,
+        user_skills=normalized_skills,
         user_context_text=payload.user_context,
         top_k=3,
     )
@@ -182,7 +191,7 @@ def analyze_manual_skills(
             id=record_id,
             user_id=resolved_user_id,
             candidate_name=payload.candidate_name or "Kandidat Mandiri",
-            extracted_skills=payload.skills,
+            extracted_skills=normalized_skills,
             top_role_id=top_recs[0]["role_id"],
             top_role_title=top_recs[0]["role_title"],
             overall_match_score=top_recs[0]["overall_match_percentage"],
@@ -199,8 +208,8 @@ def analyze_manual_skills(
         candidate_name=payload.candidate_name or "Kandidat Mandiri",
         is_scanned_pdf=False,
         warning=None,
-        total_skills_detected=len(payload.skills),
-        extracted_skills=payload.skills,
+        total_skills_detected=len(normalized_skills),
+        extracted_skills=normalized_skills,
         pii_redacted_stats=None,
         top_recommendations=top_recs,
         recommended_courses=match_result["recommended_courses"],

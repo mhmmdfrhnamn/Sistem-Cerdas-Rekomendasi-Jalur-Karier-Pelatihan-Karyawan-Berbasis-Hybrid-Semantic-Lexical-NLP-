@@ -1,5 +1,6 @@
 import time
 from typing import List, Dict, Any, Optional, Set
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.models import JobRole, Course
 from app.engine.embedding_engine import EmbeddingEngine
@@ -40,9 +41,14 @@ class HybridMatcher:
         vectors = self.embedding_engine.encode(texts_to_encode)
 
         for idx, role in enumerate(self.roles):
+            req_map = {
+                s.strip().lower(): s.strip()
+                for s in (role.required_skills or [])
+                if s and s.strip()
+            }
             self.role_data.append({
                 "role": role,
-                "required_skills_set": set(role.required_skills),
+                "required_skills_map": req_map,
                 "vector": vectors[idx]
             })
 
@@ -57,7 +63,7 @@ class HybridMatcher:
         Mengembalikan rekomendasi terurut, rincian missing skills, dan modul kursus penutup gap.
         """
         start_time = time.time()
-        user_skill_set = set(user_skills)
+        user_skills_lower = {s.strip().lower() for s in user_skills if s and s.strip()}
 
         # 1. Siapkan teks profil pengguna untuk inferensi semantik
         if user_context_text and len(user_context_text.strip()) > 30:
@@ -73,14 +79,22 @@ class HybridMatcher:
         # 2. Hitung skor untuk tiap posisi jabatan
         for item in self.role_data:
             role = item["role"]
-            req_set = item["required_skills_set"]
+            req_map: Dict[str, str] = item["required_skills_map"]
             role_vec = item["vector"]
 
-            # A. Skor Leksikal (Jaccard / Overlap)
-            if len(req_set) > 0:
-                matched = user_skill_set.intersection(req_set)
-                missing = req_set.difference(user_skill_set)
-                lexical_score = len(matched) / len(req_set)
+            # A. Skor Leksikal (Case-Insensitive Set Overlap)
+            if len(req_map) > 0:
+                matched = {
+                    display_name
+                    for key_lower, display_name in req_map.items()
+                    if key_lower in user_skills_lower
+                }
+                missing = {
+                    display_name
+                    for key_lower, display_name in req_map.items()
+                    if key_lower not in user_skills_lower
+                }
+                lexical_score = len(matched) / len(req_map)
             else:
                 matched = set()
                 missing = set()
@@ -121,10 +135,15 @@ class HybridMatcher:
             for s in rec["missing_skills"]:
                 all_missing_skills.add(s)
 
-        # 4. Ambil modul pelatihan untuk missing skills
+        # 4. Ambil modul pelatihan untuk missing skills (case-insensitive)
         recommended_courses = []
         if all_missing_skills:
-            courses = self.db.query(Course).filter(Course.target_skill.in_(all_missing_skills)).all()
+            missing_lower = {s.strip().lower() for s in all_missing_skills if s and s.strip()}
+            courses = (
+                self.db.query(Course)
+                .filter(func.lower(Course.target_skill).in_(missing_lower))
+                .all()
+            )
             for c in courses:
                 recommended_courses.append({
                     "id": c.id,
