@@ -37,6 +37,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
   bool _isAnalyzing = false;
   bool _showAiFormula = false;
   String? _noticeMessage;
+  String? _errorMessage;
 
   final _newSkillCtrl = TextEditingController();
   final _catalogSearchCtrl = TextEditingController();
@@ -131,6 +132,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
           _selectedFileBytes = file.bytes;
           _candidateName = file.name.replaceAll('.pdf', '');
           _isAnalyzing = true;
+          _errorMessage = null;
           _noticeMessage = 'Membaca keahlian & menyensor data pribadi dari ${file.name}...';
         });
 
@@ -145,6 +147,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
         if (!mounted) return;
         setState(() {
           _analysisResult = res;
+          _errorMessage = null;
           if (res.isScannedPdf) {
             _noticeMessage = res.warning ??
                 'Dokumen PDF berupa hasil scan gambar tanpa teks. Silakan tambah keahlian Anda secara manual di bawah.';
@@ -161,11 +164,14 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
         });
         await _loadInitialData();
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
+        final errText = e.toString().replaceAll('Exception: ', '').trim();
         setState(() {
-          _noticeMessage =
-              'Gagal mengunggah PDF ke server. Pastikan server FastAPI aktif atau gunakan Sampel Profil 1-Klik.';
+          _noticeMessage = null;
+          _errorMessage = errText.isNotEmpty
+              ? 'Gagal mengunggah CV PDF: $errText'
+              : 'Gagal mengunggah CV PDF ke server. Pastikan server FastAPI aktif dan dapat dijangkau.';
         });
       }
     } finally {
@@ -184,6 +190,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
     }
     setState(() {
       _isAnalyzing = true;
+      _errorMessage = null;
       _noticeMessage = 'Menghitung rekomendasi karier terbaik untuk $_candidateName...';
     });
 
@@ -197,17 +204,20 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
       if (!mounted) return;
       setState(() {
         _analysisResult = res;
+        _errorMessage = null;
         _noticeMessage =
-            'Selesai! Menampilkan 3 posisi karier paling cocok untuk $_candidateName.';
+            'Selesai! Menampilkan ${res.topRecommendations.length} posisi karier paling cocok untuk $_candidateName.';
         if (jumpToResults) _selectedIndex = 1;
       });
       await _loadInitialData();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
+        final errText = e.toString().replaceAll('Exception: ', '').trim();
         setState(() {
-          _analysisResult = _generateOfflineFallbackResult();
-          _noticeMessage = 'Mode pratinjau offline aktif (server belum terhubung).';
-          if (jumpToResults) _selectedIndex = 1;
+          _noticeMessage = null;
+          _errorMessage = errText.isNotEmpty
+              ? 'Gagal menganalisis keahlian: $errText'
+              : 'Server analisis tidak dapat dijangkau. Periksa koneksi jaringan atau URL server Anda.';
         });
       }
     } finally {
@@ -215,76 +225,6 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
         setState(() => _isAnalyzing = false);
       }
     }
-  }
-
-  AnalysisResultModel _generateOfflineFallbackResult() {
-    return AnalysisResultModel(
-      candidateName: _candidateName,
-      totalSkillsDetected: _editableSkills.length,
-      extractedSkills: _editableSkills,
-      inferenceTimeSeconds: 0.012,
-      topRecommendations: [
-        RoleRecommendationModel(
-          roleId: 'role_001',
-          roleTitle: 'Backend Developer',
-          division: 'Software Engineering',
-          careerLevel: 'Mid-Senior',
-          description:
-              'Merancang arsitektur REST API berkinerja tinggi, mengelola database relasional, dan kontainerisasi layanan.',
-          overallMatchPercentage: 85.5,
-          lexicalMatchPercentage: 83.3,
-          semanticMatchPercentage: 88.8,
-          matchedSkills: _editableSkills.take(5).toList(),
-          missingSkills: ['Redis', 'Kubernetes'],
-        ),
-        RoleRecommendationModel(
-          roleId: 'role_002',
-          roleTitle: 'Cloud & DevOps Engineer',
-          division: 'Infrastructure & Cloud',
-          careerLevel: 'Mid-Level',
-          description:
-              'Mengelola otomatisasi pipeline CI/CD, orkestrasi kontainer Docker/Kubernetes, dan reliabilitas cloud.',
-          overallMatchPercentage: 73.0,
-          lexicalMatchPercentage: 66.7,
-          semanticMatchPercentage: 82.5,
-          matchedSkills: ['Docker', 'Git', 'Python'],
-          missingSkills: ['Kubernetes', 'AWS', 'CI/CD'],
-        ),
-        RoleRecommendationModel(
-          roleId: 'role_003',
-          roleTitle: 'Data Engineer',
-          division: 'Data & AI',
-          careerLevel: 'Mid-Level',
-          description:
-              'Membangun pipeline ETL berskala besar dan pergudangan data terstruktur.',
-          overallMatchPercentage: 68.4,
-          lexicalMatchPercentage: 60.0,
-          semanticMatchPercentage: 81.0,
-          matchedSkills: ['Python', 'PostgreSQL'],
-          missingSkills: ['Apache Spark', 'SQL', 'Airflow'],
-        ),
-      ],
-      recommendedCourses: [
-        CourseModel(
-          id: 'crs_01',
-          title: 'Belajar Fundamental Aplikasi Back-End & Redis Caching',
-          platform: 'Dicoding',
-          targetSkill: 'Redis',
-          level: 'Intermediate',
-          durationHours: 14,
-          courseUrl: 'https://www.dicoding.com',
-        ),
-        CourseModel(
-          id: 'crs_02',
-          title: 'Docker & Kubernetes: The Practical Guide',
-          platform: 'Coursera Audit',
-          targetSkill: 'Kubernetes',
-          level: 'Intermediate',
-          durationHours: 18,
-          courseUrl: 'https://www.coursera.org',
-        ),
-      ],
-    );
   }
 
   void _addManualSkill() {
@@ -658,6 +598,69 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
           const SizedBox(height: 14),
           _build3StepTracker(activeStep: 2),
           const SizedBox(height: 14),
+
+          if (_errorMessage != null) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: TalentaTheme.roseBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: TalentaTheme.roseGap.withAlpha(90)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        size: 18,
+                        color: TalentaTheme.roseGap,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: TalentaTheme.roseGap,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => setState(() => _errorMessage = null),
+                        child: const Text('Tutup', style: TextStyle(fontSize: 11.5)),
+                      ),
+                      if (_editableSkills.isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        ElevatedButton.icon(
+                          onPressed: _isAnalyzing
+                              ? null
+                              : () => _runSkillsAnalysis(jumpToResults: true),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TalentaTheme.roseGap,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          ),
+                          icon: const Icon(Icons.refresh_rounded, size: 15),
+                          label: const Text('Coba Lagi', style: TextStyle(fontSize: 11.5)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
 
           if (_noticeMessage != null) ...[
             Container(

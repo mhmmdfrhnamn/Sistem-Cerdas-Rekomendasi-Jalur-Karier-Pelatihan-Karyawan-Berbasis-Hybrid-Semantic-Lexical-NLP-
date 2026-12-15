@@ -149,64 +149,25 @@ class ApiService {
   }
 
   static Future<AuthSessionModel> demoLogin(String role) async {
-    try {
-      final uri = Uri.parse('$baseUrl/auth/demo');
-      final res = await http
-          .post(
-            uri,
-            headers: _headers,
-            body: jsonEncode({'role': role}),
-          )
-          .timeout(const Duration(seconds: 6));
+    final uri = Uri.parse('$baseUrl/auth/demo');
+    final res = await http
+        .post(
+          uri,
+          headers: _headers,
+          body: jsonEncode({'role': role}),
+        )
+        .timeout(const Duration(seconds: 6));
 
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final token = data['access_token']?.toString() ?? '';
-        accessToken = token;
-        return AuthSessionModel(
-          user: UserProfile.fromJson(data['user'] as Map<String, dynamic>),
-          accessToken: token,
-        );
-      }
-    } catch (_) {
-      // Fallback profil lokal agar demo tidak terblokir saat offline
-    }
-
-    final fallbackToken = 'demo_offline_token_$role';
-    accessToken = fallbackToken;
-    if (role == 'hrd') {
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final token = data['access_token']?.toString() ?? '';
+      accessToken = token;
       return AuthSessionModel(
-        accessToken: fallbackToken,
-        user: UserProfile(
-          id: 'usr_hrd_01',
-          fullName: 'Siti Nurhaliza, M.Psi',
-          email: 'hrd@talenta.ai',
-          role: 'hrd',
-          currentTitle: 'Manajer HRD & Pelatihan',
-        ),
-      );
-    } else if (role == 'admin') {
-      return AuthSessionModel(
-        accessToken: fallbackToken,
-        user: UserProfile(
-          id: 'usr_admin_01',
-          fullName: 'Admin Sistem Talenta',
-          email: 'admin@talenta.ai',
-          role: 'admin',
-          currentTitle: 'Administrator Sistem & Data',
-        ),
+        user: UserProfile.fromJson(data['user'] as Map<String, dynamic>),
+        accessToken: token,
       );
     }
-    return AuthSessionModel(
-      accessToken: fallbackToken,
-      user: UserProfile(
-        id: 'usr_karyawan_01',
-        fullName: 'Andi Pratama',
-        email: 'karyawan@talenta.ai',
-        role: 'employee',
-        currentTitle: 'Kandidat / Karyawan',
-      ),
-    );
+    throw Exception(_extractError(res, 'Mode Demo 1-Klik tidak tersedia atau server belum terhubung'));
   }
 
   // ===========================================================================
@@ -572,6 +533,6 @@ class ApiService {
     if (res.statusCode == 200) {
       return jsonDecode(res.body) as Map<String, dynamic>;
     }
-    return {};
+    throw Exception(_extractError(res, 'Gagal memuat ringkasan analitik HRD'));
   }
 }

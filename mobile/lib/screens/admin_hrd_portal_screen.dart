@@ -22,15 +22,16 @@ class AdminHrdPortalScreen extends StatefulWidget {
 class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
   int _selectedIndex = 0;
   bool _isLoading = false;
+  String? _loadError;
 
   Map<String, dynamic> _stats = {
-    'total_job_roles': 16,
-    'total_courses': 36,
-    'total_taxonomy_terms': 51,
-    'total_evaluations_run': 4,
-    'avg_gap_per_candidate': 1.8,
-    'qualified_percentage': 75.0,
-    'top_priority_skill': 'Docker & Kubernetes',
+    'total_job_roles': 0,
+    'total_courses': 0,
+    'total_taxonomy_terms': 0,
+    'total_evaluations_run': 0,
+    'avg_gap_per_candidate': 0.0,
+    'qualified_percentage': 0.0,
+    'top_priority_skill': '-',
   };
   List<dynamic> _topMissingSkills = [];
   List<dynamic> _recentEvaluations = [];
@@ -97,10 +98,17 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
   }
 
   Future<void> _refreshAllData() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
     try {
+      String? fetchError;
       final results = await Future.wait([
-        ApiService.getAnalyticsSummary().catchError((_) => <String, dynamic>{}),
+        ApiService.getAnalyticsSummary().catchError((e) {
+          fetchError = e.toString().replaceAll('Exception: ', '').trim();
+          return <String, dynamic>{};
+        }),
         ApiService.getRoles().catchError((_) => <JobRoleModel>[]),
         ApiService.getCourses().catchError((_) => <CourseModel>[]),
         ApiService.getTaxonomies().catchError((_) => <SkillTaxonomyModel>[]),
@@ -109,14 +117,19 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
       if (!mounted) return;
       final summary = results[0] as Map<String, dynamic>;
       setState(() {
+        _loadError = fetchError;
         if (summary['stats'] != null) {
           _stats = Map<String, dynamic>.from(summary['stats']);
         }
         if (summary['top_missing_skills'] != null) {
           _topMissingSkills = List<dynamic>.from(summary['top_missing_skills']);
+        } else {
+          _topMissingSkills = [];
         }
         if (summary['recent_evaluations'] != null) {
           _recentEvaluations = List<dynamic>.from(summary['recent_evaluations']);
+        } else {
+          _recentEvaluations = [];
         }
         _roles = results[1] as List<JobRoleModel>;
         _courses = results[2] as List<CourseModel>;
@@ -569,14 +582,19 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
   // TAB 1: RINGKASAN ANALITIK HRD & KESIAPAN TIM
   // ===========================================================================
   Widget _buildHrdAnalyticsTab() {
-    final missingList = _topMissingSkills.isNotEmpty
-        ? _topMissingSkills
-        : [
-            {'skill': 'Docker & Kubernetes', 'count': 14},
-            {'skill': 'Tableau / Power BI', 'count': 11},
-            {'skill': 'Redis Caching', 'count': 9},
-            {'skill': 'Machine Learning', 'count': 7},
-          ];
+    final missingList = _topMissingSkills;
+    final rawPriority = _stats['top_priority_skill']?.toString();
+    final prioritySkill =
+        (rawPriority != null && rawPriority.isNotEmpty && rawPriority != '-')
+            ? rawPriority
+            : 'Belum ada data';
+    final maxMissingCount = missingList.fold<int>(
+      1,
+      (prev, item) {
+        final c = int.tryParse(item['count']?.toString() ?? '0') ?? 0;
+        return c > prev ? c : prev;
+      },
+    );
 
     return RefreshIndicator(
       onRefresh: _refreshAllData,
@@ -586,6 +604,37 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (_loadError != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: TalentaTheme.roseBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: TalentaTheme.roseGap.withAlpha(90)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline_rounded, color: TalentaTheme.roseGap, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Gagal memuat analitik dari server: $_loadError',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: TalentaTheme.roseGap,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _refreshAllData,
+                      child: const Text('Coba Lagi', style: TextStyle(fontSize: 11.5)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             TalentaTheme.buildHeroBanner(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -607,7 +656,7 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Skill Gap Utama: ${_stats["top_priority_skill"] ?? "Docker & Kubernetes"}',
+                    'Skill Gap Utama: $prioritySkill',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
@@ -631,7 +680,7 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                 Expanded(
                   child: _kpiCard(
                     label: 'Total Kandidat',
-                    value: '${_stats["total_evaluations_run"] ?? 4} Orang',
+                    value: '${_stats["total_evaluations_run"] ?? 0} Orang',
                     sub: 'Sudah dievaluasi',
                     color: TalentaTheme.skyPrimary,
                   ),
@@ -640,7 +689,7 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                 Expanded(
                   child: _kpiCard(
                     label: 'Siap Promosi',
-                    value: '${_stats["qualified_percentage"] ?? 75.0}%',
+                    value: '${_stats["qualified_percentage"] ?? 0.0}%',
                     sub: 'Kecocokan ≥ 75%',
                     color: TalentaTheme.emeraldMatch,
                   ),
@@ -649,7 +698,7 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                 Expanded(
                   child: _kpiCard(
                     label: 'Rata-rata Kurang',
-                    value: '${_stats["avg_gap_per_candidate"] ?? 1.8} Skill',
+                    value: '${_stats["avg_gap_per_candidate"] ?? 0.0} Skill',
                     sub: 'Per kandidat',
                     color: TalentaTheme.roseGap,
                   ),
@@ -676,52 +725,61 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                     style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
                   ),
                   const SizedBox(height: 12),
-                  ...missingList.map((item) {
-                    final skillName = item['skill']?.toString() ?? '-';
-                    final count = int.tryParse(item['count']?.toString() ?? '1') ?? 1;
-                    final ratio = (count / 15).clamp(0.15, 1.0);
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                skillName,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12,
-                                  color: TalentaTheme.slateNavy,
+                  if (missingList.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        'Belum ada data kesenjangan keahlian. Data akan muncul otomatis setelah kandidat menjalankan evaluasi CV.',
+                        style: TextStyle(fontSize: 11.5, color: TalentaTheme.slate500),
+                      ),
+                    )
+                  else
+                    ...missingList.map((item) {
+                      final skillName = item['skill']?.toString() ?? '-';
+                      final count = int.tryParse(item['count']?.toString() ?? '0') ?? 0;
+                      final ratio = (count / maxMissingCount).clamp(0.15, 1.0);
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  skillName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    color: TalentaTheme.slateNavy,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                '$count orang butuh kursus',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: TalentaTheme.roseGap,
+                                Text(
+                                  '$count orang butuh kursus',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: TalentaTheme.roseGap,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: LinearProgressIndicator(
-                              value: ratio,
-                              minHeight: 7,
-                              backgroundColor: TalentaTheme.slate100,
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                TalentaTheme.roseGap,
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: LinearProgressIndicator(
+                                value: ratio,
+                                minHeight: 7,
+                                backgroundColor: TalentaTheme.slate100,
+                                valueColor: const AlwaysStoppedAnimation<Color>(
+                                  TalentaTheme.roseGap,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
+                          ],
+                        ),
+                      );
+                    }),
                 ],
               ),
             ),
@@ -740,7 +798,16 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  ..._recentEvaluations.map((ev) {
+                  if (_recentEvaluations.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Text(
+                        'Belum ada riwayat evaluasi kandidat yang tercatat di database.',
+                        style: TextStyle(fontSize: 11.5, color: TalentaTheme.slate500),
+                      ),
+                    )
+                  else
+                    ..._recentEvaluations.map((ev) {
                     final name = ev['candidate_name']?.toString() ?? 'Kandidat';
                     final role = ev['top_role']?.toString() ?? '-';
                     final score = ev['match_score']?.toString() ?? '0';

@@ -35,39 +35,8 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
   const [tableSearch, setTableSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'ready' | 'gap'>('all');
 
-  const defaultGaps = [
-    { skill: 'Docker & K8s', count: 14 },
-    { skill: 'Tableau / BI', count: 11 },
-    { skill: 'FastAPI / REST', count: 9 },
-    { skill: 'Machine Learning', count: 8 },
-    { skill: 'TypeScript', count: 7 },
-    { skill: 'Agile Scrum', count: 5 },
-  ];
-
-  const chartData = topMissingSkills.length > 0 ? topMissingSkills : defaultGaps;
-
-  const defaultRecent = [
-    {
-      candidate_name: 'Andi Pratama',
-      top_role: 'Backend Developer',
-      match_score: 84.5,
-      status_label: 'Siap (84.5%)',
-      is_qualified: true,
-      missing_skills: ['Redis', 'Kubernetes'],
-      created_at: 'Hari ini',
-    },
-    {
-      candidate_name: 'Salsabila Putri',
-      top_role: 'Data Analyst',
-      match_score: 86.0,
-      status_label: 'Siap (86.0%)',
-      is_qualified: true,
-      missing_skills: ['Power BI'],
-      created_at: 'Hari ini',
-    },
-  ];
-
-  const allRows = recentEvaluations.length > 0 ? recentEvaluations : defaultRecent;
+  const chartData = topMissingSkills;
+  const allRows = recentEvaluations;
   const filteredRows = allRows.filter((item) => {
     const name = (item.candidate_name || item.name || '').toLowerCase();
     const role = (item.top_role || item.role || '').toLowerCase();
@@ -79,10 +48,12 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
     return matchesSearch && matchesStatus;
   });
 
-  const prioritySkill = stats.top_priority_skill || chartData[0]?.skill || 'Docker & Cloud';
-  const totalEval = stats.total_evaluations_run || allRows.length;
-  const qualifiedPct = stats.qualified_percentage ?? 75.0;
-  const avgGap = stats.avg_gap_per_candidate ?? 1.8;
+  const rawPriority = stats?.top_priority_skill;
+  const hasPriority = Boolean(rawPriority && rawPriority !== '-');
+  const prioritySkill = hasPriority ? rawPriority : (chartData[0]?.skill || 'Belum ada data');
+  const totalEval = stats?.total_evaluations_run ?? allRows.length;
+  const qualifiedPct = stats?.qualified_percentage ?? 0;
+  const avgGap = stats?.avg_gap_per_candidate ?? 0;
 
   return (
     <div className="space-y-6">
@@ -149,7 +120,10 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
           </div>
           <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
             <div className="h-2 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
-              <div className="h-full w-[85%] rounded-full bg-[#072F1F]" />
+              <div
+                className="h-full rounded-full bg-[#072F1F] transition-all duration-500"
+                style={{ width: totalEval > 0 ? '100%' : '0%' }}
+              />
             </div>
           </div>
         </div>
@@ -239,42 +213,52 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
           </div>
 
           <div className="w-full h-[270px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 10, right: 12, left: -18, bottom: 12 }}>
-                <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#E9EFEF" />
-                <XAxis
-                  dataKey="skill"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: '#6C7E75', fontSize: 11, fontWeight: 600 }}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: '#6C7E75', fontSize: 11, fontWeight: 600 }}
-                  allowDecimals={false}
-                />
-                <Tooltip
-                  cursor={{ fill: 'rgba(180, 241, 5, 0.08)' }}
-                  contentStyle={{
-                    backgroundColor: '#051C12',
-                    borderColor: '#1A3E30',
-                    borderRadius: '14px',
-                    color: '#FFFFFF',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                  }}
-                />
-                <Bar dataKey="count" name="Kandidat Membutuhkan" radius={[8, 8, 0, 0]} maxBarSize={44}>
-                  {chartData.map((_, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={index % 2 === 0 ? '#072F1F' : '#B4F105'}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            {chartData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 10, right: 12, left: -18, bottom: 12 }}>
+                  <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#E9EFEF" />
+                  <XAxis
+                    dataKey="skill"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: '#6C7E75', fontSize: 11, fontWeight: 600 }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: '#6C7E75', fontSize: 11, fontWeight: 600 }}
+                    allowDecimals={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(180, 241, 5, 0.08)' }}
+                    contentStyle={{
+                      backgroundColor: '#051C12',
+                      borderColor: '#1A3E30',
+                      borderRadius: '14px',
+                      color: '#FFFFFF',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                    }}
+                  />
+                  <Bar dataKey="count" name="Kandidat Membutuhkan" radius={[8, 8, 0, 0]} maxBarSize={44}>
+                    {chartData.map((_, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={index % 2 === 0 ? '#072F1F' : '#B4F105'}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full rounded-[16px] border border-dashed border-[#CBD5E1] bg-[#F8FAF9] flex flex-col items-center justify-center text-center px-6">
+                <TrendingDown className="w-7 h-7 text-[#6C7E75] mb-2" />
+                <p className="text-sm font-bold text-[#0B130F]">Belum Ada Data Kesenjangan Keahlian</p>
+                <p className="text-xs text-[#6C7E75] mt-1 max-w-sm">
+                  Grafik distribusi skill gap akan terisi otomatis setelah kandidat menyelesaikan evaluasi CV di portal Web atau Mobile.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -286,35 +270,47 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
               <span className="spark-badge spark-badge-forest">Top {Math.min(5, chartData.length)}</span>
             </div>
 
-            <div className="space-y-4">
-              {chartData.slice(0, 5).map((item, idx) => {
-                const maxVal = Math.max(...chartData.map((d) => d.count), 1);
-                const pct = Math.max(15, Math.round((item.count / maxVal) * 100));
-                return (
-                  <div key={item.skill}>
-                    <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                      <span className="text-[#0B130F] truncate pr-2">{item.skill}</span>
-                      <span className="text-[#6C7E75] flex-shrink-0">{item.count} org</span>
+            {chartData.length > 0 ? (
+              <div className="space-y-4">
+                {chartData.slice(0, 5).map((item, idx) => {
+                  const maxVal = Math.max(...chartData.map((d) => d.count), 1);
+                  const pct = Math.max(15, Math.round((item.count / maxVal) * 100));
+                  return (
+                    <div key={item.skill}>
+                      <div className="flex items-center justify-between text-xs font-bold mb-1.5">
+                        <span className="text-[#0B130F] truncate pr-2">{item.skill}</span>
+                        <span className="text-[#6C7E75] flex-shrink-0">{item.count} org</span>
+                      </div>
+                      <div className="h-2.5 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${pct}%`,
+                            backgroundColor:
+                              idx === 0 ? '#F97316' : idx % 2 === 1 ? '#B4F105' : '#072F1F',
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="h-2.5 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{
-                          width: `${pct}%`,
-                          backgroundColor:
-                            idx === 0 ? '#F97316' : idx % 2 === 1 ? '#B4F105' : '#072F1F',
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="p-4 rounded-[14px] bg-[#F8FAF9] border border-[#E9EFEF] text-xs text-[#6C7E75] text-center">
+                Belum ada prioritas skill gap yang tercatat di database.
+              </div>
+            )}
           </div>
 
           <div className="mt-6 p-4 rounded-[16px] bg-[#E2E8DF] text-[#051C12] text-xs font-semibold leading-relaxed">
-            Rekomendasi HRD: Jadwalkan bootcamp internal untuk{' '}
-            <strong className="font-extrabold">{prioritySkill}</strong> pada kuartal ini.
+            {chartData.length > 0 ? (
+              <>
+                Rekomendasi HRD: Jadwalkan bootcamp internal untuk{' '}
+                <strong className="font-extrabold">{prioritySkill}</strong> pada kuartal ini.
+              </>
+            ) : (
+              'Rekomendasi prioritas pelatihan akan muncul otomatis setelah minimal satu evaluasi kandidat tercatat.'
+            )}
           </div>
         </div>
       </div>
@@ -428,7 +424,9 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
               {filteredRows.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-xs text-[#6C7E75] font-medium">
-                    Tidak ada data evaluasi yang cocok dengan filter pencarian.
+                    {allRows.length === 0
+                      ? 'Belum ada riwayat evaluasi kandidat di database.'
+                      : 'Tidak ada data evaluasi yang cocok dengan filter pencarian.'}
                   </td>
                 </tr>
               )}

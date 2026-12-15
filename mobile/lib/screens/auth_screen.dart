@@ -91,6 +91,12 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       final session = await ApiService.demoLogin(role);
       await widget.onAuthenticated(session);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMsg = e.toString().replaceAll('Exception: ', '');
+        });
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
