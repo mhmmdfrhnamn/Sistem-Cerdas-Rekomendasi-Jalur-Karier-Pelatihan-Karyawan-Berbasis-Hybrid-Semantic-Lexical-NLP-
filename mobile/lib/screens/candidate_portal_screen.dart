@@ -11,14 +11,12 @@ import '../widgets/profile_settings_sheet.dart';
 class CandidatePortalScreen extends StatefulWidget {
   final UserProfile currentUser;
   final Future<void> Function() onLogout;
-  final Future<void> Function(String role) onSwitchRole;
   final Future<void> Function(UserProfile updated)? onUserUpdated;
 
   const CandidatePortalScreen({
     super.key,
     required this.currentUser,
     required this.onLogout,
-    required this.onSwitchRole,
     this.onUserUpdated,
   });
 

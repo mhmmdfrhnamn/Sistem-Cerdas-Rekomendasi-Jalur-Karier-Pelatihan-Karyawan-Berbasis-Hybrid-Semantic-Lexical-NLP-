@@ -6,8 +6,13 @@ import '../services/session_storage.dart';
 
 class AuthScreen extends StatefulWidget {
   final Future<void> Function(AuthSessionModel session) onAuthenticated;
+  final String? initialError;
 
-  const AuthScreen({super.key, required this.onAuthenticated});
+  const AuthScreen({
+    super.key,
+    required this.onAuthenticated,
+    this.initialError,
+  });
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -23,6 +28,20 @@ class _AuthScreenState extends State<AuthScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _titleCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _errorMsg = widget.initialError;
+  }
+
+  @override
+  void didUpdateWidget(covariant AuthScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialError != null && widget.initialError != oldWidget.initialError) {
+      setState(() => _errorMsg = widget.initialError);
+    }
+  }
 
   @override
   void dispose() {

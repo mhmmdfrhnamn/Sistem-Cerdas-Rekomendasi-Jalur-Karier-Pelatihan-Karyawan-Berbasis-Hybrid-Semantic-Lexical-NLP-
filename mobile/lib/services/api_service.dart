@@ -3,6 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/talenta_models.dart';
 
+class UnauthorizedException implements Exception {
+  final String message;
+  const UnauthorizedException(this.message);
+
+  @override
+  String toString() => message;
+}
+
 class ApiService {
   /// Deteksi otomatis default URL FastAPI berdasarkan platform:
   /// - Android Emulator (non-web): http://10.0.2.2:8000/api
@@ -17,6 +25,24 @@ class ApiService {
 
   static String baseUrl = defaultBaseUrl();
   static String? accessToken;
+  static void Function(String message)? onUnauthorized;
+  static DateTime? _lastUnauthorizedAt;
+
+  static void _checkUnauthorized(http.Response res) {
+    if (res.statusCode != 401) return;
+    final msg = _extractError(
+      res,
+      'Sesi Anda telah berakhir. Silakan masuk kembali.',
+    );
+    accessToken = null;
+    final now = DateTime.now();
+    if (_lastUnauthorizedAt == null ||
+        now.difference(_lastUnauthorizedAt!) > const Duration(milliseconds: 1500)) {
+      _lastUnauthorizedAt = now;
+      onUnauthorized?.call(msg);
+    }
+    throw UnauthorizedException(msg);
+  }
 
   static void setBaseUrl(String url) {
     final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
@@ -170,6 +196,18 @@ class ApiService {
     throw Exception(_extractError(res, 'Mode Demo 1-Klik tidak tersedia atau server belum terhubung'));
   }
 
+  static Future<UserProfile> getMe() async {
+    final uri = Uri.parse('$baseUrl/auth/me');
+    final res = await http
+        .get(uri, headers: _headers)
+        .timeout(const Duration(seconds: 6));
+    _checkUnauthorized(res);
+    if (res.statusCode == 200) {
+      return UserProfile.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+    }
+    throw Exception(_extractError(res, 'Gagal memverifikasi sesi akun'));
+  }
+
   static Future<UserProfile> updateProfile({
     String? fullName,
     String? currentTitle,
@@ -182,6 +220,7 @@ class ApiService {
     final res = await http
         .put(uri, headers: _headers, body: jsonEncode(body))
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 200) {
       return UserProfile.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     }
@@ -203,6 +242,7 @@ class ApiService {
           }),
         )
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 200) {
       final parsed = jsonDecode(res.body) as Map<String, dynamic>;
       final newToken = parsed['access_token']?.toString();
@@ -222,6 +262,7 @@ class ApiService {
     final res = await http
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
+    _checkUnauthorized(res);
     if (res.statusCode == 200) {
       final list = jsonDecode(res.body) as List<dynamic>;
       return list
@@ -253,6 +294,7 @@ class ApiService {
           }),
         )
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 201 || res.statusCode == 200) {
       return UserProfile.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     }
@@ -271,6 +313,7 @@ class ApiService {
           body: jsonEncode({'role': role}),
         )
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 200) {
       return UserProfile.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     }
@@ -282,6 +325,7 @@ class ApiService {
     final res = await http
         .delete(uri, headers: _headers)
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 200 || res.statusCode == 204) {
       if (res.body.isNotEmpty) {
         try {
@@ -324,6 +368,7 @@ class ApiService {
 
     final streamed = await request.send().timeout(const Duration(seconds: 25));
     final res = await http.Response.fromStream(streamed);
+    _checkUnauthorized(res);
 
     if (res.statusCode == 200) {
       return AnalysisResultModel.fromJson(
@@ -354,6 +399,7 @@ class ApiService {
           }),
         )
         .timeout(const Duration(seconds: 15));
+    _checkUnauthorized(res);
 
     if (res.statusCode == 200) {
       return AnalysisResultModel.fromJson(
@@ -371,6 +417,7 @@ class ApiService {
     final res = await http
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
+    _checkUnauthorized(res);
     if (res.statusCode == 200) {
       final list = jsonDecode(res.body) as List<dynamic>;
       return list
@@ -385,6 +432,7 @@ class ApiService {
     final res = await http
         .delete(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
+    _checkUnauthorized(res);
     if (res.statusCode != 200 && res.statusCode != 204) {
       throw Exception(_extractError(res, 'Gagal menghapus riwayat'));
     }
@@ -429,6 +477,7 @@ class ApiService {
           }),
         )
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 201 || res.statusCode == 200) {
       return JobRoleModel.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     }
@@ -457,6 +506,7 @@ class ApiService {
           }),
         )
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 200) {
       return JobRoleModel.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     }
@@ -468,6 +518,7 @@ class ApiService {
     final res = await http
         .delete(uri, headers: _headers)
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 200 || res.statusCode == 204) {
       if (res.body.isNotEmpty) {
         try {
@@ -523,6 +574,7 @@ class ApiService {
           }),
         )
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 201 || res.statusCode == 200) {
       return CourseModel.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     }
@@ -553,6 +605,7 @@ class ApiService {
           }),
         )
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 200) {
       return CourseModel.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     }
@@ -564,6 +617,7 @@ class ApiService {
     final res = await http
         .delete(uri, headers: _headers)
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode != 200 && res.statusCode != 204) {
       throw Exception(_extractError(res, 'Gagal menghapus kursus'));
     }
@@ -603,6 +657,7 @@ class ApiService {
           }),
         )
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 201 || res.statusCode == 200) {
       return SkillTaxonomyModel.fromJson(
         jsonDecode(res.body) as Map<String, dynamic>,
@@ -629,6 +684,7 @@ class ApiService {
           }),
         )
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode == 200) {
       return SkillTaxonomyModel.fromJson(
         jsonDecode(res.body) as Map<String, dynamic>,
@@ -642,6 +698,7 @@ class ApiService {
     final res = await http
         .delete(uri, headers: _headers)
         .timeout(const Duration(seconds: 10));
+    _checkUnauthorized(res);
     if (res.statusCode != 200 && res.statusCode != 204) {
       throw Exception(_extractError(res, 'Gagal menghapus kata kunci keahlian'));
     }
@@ -655,6 +712,7 @@ class ApiService {
     final res = await http
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
+    _checkUnauthorized(res);
     if (res.statusCode == 200) {
       return jsonDecode(res.body) as Map<String, dynamic>;
     }

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-16 06:31:04",
+  "timestamp": "2026-12-16 06:47:38",
   "methods": {
     "ai_evaluation": {
       "0.35": {
@@ -8,7 +8,7 @@
         "precision_at_1_pct": 100.0,
         "recall_at_3_pct": 100.0,
         "mrr": 1.0,
-        "avg_latency_ms": 5.31
+        "avg_latency_ms": 6.14
       },
       "0.6": {
         "n_samples": 16,
@@ -16,7 +16,7 @@
         "precision_at_1_pct": 100.0,
         "recall_at_3_pct": 100.0,
         "mrr": 1.0,
-        "avg_latency_ms": 4.08
+        "avg_latency_ms": 3.38
       },
       "0.85": {
         "n_samples": 16,
@@ -24,7 +24,7 @@
         "precision_at_1_pct": 93.75,
         "recall_at_3_pct": 100.0,
         "mrr": 0.9688,
-        "avg_latency_ms": 3.6
+        "avg_latency_ms": 3.48
       }
     },
     "performance_load": {
@@ -32,11 +32,11 @@
       "concurrency": 5,
       "success_count": 50,
       "error_rate_pct": 0.0,
-      "min_ms": 22.63,
-      "mean_ms": 60.37,
-      "p95_ms": 86.84,
-      "max_ms": 105.64,
-      "throughput_rps": 80.67
+      "min_ms": 9.0,
+      "mean_ms": 36.08,
+      "p95_ms": 65.52,
+      "max_ms": 81.32,
+      "throughput_rps": 135.13
     }
   },
   "cases": [
@@ -56,16 +56,16 @@
       "expected": "6 skill kanonikal terdeteksi",
       "actual": "Detected (6): ['Docker', 'FastAPI', 'Git', 'PostgreSQL', 'Python', 'REST API']",
       "status": "PASS",
-      "duration_ms": 5.15
+      "duration_ms": 4.28
     },
     {
       "method": "White-Box & AI",
       "id": "AI-01",
       "scenario": "Benchmark N=16 CV (alpha=0.60 Seimbang)",
       "expected": "F1>=88%, P@1>=80%, R@3>=85%",
-      "actual": "Macro F1=98.63%, P@1=100.0%, R@3=100.0%, MRR=1.0, Avg=4.08ms",
+      "actual": "Macro F1=98.63%, P@1=100.0%, R@3=100.0%, MRR=1.0, Avg=3.38ms",
       "status": "PASS",
-      "duration_ms": 4.08
+      "duration_ms": 3.38
     },
     {
       "method": "White-Box & AI",
@@ -92,7 +92,7 @@
       "expected": "Normalized=6 unik & Backend Developer lexical >= 50%",
       "actual": "Norm=['Python', 'FastAPI', 'PostgreSQL', 'Docker', 'Git', 'CustomSkillX'], Top=Backend Developer(62.5%)",
       "status": "PASS",
-      "duration_ms": 9.39
+      "duration_ms": 3.92
     },
     {
       "method": "White-Box & AI",
@@ -101,7 +101,7 @@
       "expected": "NewDomain>=0.8 > Unrelated & StopwordsOnly==0.0",
       "actual": "NewDomain=[1.0, 0.0], IDStopwords=0.0",
       "status": "PASS",
-      "duration_ms": 4.55
+      "duration_ms": 2.76
     },
     {
       "method": "Black-Box",
@@ -110,7 +110,7 @@
       "expected": "HTTP 401",
       "actual": "HTTP 401",
       "status": "PASS",
-      "duration_ms": 51.19
+      "duration_ms": 43.27
     },
     {
       "method": "Black-Box",
@@ -119,7 +119,7 @@
       "expected": "HTTP 200 + Bearer Token",
       "actual": "HTTP 200, Role=admin",
       "status": "PASS",
-      "duration_ms": 39.8
+      "duration_ms": 41.85
     },
     {
       "method": "Black-Box",
@@ -128,7 +128,7 @@
       "expected": "HTTP 400",
       "actual": "HTTP 400",
       "status": "PASS",
-      "duration_ms": 3.56
+      "duration_ms": 3.68
     },
     {
       "method": "Black-Box",
@@ -137,7 +137,7 @@
       "expected": "HTTP 400 Rejected",
       "actual": "HTTP 400",
       "status": "PASS",
-      "duration_ms": 12.46
+      "duration_ms": 3.96
     },
     {
       "method": "Black-Box",
@@ -146,7 +146,7 @@
       "expected": "HTTP 400 Rejected",
       "actual": "HTTP 400",
       "status": "PASS",
-      "duration_ms": 31.0
+      "duration_ms": 29.31
     },
     {
       "method": "Black-Box",
@@ -155,7 +155,7 @@
       "expected": "HTTP 200 & is_scanned_pdf=True",
       "actual": "HTTP 200, is_scanned_pdf=True",
       "status": "PASS",
-      "duration_ms": 534.92
+      "duration_ms": 237.55
     },
     {
       "method": "Black-Box",
@@ -164,7 +164,7 @@
       "expected": "HTTP 200, Top1=Backend Developer",
       "actual": "HTTP 200, Skills=9, Top1=Backend Developer",
       "status": "PASS",
-      "duration_ms": 54.91
+      "duration_ms": 41.9
     },
     {
       "method": "Black-Box",
@@ -173,7 +173,7 @@
       "expected": "HTTP 400 Rejected",
       "actual": "HTTP 400",
       "status": "PASS",
-      "duration_ms": 3.21
+      "duration_ms": 2.92
     },
     {
       "method": "Black-Box",
@@ -182,7 +182,7 @@
       "expected": "HTTP 404 Not Found",
       "actual": "HTTP 404",
       "status": "PASS",
-      "duration_ms": 10.42
+      "duration_ms": 3.57
     },
     {
       "method": "Black-Box",
@@ -191,7 +191,7 @@
       "expected": "Semua ditolak HTTP 422",
       "actual": "BadEmail=422, WeakPw=422, NoNum=422",
       "status": "PASS",
-      "duration_ms": 6.79
+      "duration_ms": 5.8
     },
     {
       "method": "Black-Box",
@@ -200,7 +200,7 @@
       "expected": "SpoofPDF=400; Alpha/Role/Tax/Limit=422",
       "actual": "Spoof=400, AlphaS=422, AlphaP=422, Role=422, Tax=422, Limit=422",
       "status": "PASS",
-      "duration_ms": 25.34
+      "duration_ms": 17.64
     },
     {
       "method": "Black-Box",
@@ -209,7 +209,7 @@
       "expected": "Soft=200(archived,is_active=False) lalu Hard=200(deleted)",
       "actual": "TopRole=role_fk_test_s104, Soft=200(soft), Hard=200(hard)",
       "status": "PASS",
-      "duration_ms": 50.32
+      "duration_ms": 43.99
     },
     {
       "method": "Black-Box",
@@ -218,7 +218,7 @@
       "expected": "HTTP 200, Normalized -> Top1=Backend Developer, Lexical>=60%",
       "actual": "HTTP 200, Top1=Backend Developer, Lex=75.0%, Skills=['Docker', 'FastAPI', 'Git', 'PostgreSQL', 'Python', 'REST API']",
       "status": "PASS",
-      "duration_ms": 7.98
+      "duration_ms": 8.24
     },
     {
       "method": "Black-Box",
@@ -227,7 +227,7 @@
       "expected": "OldTok=401, NewTok=200, ReLogin=401/200, Patch=200, Del=200",
       "actual": "C=201, P=200, Pw=400/200, Revoke=401/200, Del=200",
       "status": "PASS",
-      "duration_ms": 307.89
+      "duration_ms": 310.98
     },
     {
       "method": "Security RBAC",
@@ -351,7 +351,7 @@
       "id": "SEC-14",
       "scenario": "Guard include_inactive, OWASP Security Headers, & Register Rate Limiter",
       "expected": "Anon/Emp=403, Admin=200, Headers OK, Register 429+Retry-After",
-      "actual": "Inact(Anon=403,Emp=403,Adm=200), SecHdrs=True, Reg429=True(Retry=58)",
+      "actual": "Inact(Anon=403,Emp=403,Adm=200), SecHdrs=True, Reg429=True(Retry=59)",
       "status": "PASS",
       "duration_ms": 0.0
     },
@@ -387,9 +387,9 @@
       "id": "PERF-01",
       "scenario": "50 Concurrent Inference Requests (5 Workers)",
       "expected": "Error=0%, P95<=3000ms",
-      "actual": "Success=50/50, Mean=60.37ms, P95=86.84ms, Max=105.64ms, RPS=80.67 req/s",
+      "actual": "Success=50/50, Mean=36.08ms, P95=65.52ms, Max=81.32ms, RPS=135.13 req/s",
       "status": "PASS",
-      "duration_ms": 60.37
+      "duration_ms": 36.08
     }
   ],
   "totals": {

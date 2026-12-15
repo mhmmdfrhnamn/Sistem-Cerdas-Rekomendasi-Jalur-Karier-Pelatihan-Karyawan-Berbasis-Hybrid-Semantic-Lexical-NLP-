@@ -28,15 +28,34 @@ class TalentaArchitectMobileApp extends StatefulWidget {
 class _TalentaArchitectMobileAppState extends State<TalentaArchitectMobileApp> {
   UserProfile? _currentUser;
   bool _isBootstrapping = true;
+  String? _sessionNotice;
 
   @override
   void initState() {
     super.initState();
+    ApiService.onUnauthorized = _handleUnauthorized;
     if (widget.skipSessionRestore) {
       _isBootstrapping = false;
     } else {
       _restoreSavedSession();
     }
+  }
+
+  @override
+  void dispose() {
+    if (ApiService.onUnauthorized == _handleUnauthorized) {
+      ApiService.onUnauthorized = null;
+    }
+    super.dispose();
+  }
+
+  void _handleUnauthorized(String message) {
+    SessionStorage.clearSession();
+    if (!mounted) return;
+    setState(() {
+      _currentUser = null;
+      _sessionNotice = message;
+    });
   }
 
   Future<void> _restoreSavedSession() async {
@@ -49,10 +68,33 @@ class _TalentaArchitectMobileAppState extends State<TalentaArchitectMobileApp> {
       final session = await SessionStorage.loadSession();
       if (session != null) {
         ApiService.accessToken = session.accessToken;
-        if (mounted) {
-          setState(() {
-            _currentUser = session.user;
-          });
+        try {
+          // Verifikasi validitas token & segarkan profil/role terbaru ke /api/auth/me
+          final freshUser = await ApiService.getMe();
+          await SessionStorage.saveSession(freshUser, session.accessToken);
+          if (mounted) {
+            setState(() {
+              _currentUser = freshUser;
+              _sessionNotice = null;
+            });
+          }
+        } on UnauthorizedException catch (e) {
+          // Token kedaluwarsa / dicabut: bersihkan sesi & arahkan ke layar login
+          ApiService.accessToken = null;
+          await SessionStorage.clearSession();
+          if (mounted) {
+            setState(() {
+              _currentUser = null;
+              _sessionNotice = e.message;
+            });
+          }
+        } catch (_) {
+          // Kegagalan jaringan sementara (offline): pulihkan sesi lokal agar user tetap bisa cek/ubah URL server
+          if (mounted) {
+            setState(() {
+              _currentUser = session.user;
+            });
+          }
         }
       }
     } finally {
@@ -68,6 +110,7 @@ class _TalentaArchitectMobileAppState extends State<TalentaArchitectMobileApp> {
     if (!mounted) return;
     setState(() {
       _currentUser = session.user;
+      _sessionNotice = null;
     });
   }
 
@@ -77,18 +120,7 @@ class _TalentaArchitectMobileAppState extends State<TalentaArchitectMobileApp> {
     if (!mounted) return;
     setState(() {
       _currentUser = null;
-    });
-  }
-
-  Future<void> _handleSwitchRole(String targetRole) async {
-    final switchedSession = await ApiService.demoLogin(targetRole);
-    await SessionStorage.saveSession(
-      switchedSession.user,
-      switchedSession.accessToken,
-    );
-    if (!mounted) return;
-    setState(() {
-      _currentUser = switchedSession.user;
+      _sessionNotice = null;
     });
   }
 
@@ -148,14 +180,16 @@ class _TalentaArchitectMobileAppState extends State<TalentaArchitectMobileApp> {
     }
 
     if (_currentUser == null) {
-      return AuthScreen(onAuthenticated: _handleAuthenticated);
+      return AuthScreen(
+        onAuthenticated: _handleAuthenticated,
+        initialError: _sessionNotice,
+      );
     }
 
     if (_currentUser!.role == 'hrd' || _currentUser!.role == 'admin') {
       return AdminHrdPortalScreen(
         currentUser: _currentUser!,
         onLogout: _handleLogout,
-        onSwitchRole: _handleSwitchRole,
         onUserUpdated: _handleUserUpdated,
       );
     }
@@ -163,7 +197,6 @@ class _TalentaArchitectMobileAppState extends State<TalentaArchitectMobileApp> {
     return CandidatePortalScreen(
       currentUser: _currentUser!,
       onLogout: _handleLogout,
-      onSwitchRole: _handleSwitchRole,
       onUserUpdated: _handleUserUpdated,
     );
   }

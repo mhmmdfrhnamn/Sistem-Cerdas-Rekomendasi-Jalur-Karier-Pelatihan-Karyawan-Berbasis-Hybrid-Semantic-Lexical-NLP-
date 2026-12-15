@@ -26,7 +26,9 @@ class SessionStorage {
       final prefs = await SharedPreferences.getInstance();
       final userRaw = prefs.getString(_keyUser);
       final token = prefs.getString(_keyToken) ?? '';
-      if (userRaw == null || userRaw.isEmpty) return null;
+      if (userRaw == null || userRaw.isEmpty || token.trim().isEmpty) {
+        return null;
+      }
       final decoded = jsonDecode(userRaw);
       if (decoded is Map<String, dynamic>) {
         return AuthSessionModel(
