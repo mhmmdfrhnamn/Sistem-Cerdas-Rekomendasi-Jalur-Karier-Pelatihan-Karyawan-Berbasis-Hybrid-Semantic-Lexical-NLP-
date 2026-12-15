@@ -60,7 +60,7 @@ def run_api_tests():
 
         # 3. Test Roles & CRUD
         print("\n[Uji 3] Menguji Endpoint Master Roles & CRUD (/api/roles)...")
-        roles = get_all_roles(include_inactive=False, db=db)
+        roles = get_all_roles(include_inactive=False, current_user=None, db=db)
         assert len(roles) >= 16
         temp_role = create_role(
             payload=JobRoleCreate(

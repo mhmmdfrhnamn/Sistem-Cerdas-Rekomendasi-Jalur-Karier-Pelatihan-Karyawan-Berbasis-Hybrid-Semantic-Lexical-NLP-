@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from app.schemas.course import CourseResponse
@@ -22,6 +22,49 @@ class ManualSkillsAnalysisRequest(BaseModel):
     user_context: Optional[str] = None
     alpha_weight: Optional[float] = 0.6
     save_history: Optional[bool] = True
+
+    @field_validator("alpha_weight")
+    @classmethod
+    def validate_alpha_weight(cls, v: Optional[float]) -> Optional[float]:
+        if v is None:
+            return 0.6
+        if v < 0.0 or v > 1.0:
+            raise ValueError("Bobot alpha_weight harus berada di rentang 0.0 hingga 1.0.")
+        return v
+
+    @field_validator("skills")
+    @classmethod
+    def validate_skills(cls, v: List[str]) -> List[str]:
+        if len(v) > 100:
+            raise ValueError("Jumlah keahlian maksimal 100 item per permintaan.")
+        cleaned: List[str] = []
+        for item in v:
+            s = item.strip()
+            if not s:
+                continue
+            if len(s) > 80:
+                raise ValueError("Setiap nama keahlian maksimal 80 karakter.")
+            cleaned.append(s)
+        return cleaned
+
+    @field_validator("candidate_name")
+    @classmethod
+    def validate_candidate_name(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if len(cleaned) > 100:
+            raise ValueError("Nama kandidat maksimal 100 karakter.")
+        return cleaned or "Kandidat Mandiri"
+
+    @field_validator("user_context")
+    @classmethod
+    def validate_user_context(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        if len(v) > 10000:
+            raise ValueError("Konteks profil maksimal 10.000 karakter.")
+        return v
 
 class AnalysisHistoryItem(BaseModel):
     id: str

@@ -1,31 +1,20 @@
 import uuid
-from fastapi import APIRouter, Depends, UploadFile, File, Form, Header, HTTPException, Query, status
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from typing import Optional, List
 
 from app.database import get_db
 from app.models import AnalysisRecord, SkillTaxonomy, User
 from app.schemas.analysis import AnalysisResponse, ManualSkillsAnalysisRequest, AnalysisHistoryItem
-from app.api.auth import decode_access_token
+from app.api.auth import get_current_user, get_optional_current_user
 from app.engine.pdf_parser import PDFParser
 from app.engine.taxonomy_matcher import TaxonomyMatcher
 from app.engine.hybrid_matcher import HybridMatcher
 
 router = APIRouter(prefix="/analyze", tags=["Analisis & Inferensi Rekomendasi"])
 
-
-def _get_optional_current_user(
-    authorization: Optional[str] = Header(None),
-    db: Session = Depends(get_db),
-) -> Optional[User]:
-    """Membaca user aktif dari Bearer token jika tersedia (untuk isolasi data per-user)."""
-    if not authorization or not authorization.lower().startswith("bearer "):
-        return None
-    token = authorization.split(" ", 1)[1].strip()
-    data = decode_access_token(token)
-    if not data:
-        return None
-    return db.query(User).filter(User.id == data.get("sub")).first()
+MAX_PDF_BYTES = 5 * 1024 * 1024  # 5 MB
+PDF_MAGIC_HEADER = b"%PDF-"
 
 
 def _get_live_taxonomy_data(db: Session):
@@ -45,37 +34,45 @@ def _get_live_taxonomy_data(db: Session):
 @router.post("/resume", response_model=AnalysisResponse)
 async def analyze_pdf_resume(
     file: UploadFile = File(...),
-    candidate_name: Optional[str] = Form("Kandidat Anonim"),
-    alpha_weight: Optional[float] = Form(0.6),
+    candidate_name: Optional[str] = Form("Kandidat Anonim", max_length=100),
+    alpha_weight: float = Form(0.6, ge=0.0, le=1.0),
     user_id: Optional[str] = Form(None),
-    current_user: Optional[User] = Depends(_get_optional_current_user),
+    current_user: Optional[User] = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     """
     Endpoint utama untuk menerima berkas resume PDF:
-    1. Validasi ekstensi dan tipe file
+    1. Validasi ekstensi, ukuran (bounded read <= 5 MB), dan magic bytes %PDF-
     2. Ekstraksi teks & Redaksi data pribadi (PII)
     3. Deteksi keahlian kanonikal via kamus taksonomi terbaru di database
     4. Evaluasi kemiripan hibrida (Hybrid Semantic-Lexical Matching)
-    5. Penyimpanan riwayat analisis ke database sesuai pemilik akun
+    5. Penyimpanan riwayat analisis ke database sesuai pemilik akun terautentikasi
     """
-    if not file.filename.lower().endswith(".pdf"):
+    filename = (file.filename or "").strip()
+    if not filename.lower().endswith(".pdf"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Format berkas tidak didukung. Harap unggah berkas resume berformat PDF (.pdf).",
         )
 
-    content = await file.read()
-    if len(content) > 5 * 1024 * 1024:
+    content = await file.read(MAX_PDF_BYTES + 1)
+    if len(content) > MAX_PDF_BYTES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Ukuran berkas melebihi batas maksimal 5 MB.",
         )
+    if not content.startswith(PDF_MAGIC_HEADER):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Berkas tidak valid: konten bukan dokumen PDF asli (%PDF-).",
+        )
+
+    clean_candidate_name = (candidate_name or "Kandidat Anonim").strip() or "Kandidat Anonim"
 
     parse_result = PDFParser.extract_text_from_bytes(content)
     if parse_result.get("is_scanned"):
         return AnalysisResponse(
-            candidate_name=candidate_name,
+            candidate_name=clean_candidate_name,
             is_scanned_pdf=True,
             warning="Dokumen PDF berupa hasil scan/gambar tanpa lapisan teks. Silakan gunakan fitur input keahlian manual di bawah.",
             total_skills_detected=0,
@@ -106,14 +103,14 @@ async def analyze_pdf_resume(
     top_role_title = top_recs[0]["role_title"] if top_recs else "Tidak ada"
     top_score = top_recs[0]["overall_match_percentage"] if top_recs else 0.0
 
-    # Prioritaskan user_id dari sesi autentikasi Bearer agar riwayat selalu terisolasi per akun
-    resolved_user_id = current_user.id if current_user else user_id
+    # Hanya ikat user_id dari sesi Bearer terverifikasi (cegah injeksi riwayat ke akun lain oleh anonim)
+    resolved_user_id = current_user.id if current_user else None
 
     record_id = f"anl_{uuid.uuid4().hex[:10]}"
     new_record = AnalysisRecord(
         id=record_id,
         user_id=resolved_user_id,
-        candidate_name=candidate_name,
+        candidate_name=clean_candidate_name,
         extracted_skills=extracted_skills,
         top_role_id=top_role_id,
         top_role_title=top_role_title,
@@ -128,7 +125,7 @@ async def analyze_pdf_resume(
 
     return AnalysisResponse(
         record_id=record_id,
-        candidate_name=candidate_name,
+        candidate_name=clean_candidate_name,
         is_scanned_pdf=False,
         warning=None
         if extracted_skills
@@ -146,7 +143,7 @@ async def analyze_pdf_resume(
 @router.post("/skills", response_model=AnalysisResponse)
 def analyze_manual_skills(
     payload: ManualSkillsAnalysisRequest,
-    current_user: Optional[User] = Depends(_get_optional_current_user),
+    current_user: Optional[User] = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     """
@@ -159,7 +156,8 @@ def analyze_manual_skills(
             detail="Daftar keahlian tidak boleh kosong.",
         )
 
-    hybrid = HybridMatcher(db=db, alpha=payload.alpha_weight or 0.6)
+    alpha = 0.6 if payload.alpha_weight is None else payload.alpha_weight
+    hybrid = HybridMatcher(db=db, alpha=alpha)
     match_result = hybrid.match(
         user_skills=payload.skills,
         user_context_text=payload.user_context,
@@ -168,7 +166,7 @@ def analyze_manual_skills(
 
     top_recs = match_result["top_recommendations"]
     record_id = None
-    resolved_user_id = current_user.id if current_user else payload.user_id
+    resolved_user_id = current_user.id if current_user else None
 
     if payload.save_history and top_recs:
         record_id = f"anl_{uuid.uuid4().hex[:10]}"
@@ -205,27 +203,28 @@ def analyze_manual_skills(
 
 @router.get("/history", response_model=List[AnalysisHistoryItem])
 def get_analysis_history(
-    user_id: Optional[str] = Query(None, description="Filter riwayat berdasarkan ID pengguna"),
-    limit: int = Query(30, description="Batas jumlah riwayat yang ditampilkan"),
-    current_user: Optional[User] = Depends(_get_optional_current_user),
+    user_id: Optional[str] = Query(None, description="Filter riwayat berdasarkan ID pengguna (Khusus HRD/Admin)"),
+    limit: int = Query(30, ge=1, le=100, description="Batas jumlah riwayat yang ditampilkan (1-100)"),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """
-    Mengambil daftar riwayat evaluasi kecocokan CV / Keahlian dengan isolasi RBAC:
+    Mengambil daftar riwayat evaluasi kecocokan CV / Keahlian dengan autentikasi wajib & isolasi RBAC:
     - Role 'employee' (Kandidat): HANYA boleh melihat riwayat milik dirinya sendiri.
-    - Role 'hrd' & 'admin': Boleh melihat seluruh riwayat evaluasi kandidat.
+    - Role 'hrd' & 'admin': Boleh melihat seluruh riwayat evaluasi kandidat (atau filter user_id).
     """
     query = db.query(AnalysisRecord)
 
-    if current_user is not None:
-        if current_user.role == "employee":
-            query = query.filter(AnalysisRecord.user_id == current_user.id)
-        elif user_id:
+    if current_user.role == "employee":
+        query = query.filter(AnalysisRecord.user_id == current_user.id)
+    elif current_user.role in ("hrd", "admin"):
+        if user_id:
             query = query.filter(AnalysisRecord.user_id == user_id)
-    elif user_id:
-        query = query.filter(AnalysisRecord.user_id == user_id)
     else:
-        return []
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Akses ditolak untuk peran akun ini.",
+        )
 
     return query.order_by(AnalysisRecord.created_at.desc()).limit(limit).all()
 
@@ -233,22 +232,24 @@ def get_analysis_history(
 @router.delete("/history/{record_id}")
 def delete_analysis_history(
     record_id: str,
-    current_user: Optional[User] = Depends(_get_optional_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Menghapus satu entri riwayat analisis (hanya pemilik riwayat atau Admin/HRD)"""
+    """Menghapus satu entri riwayat analisis (wajib login; hanya pemilik riwayat atau Admin/HRD)"""
     record = db.query(AnalysisRecord).filter(AnalysisRecord.id == record_id).first()
     if not record:
         raise HTTPException(status_code=404, detail="Riwayat analisis tidak ditemukan.")
 
-    if (
-        current_user is not None
-        and current_user.role == "employee"
-        and record.user_id != current_user.id
-    ):
+    if current_user.role == "employee":
+        if record.user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Akses ditolak: Anda hanya dapat menghapus riwayat analisis milik Anda sendiri.",
+            )
+    elif current_user.role not in ("hrd", "admin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Akses ditolak: Anda hanya dapat menghapus riwayat analisis milik Anda sendiri.",
+            detail="Akses ditolak untuk peran akun ini.",
         )
 
     db.delete(record)

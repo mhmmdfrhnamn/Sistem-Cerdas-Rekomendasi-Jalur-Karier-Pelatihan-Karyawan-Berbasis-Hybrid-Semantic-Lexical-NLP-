@@ -7,7 +7,7 @@ import json
 import threading
 import time
 from collections import defaultdict, deque
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Deque, Dict, List, Optional, Tuple
 from fastapi import APIRouter, Depends, HTTPException, Header, Request, status
 from sqlalchemy.orm import Session
@@ -27,42 +27,85 @@ router = APIRouter(prefix="/auth", tags=["Autentikasi & Manajemen Akun"])
 
 
 class _LoginRateLimiter:
-    """Thread-safe sliding-window rate limiter untuk mencegah brute-force login."""
+    """Thread-safe sliding-window rate limiter untuk mencegah brute-force & password spraying."""
 
-    def __init__(self, max_failures: int = 5, window_seconds: int = 60):
+    def __init__(
+        self,
+        max_failures: int = 5,
+        max_ip_failures: int = 20,
+        window_seconds: int = 60,
+    ):
         self.max_failures = max_failures
+        self.max_ip_failures = max_ip_failures
         self.window_seconds = window_seconds
         self._lock = threading.Lock()
         self._failures: Dict[Tuple[str, str], Deque[float]] = defaultdict(deque)
+        self._ip_failures: Dict[str, Deque[float]] = defaultdict(deque)
 
     def _prune(self, bucket: Deque[float], now: float) -> None:
         cutoff = now - self.window_seconds
         while bucket and bucket[0] < cutoff:
             bucket.popleft()
 
-    def check_allowed(self, key: Tuple[str, str]) -> Optional[int]:
+    def check_allowed(self, client_ip: str, email_key: str) -> Optional[int]:
         now = time.monotonic()
+        pair_key = (client_ip, email_key)
         with self._lock:
-            bucket = self._failures[key]
-            self._prune(bucket, now)
-            if len(bucket) >= self.max_failures:
-                retry_after = max(1, int(self.window_seconds - (now - bucket[0])))
-                return retry_after
+            pair_bucket = self._failures[pair_key]
+            self._prune(pair_bucket, now)
+            if len(pair_bucket) >= self.max_failures:
+                return max(1, int(self.window_seconds - (now - pair_bucket[0])))
+
+            ip_bucket = self._ip_failures[client_ip]
+            self._prune(ip_bucket, now)
+            if len(ip_bucket) >= self.max_ip_failures:
+                return max(1, int(self.window_seconds - (now - ip_bucket[0])))
             return None
 
-    def record_failure(self, key: Tuple[str, str]) -> None:
+    def record_failure(self, client_ip: str, email_key: str) -> None:
+        now = time.monotonic()
+        pair_key = (client_ip, email_key)
+        with self._lock:
+            pair_bucket = self._failures[pair_key]
+            self._prune(pair_bucket, now)
+            pair_bucket.append(now)
+
+            ip_bucket = self._ip_failures[client_ip]
+            self._prune(ip_bucket, now)
+            ip_bucket.append(now)
+
+    def reset(self, client_ip: str, email_key: str) -> None:
+        with self._lock:
+            self._failures.pop((client_ip, email_key), None)
+
+
+class _IPActionRateLimiter:
+    """Thread-safe sliding-window rate limiter berbasis IP untuk endpoint publik (mis. registrasi)."""
+
+    def __init__(self, max_requests: int = 10, window_seconds: int = 60):
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+        self._lock = threading.Lock()
+        self._hits: Dict[str, Deque[float]] = defaultdict(deque)
+
+    def _prune(self, bucket: Deque[float], now: float) -> None:
+        cutoff = now - self.window_seconds
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+
+    def consume(self, client_ip: str) -> Optional[int]:
         now = time.monotonic()
         with self._lock:
-            bucket = self._failures[key]
+            bucket = self._hits[client_ip]
             self._prune(bucket, now)
+            if len(bucket) >= self.max_requests:
+                return max(1, int(self.window_seconds - (now - bucket[0])))
             bucket.append(now)
-
-    def reset(self, key: Tuple[str, str]) -> None:
-        with self._lock:
-            self._failures.pop(key, None)
+            return None
 
 
-_login_rate_limiter = _LoginRateLimiter(max_failures=5, window_seconds=60)
+_login_rate_limiter = _LoginRateLimiter(max_failures=5, max_ip_failures=20, window_seconds=60)
+_register_rate_limiter = _IPActionRateLimiter(max_requests=10, window_seconds=60)
 
 def hash_password(password: str) -> str:
     """
@@ -105,7 +148,7 @@ def create_access_token(user: User, expires_days: int = 7) -> str:
         "email": user.email,
         "role": user.role,
         "full_name": user.full_name,
-        "exp": (datetime.utcnow() + timedelta(days=expires_days)).isoformat()
+        "exp": (datetime.now(timezone.utc) + timedelta(days=expires_days)).isoformat()
     }
     raw_json = json.dumps(payload).encode("utf-8")
     b64_payload = base64.urlsafe_b64encode(raw_json).decode("utf-8").rstrip("=")
@@ -124,16 +167,31 @@ def decode_access_token(token: str) -> Optional[dict]:
         padded = b64_payload + "=" * (-len(b64_payload) % 4)
         payload = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
 
-        # Validasi masa berlaku token (expiration check)
+        # Validasi masa berlaku token (timezone-aware UTC expiration check)
         exp_str = payload.get("exp")
         if exp_str:
             exp_dt = datetime.fromisoformat(exp_str)
-            if datetime.utcnow() > exp_dt:
+            if exp_dt.tzinfo is None:
+                exp_dt = exp_dt.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) > exp_dt:
                 return None
 
         return payload
     except Exception:
         return None
+
+def get_optional_current_user(
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(get_db)
+) -> Optional[User]:
+    """Dependency FastAPI opsional: mengembalikan User aktif jika Bearer token valid, selain itu None."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return None
+    token = authorization.split(" ", 1)[1].strip()
+    data = decode_access_token(token)
+    if not data:
+        return None
+    return db.query(User).filter(User.id == data.get("sub")).first()
 
 def get_current_user(
     authorization: Optional[str] = Header(None),
@@ -182,9 +240,8 @@ def login_user(
     """Masuk menggunakan alamat email dan kata sandi (dilengkapi proteksi rate limiting)"""
     client_ip = request.client.host if (request is not None and request.client) else "local"
     email_key = payload.email.strip().lower()
-    rate_key = (client_ip, email_key)
 
-    retry_after = _login_rate_limiter.check_allowed(rate_key)
+    retry_after = _login_rate_limiter.check_allowed(client_ip, email_key)
     if retry_after is not None:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -194,19 +251,32 @@ def login_user(
 
     user = db.query(User).filter(User.email.ilike(email_key)).first()
     if not user or not verify_password(payload.password, user.hashed_password):
-        _login_rate_limiter.record_failure(rate_key)
+        _login_rate_limiter.record_failure(client_ip, email_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email atau kata sandi tidak sesuai. Silakan coba lagi atau gunakan Mode Demo 1-Klik.",
         )
 
-    _login_rate_limiter.reset(rate_key)
+    _login_rate_limiter.reset(client_ip, email_key)
     token = create_access_token(user)
     return AuthResponse(access_token=token, user=user)
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-def register_user(payload: UserRegisterRequest, db: Session = Depends(get_db)):
-    """Pendaftaran akun publik baru (otomatis berperan sebagai Kandidat / Karyawan demi keamanan RBAC)"""
+def register_user(
+    payload: UserRegisterRequest,
+    request: Request = None,
+    db: Session = Depends(get_db),
+):
+    """Pendaftaran akun publik baru (dilengkapi rate limiting IP & dikunci ke peran 'employee')"""
+    client_ip = request.client.host if (request is not None and request.client) else "local"
+    retry_after = _register_rate_limiter.consume(client_ip)
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Terlalu banyak percobaan pendaftaran dari alamat IP ini. Coba lagi dalam {retry_after} detik.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     email_clean = payload.email.strip().lower()
     existing = db.query(User).filter(User.email.ilike(email_clean)).first()
     if existing:

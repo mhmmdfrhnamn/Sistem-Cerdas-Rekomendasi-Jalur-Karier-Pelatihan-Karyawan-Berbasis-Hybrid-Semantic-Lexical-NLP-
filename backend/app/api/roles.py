@@ -1,21 +1,28 @@
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 
 from app.database import get_db
 from app.models import JobRole, User
 from app.schemas.role import JobRoleResponse, JobRoleCreate, JobRoleUpdate
-from app.api.auth import require_roles
+from app.api.auth import require_roles, get_optional_current_user
 
 router = APIRouter(prefix="/roles", tags=["Master Posisi Jabatan"])
 
 @router.get("", response_model=List[JobRoleResponse])
 def get_all_roles(
-    include_inactive: bool = Query(False, description="Tampilkan juga jabatan non-aktif untuk Admin"),
+    include_inactive: bool = Query(False, description="Tampilkan juga jabatan non-aktif (Khusus Admin/HRD)"),
+    current_user: Optional[User] = Depends(get_optional_current_user),
     db: Session = Depends(get_db)
 ):
     """Mengambil seluruh daftar posisi jabatan"""
+    if include_inactive:
+        if current_user is None or current_user.role not in ("admin", "hrd"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Akses ditolak: parameter include_inactive hanya diperbolehkan untuk Admin atau HRD."
+            )
     query = db.query(JobRole)
     if not include_inactive:
         query = query.filter(JobRole.is_active == True)

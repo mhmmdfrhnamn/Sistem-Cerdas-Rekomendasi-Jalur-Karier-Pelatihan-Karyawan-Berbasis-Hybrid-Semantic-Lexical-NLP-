@@ -289,6 +289,48 @@ def run_all_tests():
             (time.perf_counter() - t0) * 1000,
         )
 
+        # BB-11 (Hardening): Spoofed PDF magic bytes, alpha_weight out-of-range, blank role/taxonomy, history limit
+        t0 = time.perf_counter()
+        r_spoof = requests.post(
+            f"{BASE}/api/analyze/resume",
+            files={"file": ("fake.pdf", b"NOT_A_REAL_PDF_BINARY", "application/pdf")},
+            data={"candidate_name": "Spoof"},
+        )
+        r_alpha_skills = requests.post(
+            f"{BASE}/api/analyze/skills",
+            json={"candidate_name": "BadAlpha", "skills": ["Python"], "alpha_weight": 5.0},
+        )
+        r_alpha_pdf = requests.post(
+            f"{BASE}/api/analyze/resume",
+            files={"file": ("scan.pdf", b"%PDF-1.4 empty", "application/pdf")},
+            data={"candidate_name": "BadAlpha", "alpha_weight": "-0.5"},
+        )
+        r_blank_role = requests.post(
+            f"{BASE}/api/roles",
+            headers=admin_hdr,
+            json={"title": "   ", "division": "IT", "career_level": "Mid", "description": "Desc", "required_skills": []},
+        )
+        r_blank_tax = requests.post(
+            f"{BASE}/api/taxonomies",
+            headers=admin_hdr,
+            json={"canonical_name": "   ", "category": "Tech", "aliases": ["x"]},
+        )
+        r_bad_limit = requests.get(f"{BASE}/api/analyze/history?limit=999", headers=admin_hdr)
+        record_case(
+            "Black-Box", "BB-11", "Validasi PDF Magic Bytes, Alpha Bounds, Schema Role/Tax, & Limit",
+            "SpoofPDF=400; Alpha/Role/Tax/Limit=422",
+            f"Spoof={r_spoof.status_code}, AlphaS={r_alpha_skills.status_code}, AlphaP={r_alpha_pdf.status_code}, Role={r_blank_role.status_code}, Tax={r_blank_tax.status_code}, Limit={r_bad_limit.status_code}",
+            (
+                r_spoof.status_code == 400
+                and r_alpha_skills.status_code == 422
+                and r_alpha_pdf.status_code == 422
+                and r_blank_role.status_code == 422
+                and r_blank_tax.status_code == 422
+                and r_bad_limit.status_code == 422
+            ),
+            (time.perf_counter() - t0) * 1000,
+        )
+
         # =====================================================================
         # METODE 3: SECURITY & RBAC AUTHORIZATION MATRIX TESTING
         # =====================================================================
@@ -403,6 +445,91 @@ def run_all_tests():
             "5x HTTP 401 lalu ke-6 HTTP 429 + Retry-After",
             f"Codes={bf_codes}, Retry-After={retry_hdr}",
             bf_codes == [401, 401, 401, 401, 401, 429] and retry_hdr is not None,
+        )
+
+        # SEC-12 (Hardening Gap #1): Tutup IDOR pada GET & DELETE /api/analyze/history
+        r_hist_anon = requests.get(f"{BASE}/api/analyze/history?user_id=usr_karyawan_01")
+        r_hrd_rec = requests.post(
+            f"{BASE}/api/analyze/skills",
+            headers=hrd_hdr,
+            json={"candidate_name": "HRD Private Eval", "skills": ["Python", "SQL"], "alpha_weight": 0.6, "save_history": True},
+        )
+        hrd_rec_id = r_hrd_rec.json().get("record_id")
+        r_del_anon = requests.delete(f"{BASE}/api/analyze/history/{hrd_rec_id}")
+        r_del_emp_other = requests.delete(f"{BASE}/api/analyze/history/{hrd_rec_id}", headers=emp_hdr)
+        r_del_hrd_ok = requests.delete(f"{BASE}/api/analyze/history/{hrd_rec_id}", headers=hrd_hdr)
+        record_case(
+            "Security RBAC", "SEC-12", "Anti-IDOR GET & DELETE /api/analyze/history (Anon & Cross-User)",
+            "AnonGET=401, AnonDEL=401, EmpDelOther=403, OwnerDEL=200",
+            f"AnonGET={r_hist_anon.status_code}, AnonDEL={r_del_anon.status_code}, EmpOther={r_del_emp_other.status_code}, OwnerDEL={r_del_hrd_ok.status_code}",
+            (
+                r_hist_anon.status_code == 401
+                and r_del_anon.status_code == 401
+                and r_del_emp_other.status_code == 403
+                and r_del_hrd_ok.status_code == 200
+            ),
+        )
+
+        # SEC-13 (Hardening Gap #2): Anti Stored-XSS URL & numeric bounds pada /api/courses
+        base_course = {
+            "title": "Course Security Check",
+            "platform": "Coursera",
+            "target_skill": "Python",
+            "level": "Pemula",
+            "duration_hours": 10,
+            "course_url": "https://coursera.org/learn/python",
+            "is_free": True,
+            "rating": 4.7,
+        }
+        r_xss_js = requests.post(f"{BASE}/api/courses", headers=admin_hdr, json={**base_course, "course_url": "javascript:alert(1)"})
+        r_xss_data = requests.post(f"{BASE}/api/courses", headers=admin_hdr, json={**base_course, "course_url": "data:text/html,<script>alert(1)</script>"})
+        r_neg_dur = requests.post(f"{BASE}/api/courses", headers=admin_hdr, json={**base_course, "duration_hours": -5})
+        r_bad_rat = requests.post(f"{BASE}/api/courses", headers=admin_hdr, json={**base_course, "rating": 9.9})
+        record_case(
+            "Security RBAC", "SEC-13", "Anti Stored-XSS URL (javascript:/data:) & Bounds Course",
+            "Semua payload berbahaya ditolak HTTP 422",
+            f"JS={r_xss_js.status_code}, Data={r_xss_data.status_code}, NegDur={r_neg_dur.status_code}, BadRating={r_bad_rat.status_code}",
+            (
+                r_xss_js.status_code == 422
+                and r_xss_data.status_code == 422
+                and r_neg_dur.status_code == 422
+                and r_bad_rat.status_code == 422
+            ),
+        )
+
+        # SEC-14 (Hardening Gap #6 & #7): include_inactive RBAC, OWASP Security Headers, & Register Rate Limiter
+        r_inact_anon = requests.get(f"{BASE}/api/roles?include_inactive=true")
+        r_inact_emp = requests.get(f"{BASE}/api/roles?include_inactive=true", headers=emp_hdr)
+        r_inact_adm = requests.get(f"{BASE}/api/roles?include_inactive=true", headers=admin_hdr)
+        r_root_hdr = requests.get(f"{BASE}/")
+        sec_hdrs_ok = (
+            r_root_hdr.headers.get("x-content-type-options") == "nosniff"
+            and r_root_hdr.headers.get("x-frame-options") == "DENY"
+            and r_root_hdr.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+        )
+        reg_429 = False
+        reg_retry = None
+        for _ in range(12):
+            r_reg_rl = requests.post(
+                f"{BASE}/api/auth/register",
+                json={"full_name": "Rate Test", "email": "admin@talenta.ai", "password": "Password123"},
+            )
+            if r_reg_rl.status_code == 429:
+                reg_429 = True
+                reg_retry = r_reg_rl.headers.get("retry-after")
+                break
+        record_case(
+            "Security RBAC", "SEC-14", "Guard include_inactive, OWASP Security Headers, & Register Rate Limiter",
+            "Anon/Emp=403, Admin=200, Headers OK, Register 429+Retry-After",
+            f"Inact(Anon={r_inact_anon.status_code},Emp={r_inact_emp.status_code},Adm={r_inact_adm.status_code}), SecHdrs={sec_hdrs_ok}, Reg429={reg_429}(Retry={reg_retry})",
+            (
+                r_inact_anon.status_code == 403
+                and r_inact_emp.status_code == 403
+                and r_inact_adm.status_code == 200
+                and sec_hdrs_ok
+                and reg_429
+                and reg_retry is not None
+            ),
         )
 
         # =====================================================================
