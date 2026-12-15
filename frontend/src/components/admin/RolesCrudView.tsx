@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { JobRole } from '../../types';
 import { apiService, extractApiError } from '../../services/api';
+import { useToast } from '../common/ToastProvider';
 
 interface RolesCrudViewProps {
   roles: JobRole[];
@@ -23,6 +24,7 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
   onRefresh,
   externalSearch = '',
 }) => {
+  const { showToast, confirmAction } = useToast();
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<JobRole | null>(null);
@@ -81,7 +83,9 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
           description,
           required_skills: parsedSkills,
         });
-        setNotice(`Posisi jabatan "${title}" berhasil diperbarui.`);
+        const msg = `Posisi jabatan "${title}" berhasil diperbarui.`;
+        setNotice(msg);
+        showToast(msg, 'success');
       } else {
         await apiService.createRole({
           title,
@@ -91,7 +95,9 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
           required_skills: parsedSkills,
           is_active: true,
         });
-        setNotice(`Posisi jabatan baru "${title}" berhasil ditambahkan.`);
+        const msg = `Posisi jabatan baru "${title}" berhasil ditambahkan.`;
+        setNotice(msg);
+        showToast(msg, 'success');
       }
       setIsModalOpen(false);
       onRefresh();
@@ -103,14 +109,25 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
   };
 
   const handleDelete = async (role: JobRole) => {
-    if (!window.confirm(`Hapus posisi jabatan "${role.title}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Hapus Posisi Jabatan?',
+      message: `Hapus posisi jabatan "${role.title}"? Jika sudah memiliki riwayat analisis, jabatan akan dinonaktifkan otomatis (soft delete).`,
+      confirmLabel: 'Ya, Hapus',
+      danger: true,
+    });
+    if (!confirmed) return;
+
     setErrorMsg(null);
     try {
       const res = await apiService.deleteRole(role.id);
-      setNotice(res?.message || `Posisi jabatan "${role.title}" telah dihapus.`);
+      const msg = res?.message || `Posisi jabatan "${role.title}" telah dihapus.`;
+      setNotice(msg);
+      showToast(msg, 'success');
       onRefresh();
     } catch (err: any) {
-      setErrorMsg(extractApiError(err, 'Gagal menghapus posisi jabatan.'));
+      const msg = extractApiError(err, 'Gagal menghapus posisi jabatan.');
+      setErrorMsg(msg);
+      showToast(msg, 'error');
     }
   };
 

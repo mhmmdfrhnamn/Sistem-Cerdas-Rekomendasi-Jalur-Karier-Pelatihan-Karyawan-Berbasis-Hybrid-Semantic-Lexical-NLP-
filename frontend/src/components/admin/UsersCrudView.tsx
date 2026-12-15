@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { UserProfile, UserRole } from '../../types';
 import { apiService, extractApiError } from '../../services/api';
+import { useToast } from '../common/ToastProvider';
 
 interface UsersCrudViewProps {
   currentUserId: string;
@@ -36,6 +37,7 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
   externalSearch = '',
   onRefresh,
 }) => {
+  const { showToast, confirmAction } = useToast();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [search, setSearch] = useState('');
@@ -99,7 +101,9 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
       });
       setIsModalOpen(false);
       setModalError(null);
-      setNotice(`Akun baru "${created.full_name}" (${ROLE_LABELS[created.role]}) berhasil dibuat.`);
+      const msg = `Akun baru "${created.full_name}" (${ROLE_LABELS[created.role]}) berhasil dibuat.`;
+      setNotice(msg);
+      showToast(msg, 'success');
       await loadUsers();
       onRefresh?.();
     } catch (err) {
@@ -115,26 +119,41 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
     setErrorMsg(null);
     try {
       await apiService.adminUpdateUserRole(user.id, nextRole);
-      setNotice(`Peran "${user.full_name}" diperbarui menjadi ${ROLE_LABELS[nextRole]}.`);
+      const msg = `Peran "${user.full_name}" diperbarui menjadi ${ROLE_LABELS[nextRole]}.`;
+      setNotice(msg);
+      showToast(msg, 'success');
       await loadUsers();
       onRefresh?.();
     } catch (err) {
-      setErrorMsg(extractApiError(err, 'Gagal mengubah peran pengguna.'));
+      const msg = extractApiError(err, 'Gagal mengubah peran pengguna.');
+      setErrorMsg(msg);
+      showToast(msg, 'error');
     } finally {
       setUpdatingRoleId(null);
     }
   };
 
   const handleDeleteUser = async (user: UserProfile) => {
-    if (!window.confirm(`Hapus akun "${user.full_name}" (${user.email})?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Hapus Akun Pengguna?',
+      message: `Hapus akun "${user.full_name}" (${user.email}) secara permanen? Tindakan ini tidak dapat dibatalkan.`,
+      confirmLabel: 'Ya, Hapus Akun',
+      danger: true,
+    });
+    if (!confirmed) return;
+
     setErrorMsg(null);
     try {
       const res = await apiService.adminDeleteUser(user.id);
-      setNotice(res?.message || `Akun "${user.email}" berhasil dihapus.`);
+      const msg = res?.message || `Akun "${user.email}" berhasil dihapus.`;
+      setNotice(msg);
+      showToast(msg, 'success');
       await loadUsers();
       onRefresh?.();
     } catch (err) {
-      setErrorMsg(extractApiError(err, 'Gagal menghapus akun pengguna.'));
+      const msg = extractApiError(err, 'Gagal menghapus akun pengguna.');
+      setErrorMsg(msg);
+      showToast(msg, 'error');
     }
   };
 

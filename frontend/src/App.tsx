@@ -32,7 +32,8 @@ import {
   UserProfile,
   UserRole,
 } from './types';
-import { apiService, extractApiError } from './services/api';
+import { apiService, extractApiError, UNAUTHORIZED_EVENT } from './services/api';
+import { useToast } from './components/common/ToastProvider';
 import { CompetencyRadar } from './components/analysis/CompetencyRadar';
 import { ExplainableScoreCard } from './components/analysis/ExplainableScoreCard';
 import { IDPPrintReport } from './components/analysis/IDPPrintReport';
@@ -47,6 +48,8 @@ import { HistoryView } from './components/analysis/HistoryView';
 import { SparkAsterisk } from './components/common/SparkDecor';
 
 export const App: React.FC = () => {
+  const { showToast, confirmAction } = useToast();
+
   // Authentication & Session State
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     try {
@@ -186,14 +189,65 @@ export const App: React.FC = () => {
           setRecentEvaluations([]);
         }
       }
-    } catch {
-      console.warn('Backend API standby, using local state.');
+    } catch (err) {
+      showToast(
+        extractApiError(err, 'Sebagian data gagal dimuat dari server backend.'),
+        'warning'
+      );
     }
-  }, [currentRole, currentUser]);
+  }, [currentRole, currentUser, showToast]);
 
   useEffect(() => {
     loadInitialData();
   }, [loadInitialData]);
+
+  // Dengarkan event 401 dari Axios response interceptor (auto-logout bersih)
+  useEffect(() => {
+    const handleUnauthorized = (ev: Event) => {
+      const detailMsg = (ev as CustomEvent<{ message?: string }>)?.detail?.message;
+      setCurrentUser(null);
+      setActiveTab('dashboard');
+      setIsProfileModalOpen(false);
+      setAnalysisResult(null);
+      setSelectedFile(null);
+      setInspectorNotice(null);
+      setAnalysisError(null);
+      setHistoryItems([]);
+      setEditableSkills([]);
+      showToast(
+        detailMsg || 'Sesi Anda telah berakhir. Silakan masuk kembali.',
+        'warning'
+      );
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+  }, [showToast]);
+
+  // Verifikasi validitas sesi tersimpan terhadap /api/auth/me saat aplikasi dibuka
+  useEffect(() => {
+    let token: string | null = null;
+    try {
+      token = localStorage.getItem('talenta_token');
+    } catch {
+      token = null;
+    }
+    if (!token) return;
+
+    apiService
+      .getMe()
+      .then((freshUser) => {
+        setCurrentUser(freshUser);
+        setCandidateName((prev) => prev || freshUser.full_name);
+        try {
+          localStorage.setItem('talenta_user', JSON.stringify(freshUser));
+        } catch {
+          // Abaikan jika localStorage tidak tersedia
+        }
+      })
+      .catch(() => {
+        // Jika 401, interceptor sudah otomatis membersihkan sesi & memicu toast
+      });
+  }, []);
 
   const handleAuthSuccess = (user: UserProfile, token: string) => {
     localStorage.setItem('talenta_user', JSON.stringify(user));
@@ -399,11 +453,20 @@ export const App: React.FC = () => {
   };
 
   const handleDeleteHistory = async (recordId: string) => {
+    const confirmed = await confirmAction({
+      title: 'Hapus Riwayat Analisis?',
+      message: 'Riwayat analisis ini akan dihapus permanen dari database.',
+      confirmLabel: 'Ya, Hapus',
+      danger: true,
+    });
+    if (!confirmed) return;
+
     try {
       await apiService.deleteAnalysisHistory(recordId);
+      showToast('Riwayat analisis berhasil dihapus.', 'success');
       loadInitialData();
-    } catch {
-      console.warn('Gagal menghapus riwayat.');
+    } catch (err) {
+      showToast(extractApiError(err, 'Gagal menghapus riwayat analisis.'), 'error');
     }
   };
 
@@ -465,6 +528,10 @@ export const App: React.FC = () => {
       setNewCourseTitle('');
       setNewCourseSkill('');
       setCourseError(null);
+      showToast(
+        editingCourse ? 'Kursus pelatihan berhasil diperbarui.' : 'Kursus pelatihan baru berhasil ditambahkan.',
+        'success'
+      );
       loadInitialData();
     } catch (err) {
       setCourseError(extractApiError(err, 'Gagal menyimpan data kursus. Periksa kembali isian form.'));
@@ -472,13 +539,23 @@ export const App: React.FC = () => {
   };
 
   const handleDeleteCourse = async (courseId: string, title: string) => {
-    if (!window.confirm(`Hapus kursus "${title}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Hapus Kursus Pelatihan?',
+      message: `Apakah Anda yakin ingin menghapus modul "${title}" dari katalog pelatihan?`,
+      confirmLabel: 'Ya, Hapus',
+      danger: true,
+    });
+    if (!confirmed) return;
+
     setCourseError(null);
     try {
       await apiService.deleteCourse(courseId);
+      showToast(`Kursus "${title}" berhasil dihapus.`, 'success');
       loadInitialData();
     } catch (err) {
-      setCourseError(extractApiError(err, 'Gagal menghapus kursus.'));
+      const msg = extractApiError(err, 'Gagal menghapus kursus.');
+      setCourseError(msg);
+      showToast(msg, 'error');
     }
   };
 

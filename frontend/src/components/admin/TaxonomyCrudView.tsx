@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { SkillTaxonomy } from '../../types';
 import { apiService, extractApiError } from '../../services/api';
+import { useToast } from '../common/ToastProvider';
 
 interface TaxonomyCrudViewProps {
   taxonomies: SkillTaxonomy[];
@@ -23,6 +24,7 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
   onRefresh,
   externalSearch = '',
 }) => {
+  const { showToast, confirmAction } = useToast();
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTax, setEditingTax] = useState<SkillTaxonomy | null>(null);
@@ -73,14 +75,18 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
           category,
           aliases: parsedAliases.length ? parsedAliases : [canonicalName.toLowerCase()],
         });
-        setNotice(`Kata kunci keahlian "${canonicalName}" berhasil diperbarui.`);
+        const msg = `Kata kunci keahlian "${canonicalName}" berhasil diperbarui.`;
+        setNotice(msg);
+        showToast(msg, 'success');
       } else {
         await apiService.createTaxonomy({
           canonical_name: canonicalName,
           category,
           aliases: parsedAliases.length ? parsedAliases : [canonicalName.toLowerCase()],
         });
-        setNotice(`Kata kunci keahlian baru "${canonicalName}" berhasil ditambahkan ke kamus.`);
+        const msg = `Kata kunci keahlian baru "${canonicalName}" berhasil ditambahkan ke kamus.`;
+        setNotice(msg);
+        showToast(msg, 'success');
       }
       setIsModalOpen(false);
       onRefresh();
@@ -92,14 +98,25 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
   };
 
   const handleDelete = async (tax: SkillTaxonomy) => {
-    if (!window.confirm(`Hapus keahlian "${tax.canonical_name}" dari kamus?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Hapus Kata Kunci Skill?',
+      message: `Hapus "${tax.canonical_name}" beserta seluruh sinonimnya dari kamus NLP?`,
+      confirmLabel: 'Ya, Hapus',
+      danger: true,
+    });
+    if (!confirmed) return;
+
     setErrorMsg(null);
     try {
       await apiService.deleteTaxonomy(tax.id);
-      setNotice(`Kata kunci "${tax.canonical_name}" telah dihapus.`);
+      const msg = `Kata kunci "${tax.canonical_name}" telah dihapus.`;
+      setNotice(msg);
+      showToast(msg, 'success');
       onRefresh();
     } catch (err: any) {
-      setErrorMsg(extractApiError(err, 'Gagal menghapus kata kunci keahlian.'));
+      const msg = extractApiError(err, 'Gagal menghapus kata kunci keahlian.');
+      setErrorMsg(msg);
+      showToast(msg, 'error');
     }
   };
 

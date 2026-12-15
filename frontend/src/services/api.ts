@@ -10,7 +10,12 @@ import {
   UserRole,
 } from '../types';
 
-const API_BASE_URL = '/api';
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || '/api'
+).replace(/\/+$/, '');
+
+export const UNAUTHORIZED_EVENT = 'talenta:unauthorized';
+let lastUnauthorizedAt = 0;
 
 export function extractApiError(err: any, fallback: string): string {
   const detail = err?.response?.data?.detail;
@@ -56,8 +61,51 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+// Auto-Logout 401 Interceptor: bersihkan sesi kedaluwarsa/dicabut dan beri tahu UI
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const reqUrl: string = error?.config?.url || '';
+    const isAuthAttempt =
+      reqUrl.includes('/auth/login') ||
+      reqUrl.includes('/auth/register') ||
+      reqUrl.includes('/auth/demo');
+
+    if (status === 401 && !isAuthAttempt) {
+      let hadSession = false;
+      try {
+        hadSession = Boolean(
+          localStorage.getItem('talenta_token') || localStorage.getItem('talenta_user')
+        );
+        localStorage.removeItem('talenta_token');
+        localStorage.removeItem('talenta_user');
+      } catch {
+        // Abaikan jika localStorage tidak tersedia
+      }
+
+      const now = Date.now();
+      if (hadSession && now - lastUnauthorizedAt > 1500) {
+        lastUnauthorizedAt = now;
+        const msg = extractApiError(
+          error,
+          'Sesi Anda telah berakhir. Silakan masuk kembali.'
+        );
+        window.dispatchEvent(
+          new CustomEvent(UNAUTHORIZED_EVENT, { detail: { message: msg } })
+        );
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const apiService = {
   // === AUTENTIKASI & SESI ===
+  async getMe(): Promise<UserProfile> {
+    const response = await apiClient.get<UserProfile>('/auth/me');
+    return response.data;
+  },
   async login(email: string, password: string): Promise<AuthResponse> {
     const response = await apiClient.post<AuthResponse>('/auth/login', { email, password });
     return response.data;
