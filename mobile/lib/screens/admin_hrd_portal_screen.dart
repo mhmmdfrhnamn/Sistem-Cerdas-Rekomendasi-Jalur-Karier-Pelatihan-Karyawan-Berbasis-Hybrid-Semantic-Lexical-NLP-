@@ -999,8 +999,8 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                             onPressed: () async {
                               if (await _confirmDelete('Jabatan', role.title)) {
                                 try {
-                                  await ApiService.deleteRole(role.id);
-                                  _showSnack('Jabatan "${role.title}" telah dihapus.');
+                                  final msg = await ApiService.deleteRole(role.id);
+                                  _showSnack(msg);
                                   await _refreshAllData();
                                 } catch (e) {
                                   _showSnack(

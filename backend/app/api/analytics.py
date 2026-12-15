@@ -40,7 +40,7 @@ def get_analytics_summary(
 
     RBAC: Wajib autentikasi dengan peran 'hrd' atau 'admin'.
     """
-    total_roles = db.query(JobRole).count()
+    total_roles = db.query(JobRole).filter(JobRole.is_active == True).count()
     total_courses = db.query(Course).count()
     total_taxonomies = db.query(SkillTaxonomy).count()
     total_users = db.query(User).count()

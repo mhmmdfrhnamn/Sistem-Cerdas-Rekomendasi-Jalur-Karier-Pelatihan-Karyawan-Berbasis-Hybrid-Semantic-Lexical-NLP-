@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.database import get_db
-from app.models import JobRole, User
+from app.models import JobRole, User, AnalysisRecord
 from app.schemas.role import JobRoleResponse, JobRoleCreate, JobRoleUpdate
 from app.api.auth import require_roles, get_optional_current_user
 
@@ -97,11 +97,45 @@ def delete_role(
     db: Session = Depends(get_db),
     _actor: User = Depends(require_roles(["admin", "hrd"]))
 ):
-    """Menghapus posisi jabatan dari database (Hak Akses HRD / Admin)"""
+    """
+    Menghapus posisi jabatan (Hak Akses HRD / Admin) dengan proteksi integritas Foreign Key:
+    - Jika jabatan sudah direferensikan oleh riwayat analisis (analysis_records), lakukan
+      soft delete (is_active = False) agar integritas historis terjaga tanpa error 500 FK.
+    - Jika belum memiliki riwayat analisis, lakukan hard delete permanen.
+    """
     role = db.query(JobRole).filter(JobRole.id == role_id).first()
     if not role:
         raise HTTPException(status_code=404, detail="Posisi jabatan tidak ditemukan.")
 
+    referenced_count = (
+        db.query(AnalysisRecord)
+        .filter(AnalysisRecord.top_role_id == role_id)
+        .count()
+    )
+    if referenced_count > 0:
+        role.is_active = False
+        db.commit()
+        db.refresh(role)
+        return {
+            "status": "archived",
+            "deletion_mode": "soft",
+            "id": role_id,
+            "title": role.title,
+            "referenced_records": referenced_count,
+            "message": (
+                f"Posisi jabatan '{role.title}' dinonaktifkan (soft delete) karena masih "
+                f"direferensikan oleh {referenced_count} riwayat analisis."
+            ),
+        }
+
+    title = role.title
     db.delete(role)
     db.commit()
-    return {"status": "deleted", "id": role_id, "title": role.title}
+    return {
+        "status": "deleted",
+        "deletion_mode": "hard",
+        "id": role_id,
+        "title": title,
+        "referenced_records": 0,
+        "message": f"Posisi jabatan '{title}' berhasil dihapus permanen.",
+    }

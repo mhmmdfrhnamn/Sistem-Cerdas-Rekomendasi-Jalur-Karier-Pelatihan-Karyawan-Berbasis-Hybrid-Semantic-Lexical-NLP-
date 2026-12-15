@@ -6,10 +6,10 @@ class AnalysisRecord(Base):
     __tablename__ = "analysis_records"
 
     id = Column(String(50), primary_key=True, index=True)
-    user_id = Column(String(50), ForeignKey("users.id"), nullable=True)
+    user_id = Column(String(50), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     candidate_name = Column(String(100), default="Kandidat Anonim")
     extracted_skills = Column(JSON, nullable=False)
-    top_role_id = Column(String(50), ForeignKey("job_roles.id"), nullable=False)
+    top_role_id = Column(String(50), ForeignKey("job_roles.id", ondelete="RESTRICT"), nullable=False)
     top_role_title = Column(String(100), nullable=False)
     overall_match_score = Column(Float, nullable=False)
     lexical_score = Column(Float, nullable=False)

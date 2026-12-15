@@ -331,6 +331,73 @@ def run_all_tests():
             (time.perf_counter() - t0) * 1000,
         )
 
+        # BB-12 (S1-04): Soft-delete role yang direferensikan FK analysis_records (tanpa 500) + hard-delete saat referensi=0
+        t0 = time.perf_counter()
+        fk_role_id = "role_fk_test_s104"
+        requests.delete(f"{BASE}/api/roles/{fk_role_id}", headers=admin_hdr)
+        r_fk_create = requests.post(
+            f"{BASE}/api/roles",
+            headers=admin_hdr,
+            json={
+                "id": fk_role_id,
+                "title": "S104 FK Integrity Test Role",
+                "division": "Quality Assurance",
+                "career_level": "Mid-Level",
+                "description": "Jabatan sementara untuk uji integritas Foreign Key soft-delete.",
+                "required_skills": ["QuantumSoftDeleteSkillS104"],
+                "is_active": True,
+            },
+        )
+        r_fk_anl = requests.post(
+            f"{BASE}/api/analyze/skills",
+            headers=admin_hdr,
+            json={
+                "candidate_name": "S104 FK Candidate",
+                "skills": ["QuantumSoftDeleteSkillS104"],
+                "user_context": "QuantumSoftDeleteSkillS104 S104 FK Integrity Test Role",
+                "alpha_weight": 0.9,
+                "save_history": True,
+            },
+        )
+        fk_rec_id = r_fk_anl.json().get("record_id")
+        fk_top_id = (r_fk_anl.json().get("top_recommendations") or [{}])[0].get("role_id")
+
+        # Hapus role saat masih direferensikan -> wajib HTTP 200 soft delete (archived)
+        r_soft_del = requests.delete(f"{BASE}/api/roles/{fk_role_id}", headers=admin_hdr)
+        soft_body = r_soft_del.json() if r_soft_del.status_code == 200 else {}
+        active_ids_after_soft = [item["id"] for item in requests.get(f"{BASE}/api/roles").json()]
+        all_roles_after_soft = {
+            item["id"]: item["is_active"]
+            for item in requests.get(f"{BASE}/api/roles?include_inactive=true", headers=admin_hdr).json()
+        }
+
+        # Cleanup riwayat referensi lalu hapus lagi -> wajib HTTP 200 hard delete (deleted)
+        if fk_rec_id:
+            requests.delete(f"{BASE}/api/analyze/history/{fk_rec_id}", headers=admin_hdr)
+        r_hard_del = requests.delete(f"{BASE}/api/roles/{fk_role_id}", headers=admin_hdr)
+        hard_body = r_hard_del.json() if r_hard_del.status_code == 200 else {}
+
+        fk_ok = (
+            r_fk_create.status_code == 201
+            and fk_top_id == fk_role_id
+            and r_soft_del.status_code == 200
+            and soft_body.get("deletion_mode") == "soft"
+            and soft_body.get("status") == "archived"
+            and soft_body.get("referenced_records", 0) >= 1
+            and fk_role_id not in active_ids_after_soft
+            and all_roles_after_soft.get(fk_role_id) is False
+            and r_hard_del.status_code == 200
+            and hard_body.get("deletion_mode") == "hard"
+            and hard_body.get("status") == "deleted"
+        )
+        record_case(
+            "Black-Box", "BB-12", "S1-04 Integritas FK Hapus Jabatan (Soft Delete Berelasi -> Hard Delete Bersih)",
+            "Soft=200(archived,is_active=False) lalu Hard=200(deleted)",
+            f"TopRole={fk_top_id}, Soft={r_soft_del.status_code}({soft_body.get('deletion_mode')}), Hard={r_hard_del.status_code}({hard_body.get('deletion_mode')})",
+            fk_ok,
+            (time.perf_counter() - t0) * 1000,
+        )
+
         # =====================================================================
         # METODE 3: SECURITY & RBAC AUTHORIZATION MATRIX TESTING
         # =====================================================================

@@ -99,37 +99,45 @@ async def analyze_pdf_resume(
     )
 
     top_recs = match_result["top_recommendations"]
-    top_role_id = top_recs[0]["role_id"] if top_recs else "none"
-    top_role_title = top_recs[0]["role_title"] if top_recs else "Tidak ada"
-    top_score = top_recs[0]["overall_match_percentage"] if top_recs else 0.0
 
     # Hanya ikat user_id dari sesi Bearer terverifikasi (cegah injeksi riwayat ke akun lain oleh anonim)
     resolved_user_id = current_user.id if current_user else None
 
-    record_id = f"anl_{uuid.uuid4().hex[:10]}"
-    new_record = AnalysisRecord(
-        id=record_id,
-        user_id=resolved_user_id,
-        candidate_name=clean_candidate_name,
-        extracted_skills=extracted_skills,
-        top_role_id=top_role_id,
-        top_role_title=top_role_title,
-        overall_match_score=top_score,
-        lexical_score=top_recs[0]["lexical_match_percentage"] if top_recs else 0.0,
-        semantic_score=top_recs[0]["semantic_match_percentage"] if top_recs else 0.0,
-        missing_skills=top_recs[0]["missing_skills"] if top_recs else [],
-        recommended_course_ids=[c["id"] for c in match_result["recommended_courses"]],
-    )
-    db.add(new_record)
-    db.commit()
+    # Cegah pelanggaran FK top_role_id: simpan riwayat hanya bila ada posisi jabatan aktif yang cocok
+    record_id = None
+    if top_recs:
+        top_role_id = top_recs[0]["role_id"]
+        top_role_title = top_recs[0]["role_title"]
+        top_score = top_recs[0]["overall_match_percentage"]
+
+        record_id = f"anl_{uuid.uuid4().hex[:10]}"
+        new_record = AnalysisRecord(
+            id=record_id,
+            user_id=resolved_user_id,
+            candidate_name=clean_candidate_name,
+            extracted_skills=extracted_skills,
+            top_role_id=top_role_id,
+            top_role_title=top_role_title,
+            overall_match_score=top_score,
+            lexical_score=top_recs[0]["lexical_match_percentage"],
+            semantic_score=top_recs[0]["semantic_match_percentage"],
+            missing_skills=top_recs[0]["missing_skills"],
+            recommended_course_ids=[c["id"] for c in match_result["recommended_courses"]],
+        )
+        db.add(new_record)
+        db.commit()
+
+    warning_msg = None
+    if not top_recs:
+        warning_msg = "Belum ada posisi jabatan aktif di sistem untuk dibandingkan."
+    elif not extracted_skills:
+        warning_msg = "Tidak ada keahlian standar yang terdeteksi secara otomatis. Silakan tambahkan keahlian Anda secara manual."
 
     return AnalysisResponse(
         record_id=record_id,
         candidate_name=clean_candidate_name,
         is_scanned_pdf=False,
-        warning=None
-        if extracted_skills
-        else "Tidak ada keahlian standar yang terdeteksi secara otomatis. Silakan tambahkan keahlian Anda secara manual.",
+        warning=warning_msg,
         total_skills_detected=len(extracted_skills),
         extracted_skills=extracted_skills,
         pii_redacted_stats=pii_stats,

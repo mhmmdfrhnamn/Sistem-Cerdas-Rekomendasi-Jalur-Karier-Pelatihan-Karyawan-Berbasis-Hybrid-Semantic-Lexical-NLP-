@@ -104,12 +104,13 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
 
   const handleDelete = async (role: JobRole) => {
     if (!window.confirm(`Hapus posisi jabatan "${role.title}"?`)) return;
+    setErrorMsg(null);
     try {
-      await apiService.deleteRole(role.id);
-      setNotice(`Posisi jabatan "${role.title}" telah dihapus.`);
+      const res = await apiService.deleteRole(role.id);
+      setNotice(res?.message || `Posisi jabatan "${role.title}" telah dihapus.`);
       onRefresh();
-    } catch {
-      setErrorMsg('Gagal menghapus posisi jabatan.');
+    } catch (err: any) {
+      setErrorMsg(err?.response?.data?.detail || 'Gagal menghapus posisi jabatan.');
     }
   };
 
@@ -134,6 +135,22 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
             type="button"
             onClick={() => setNotice(null)}
             className="text-[#166534] hover:opacity-70 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {errorMsg && !isModalOpen && (
+        <div className="p-4 rounded-[14px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#991B1B] flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-[#EF4444]" />
+            <span>{errorMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setErrorMsg(null)}
+            className="text-[#991B1B] hover:opacity-70 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

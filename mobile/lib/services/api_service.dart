@@ -377,14 +377,22 @@ class ApiService {
     throw Exception(_extractError(res, 'Gagal memperbarui posisi jabatan'));
   }
 
-  static Future<void> deleteRole(String id) async {
+  static Future<String> deleteRole(String id) async {
     final uri = Uri.parse('$baseUrl/roles/$id');
     final res = await http
         .delete(uri, headers: _headers)
         .timeout(const Duration(seconds: 10));
-    if (res.statusCode != 200 && res.statusCode != 204) {
-      throw Exception(_extractError(res, 'Gagal menghapus posisi jabatan'));
+    if (res.statusCode == 200 || res.statusCode == 204) {
+      if (res.body.isNotEmpty) {
+        try {
+          final parsed = jsonDecode(res.body) as Map<String, dynamic>;
+          final msg = parsed['message']?.toString();
+          if (msg != null && msg.isNotEmpty) return msg;
+        } catch (_) {}
+      }
+      return 'Posisi jabatan telah dihapus.';
     }
+    throw Exception(_extractError(res, 'Gagal menghapus posisi jabatan'));
   }
 
   // ===========================================================================

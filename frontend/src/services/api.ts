@@ -130,8 +130,16 @@ export const apiService = {
     return response.data;
   },
 
-  async deleteRole(roleId: string): Promise<void> {
-    await apiClient.delete(`/roles/${roleId}`);
+  async deleteRole(
+    roleId: string
+  ): Promise<{
+    status: string;
+    deletion_mode?: 'soft' | 'hard';
+    referenced_records?: number;
+    message?: string;
+  }> {
+    const response = await apiClient.delete(`/roles/${roleId}`);
+    return response.data;
   },
 
   // === KATALOG KURSUS PELATIHAN (CRUD) ===
