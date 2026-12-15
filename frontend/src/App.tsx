@@ -113,15 +113,12 @@ export const App: React.FC = () => {
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const [isIDPModalOpen, setIsIDPModalOpen] = useState(false);
 
-  // Interactive Skill Editor
-  const [editableSkills, setEditableSkills] = useState<string[]>([
-    'Python',
-    'FastAPI',
-    'PostgreSQL',
-    'Docker',
-    'Git',
-    'REST API',
-  ]);
+  // Interactive Skill Editor (kosong untuk akun baru; terisi otomatis saat upload CV / pilih sampel)
+  const [editableSkills, setEditableSkills] = useState<string[]>(() =>
+    currentUser?.id === 'usr_karyawan_01'
+      ? ['Python', 'FastAPI', 'PostgreSQL', 'Docker', 'Git', 'REST API']
+      : []
+  );
   const [newSkillInput, setNewSkillInput] = useState('');
   const [courseFilter, setCourseFilter] = useState('');
   const [roleSearch, setRoleSearch] = useState('');
@@ -156,17 +153,20 @@ export const App: React.FC = () => {
 
   const loadInitialData = useCallback(async () => {
     try {
+      const historyUserId = currentRole === 'employee' ? currentUser?.id : undefined;
       const [rolesData, coursesData, taxData, summaryData, historyData] = await Promise.all([
         apiService.getRoles().catch(() => []),
         apiService.getCourses().catch(() => []),
         apiService.getTaxonomies().catch(() => []),
         apiService.getAnalyticsSummary().catch(() => null),
-        apiService.getAnalysisHistory().catch(() => []),
+        currentUser
+          ? apiService.getAnalysisHistory(historyUserId).catch(() => [])
+          : Promise.resolve([]),
       ]);
       if (rolesData.length) setRoles(rolesData);
       if (coursesData.length) setCourses(coursesData);
       if (taxData.length) setTaxonomies(taxData);
-      if (historyData.length) setHistoryItems(historyData);
+      setHistoryItems(historyData);
       if (summaryData) {
         if (summaryData.stats) setAnalyticsStats(summaryData.stats);
         if (summaryData.top_missing_skills) setTopMissingSkills(summaryData.top_missing_skills);
@@ -175,24 +175,39 @@ export const App: React.FC = () => {
     } catch {
       console.warn('Backend API standby, using local state.');
     }
-  }, []);
+  }, [currentRole, currentUser]);
 
   useEffect(() => {
     loadInitialData();
   }, [loadInitialData]);
 
   const handleAuthSuccess = (user: UserProfile, token: string) => {
+    localStorage.setItem('talenta_user', JSON.stringify(user));
+    localStorage.setItem('talenta_token', token);
     setCurrentUser(user);
     setActiveTab('dashboard');
     setCandidateName(user.full_name);
-    localStorage.setItem('talenta_user', JSON.stringify(user));
-    localStorage.setItem('talenta_token', token);
-    loadInitialData();
+    setAnalysisResult(null);
+    setSelectedFile(null);
+    setInspectorNotice(null);
+    setAnalysisError(null);
+    setHistoryItems([]);
+    setEditableSkills(
+      user.id === 'usr_karyawan_01'
+        ? ['Python', 'FastAPI', 'PostgreSQL', 'Docker', 'Git', 'REST API']
+        : []
+    );
   };
 
   const handleLogout = () => {
     setCurrentUser(null);
     setActiveTab('dashboard');
+    setAnalysisResult(null);
+    setSelectedFile(null);
+    setInspectorNotice(null);
+    setAnalysisError(null);
+    setHistoryItems([]);
+    setEditableSkills([]);
     localStorage.removeItem('talenta_user');
     localStorage.removeItem('talenta_token');
   };

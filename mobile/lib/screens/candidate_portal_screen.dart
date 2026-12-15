@@ -32,14 +32,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
   String? _selectedFileName;
   int? _selectedFileSizeKb;
   Uint8List? _selectedFileBytes;
-  List<String> _editableSkills = [
-    'Python',
-    'FastAPI',
-    'PostgreSQL',
-    'Docker',
-    'Git',
-    'REST API',
-  ];
+  List<String> _editableSkills = [];
   double _alphaWeight = 0.6;
   bool _isAnalyzing = false;
   bool _showAiFormula = false;
@@ -83,6 +76,16 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
   void initState() {
     super.initState();
     _candidateName = widget.currentUser.fullName;
+    if (widget.currentUser.id == 'usr_karyawan_01') {
+      _editableSkills = [
+        'Python',
+        'FastAPI',
+        'PostgreSQL',
+        'Docker',
+        'Git',
+        'REST API',
+      ];
+    }
     _loadInitialData();
   }
 
@@ -98,7 +101,8 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
       final results = await Future.wait([
         ApiService.getCourses().catchError((_) => <CourseModel>[]),
         ApiService.getRoles().catchError((_) => <JobRoleModel>[]),
-        ApiService.getHistory().catchError((_) => <AnalysisHistoryModel>[]),
+        ApiService.getHistory(userId: widget.currentUser.id)
+            .catchError((_) => <AnalysisHistoryModel>[]),
       ]);
       if (mounted) {
         setState(() {
@@ -868,27 +872,46 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
                   style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
                 ),
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: _editableSkills.map((skill) {
-                    return InputChip(
-                      label: Text(
-                        skill,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: TalentaTheme.slateNavy,
-                        ),
+                if (_editableSkills.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: TalentaTheme.canvasBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: TalentaTheme.borderLight),
+                    ),
+                    child: const Text(
+                      'Belum ada keahlian dipilih. Unggah berkas CV PDF di atas, tambahkan keahlian manual di bawah, atau coba Sampel Profil 1-Klik.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: TalentaTheme.textMuted,
+                        height: 1.4,
                       ),
-                      backgroundColor: TalentaTheme.skyLight,
-                      deleteIconColor: TalentaTheme.roseGap,
-                      onDeleted: () {
-                        setState(() => _editableSkills.remove(skill));
-                      },
-                    );
-                  }).toList(),
-                ),
+                    ),
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _editableSkills.map((skill) {
+                      return InputChip(
+                        label: Text(
+                          skill,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: TalentaTheme.slateNavy,
+                          ),
+                        ),
+                        backgroundColor: TalentaTheme.skyLight,
+                        deleteIconColor: TalentaTheme.roseGap,
+                        onDeleted: () {
+                          setState(() => _editableSkills.remove(skill));
+                        },
+                      );
+                    }).toList(),
+                  ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -1034,10 +1057,79 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
   }
 
   // ===========================================================================
-  // TAB 2: HASIL TOP-3 KARIER, RADAR, PII BADGE & IDP (STITCH SCREEN 3)
+  // TAB 2: HASIL TOP-3 KARIER, RADAR, PII BADGE & IDP
   // ===========================================================================
   Widget _buildStep3ResultsTab() {
-    final result = _analysisResult ?? _generateOfflineFallbackResult();
+    final result = _analysisResult;
+    if (result == null) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _build3StepTracker(activeStep: 1),
+            const SizedBox(height: 16),
+            TalentaTheme.buildCard(
+              radius: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
+              child: Column(
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: TalentaTheme.forestDark,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Icon(
+                      Icons.workspace_premium_outlined,
+                      color: TalentaTheme.limeAccent,
+                      size: 32,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Belum Ada Hasil Analisis Karier',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: TalentaTheme.textMain,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Anda belum mengunggah CV PDF atau menjalankan analisis keahlian. '
+                    'Mulai dari tab Beranda & CV untuk melihat Top-3 karier paling cocok, '
+                    'radar kompetensi, dan rencana pelatihan gratis (IDP).',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: TalentaTheme.textMuted,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => setState(() => _selectedIndex = 0),
+                      icon: const Icon(
+                        Icons.upload_file_rounded,
+                        size: 18,
+                        color: TalentaTheme.limeAccent,
+                      ),
+                      label: const Text('Mulai Unggah CV / Pilih Skill'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final topRole = result.topRecommendations.isNotEmpty
         ? result.topRecommendations.first
         : null;
