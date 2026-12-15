@@ -6,6 +6,7 @@ import {
   JobRole,
   Course,
   SkillTaxonomy,
+  UserProfile,
   UserRole,
 } from '../types';
 
@@ -81,6 +82,51 @@ export const apiService = {
 
   async demoLogin(role: UserRole): Promise<AuthResponse> {
     const response = await apiClient.post<AuthResponse>('/auth/demo', { role });
+    return response.data;
+  },
+
+  async updateProfile(payload: {
+    full_name?: string;
+    current_title?: string;
+  }): Promise<UserProfile> {
+    const response = await apiClient.put<UserProfile>('/auth/me', payload);
+    return response.data;
+  },
+
+  async changePassword(payload: {
+    current_password: string;
+    new_password: string;
+  }): Promise<{ status: string; message: string }> {
+    const response = await apiClient.put('/auth/change-password', payload);
+    return response.data;
+  },
+
+  // === MANAJEMEN PENGGUNA (KHUSUS ADMIN) ===
+  async getUsers(): Promise<UserProfile[]> {
+    const response = await apiClient.get<UserProfile[]>('/auth/users');
+    return response.data;
+  },
+
+  async adminCreateUser(payload: {
+    full_name: string;
+    email: string;
+    password: string;
+    role: UserRole;
+    current_title?: string;
+  }): Promise<UserProfile> {
+    const response = await apiClient.post<UserProfile>('/auth/users', payload);
+    return response.data;
+  },
+
+  async adminUpdateUserRole(userId: string, role: UserRole): Promise<UserProfile> {
+    const response = await apiClient.patch<UserProfile>(`/auth/users/${userId}/role`, { role });
+    return response.data;
+  },
+
+  async adminDeleteUser(
+    userId: string
+  ): Promise<{ status: string; id: string; email: string; message?: string }> {
+    const response = await apiClient.delete(`/auth/users/${userId}`);
     return response.data;
   },
 

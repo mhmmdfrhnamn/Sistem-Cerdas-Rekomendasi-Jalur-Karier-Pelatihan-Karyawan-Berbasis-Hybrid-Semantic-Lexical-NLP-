@@ -92,6 +92,17 @@ class _TalentaArchitectMobileAppState extends State<TalentaArchitectMobileApp> {
     });
   }
 
+  Future<void> _handleUserUpdated(UserProfile updated) async {
+    final tok = ApiService.accessToken ?? '';
+    if (tok.isNotEmpty) {
+      await SessionStorage.saveSession(updated, tok);
+    }
+    if (!mounted) return;
+    setState(() {
+      _currentUser = updated;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -145,6 +156,7 @@ class _TalentaArchitectMobileAppState extends State<TalentaArchitectMobileApp> {
         currentUser: _currentUser!,
         onLogout: _handleLogout,
         onSwitchRole: _handleSwitchRole,
+        onUserUpdated: _handleUserUpdated,
       );
     }
 
@@ -152,6 +164,7 @@ class _TalentaArchitectMobileAppState extends State<TalentaArchitectMobileApp> {
       currentUser: _currentUser!,
       onLogout: _handleLogout,
       onSwitchRole: _handleSwitchRole,
+      onUserUpdated: _handleUserUpdated,
     );
   }
 }

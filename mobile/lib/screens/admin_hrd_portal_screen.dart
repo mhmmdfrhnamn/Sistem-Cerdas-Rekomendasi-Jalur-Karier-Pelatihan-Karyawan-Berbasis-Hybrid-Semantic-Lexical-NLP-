@@ -2,17 +2,20 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../models/talenta_models.dart';
 import '../services/api_service.dart';
+import '../widgets/profile_settings_sheet.dart';
 
 class AdminHrdPortalScreen extends StatefulWidget {
   final UserProfile currentUser;
   final Future<void> Function() onLogout;
   final Future<void> Function(String role) onSwitchRole;
+  final Future<void> Function(UserProfile updated)? onUserUpdated;
 
   const AdminHrdPortalScreen({
     super.key,
     required this.currentUser,
     required this.onLogout,
     required this.onSwitchRole,
+    this.onUserUpdated,
   });
 
   @override
@@ -39,10 +42,12 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
   List<JobRoleModel> _roles = [];
   List<CourseModel> _courses = [];
   List<SkillTaxonomyModel> _taxonomies = [];
+  List<UserProfile> _users = [];
 
   final _roleSearchCtrl = TextEditingController();
   final _courseSearchCtrl = TextEditingController();
   final _taxSearchCtrl = TextEditingController();
+  final _userSearchCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -56,6 +61,7 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
     _roleSearchCtrl.dispose();
     _courseSearchCtrl.dispose();
     _taxSearchCtrl.dispose();
+    _userSearchCtrl.dispose();
     super.dispose();
   }
 
@@ -104,6 +110,7 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
     });
     try {
       String? fetchError;
+      final isAdmin = widget.currentUser.role == 'admin';
       final results = await Future.wait([
         ApiService.getAnalyticsSummary().catchError((e) {
           fetchError = e.toString().replaceAll('Exception: ', '').trim();
@@ -112,6 +119,9 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
         ApiService.getRoles().catchError((_) => <JobRoleModel>[]),
         ApiService.getCourses().catchError((_) => <CourseModel>[]),
         ApiService.getTaxonomies().catchError((_) => <SkillTaxonomyModel>[]),
+        isAdmin
+            ? ApiService.getUsers().catchError((_) => <UserProfile>[])
+            : Future.value(<UserProfile>[]),
       ]);
 
       if (!mounted) return;
@@ -134,6 +144,7 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
         _roles = results[1] as List<JobRoleModel>;
         _courses = results[2] as List<CourseModel>;
         _taxonomies = results[3] as List<SkillTaxonomyModel>;
+        _users = results[4] as List<UserProfile>;
       });
     } finally {
       if (mounted) {
@@ -526,6 +537,15 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
         ),
         actions: [
           IconButton(
+            onPressed: () => showProfileSettingsSheet(
+              context,
+              currentUser: widget.currentUser,
+              onProfileUpdated: widget.onUserUpdated,
+            ),
+            tooltip: 'Profil & Ganti Sandi',
+            icon: const Icon(Icons.manage_accounts_rounded, size: 22),
+          ),
+          IconButton(
             onPressed: _refreshAllData,
             tooltip: 'Muat Ulang Data',
             icon: const Icon(Icons.refresh_rounded, size: 20),
@@ -540,16 +560,21 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : IndexedStack(
-              index: isAdmin ? _selectedIndex : (_selectedIndex > 2 ? 0 : _selectedIndex),
+              index: isAdmin
+                  ? (_selectedIndex > 4 ? 0 : _selectedIndex)
+                  : (_selectedIndex > 2 ? 0 : _selectedIndex),
               children: [
                 _buildHrdAnalyticsTab(),
                 _buildManageRolesCrudTab(),
                 _buildManageCoursesCrudTab(),
                 if (isAdmin) _buildManageTaxonomyCrudTab(),
+                if (isAdmin) _buildManageUsersCrudTab(),
               ],
             ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: isAdmin ? _selectedIndex : (_selectedIndex > 2 ? 0 : _selectedIndex),
+        selectedIndex: isAdmin
+            ? (_selectedIndex > 4 ? 0 : _selectedIndex)
+            : (_selectedIndex > 2 ? 0 : _selectedIndex),
         onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
         destinations: [
           NavigationDestination(
@@ -572,6 +597,12 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
               icon: const Icon(Icons.spellcheck_rounded),
               selectedIcon: const Icon(Icons.spellcheck_rounded),
               label: 'Kamus (${_taxonomies.length})',
+            ),
+          if (isAdmin)
+            NavigationDestination(
+              icon: const Icon(Icons.people_outline_rounded),
+              selectedIcon: const Icon(Icons.people_rounded),
+              label: 'Akun (${_users.length})',
             ),
         ],
       ),
@@ -1383,6 +1414,334 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // DIALOG & TAB 5: MANAJEMEN PENGGUNA (KHUSUS ADMIN)
+  // ===========================================================================
+  void _showCreateUserDialog() {
+    final nameCtrl = TextEditingController();
+    final emailCtrl = TextEditingController();
+    final titleCtrl = TextEditingController();
+    final passwordCtrl = TextEditingController();
+    String selectedRole = 'hrd';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text(
+            'Buat Akun Pengguna Baru',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(labelText: 'Nama Lengkap'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(labelText: 'Alamat Email'),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedRole,
+                  decoration: const InputDecoration(labelText: 'Peran Akun (Role)'),
+                  items: const [
+                    DropdownMenuItem(value: 'hrd', child: Text('Manajer HRD')),
+                    DropdownMenuItem(value: 'admin', child: Text('Admin Sistem')),
+                    DropdownMenuItem(value: 'employee', child: Text('Karyawan / Kandidat')),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) setDialogState(() => selectedRole = val);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: titleCtrl,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(labelText: 'Jabatan (Opsional)'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: passwordCtrl,
+                  obscureText: true,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(
+                    labelText: 'Kata Sandi Awal (min. 8 huruf & angka)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final name = nameCtrl.text.trim();
+                final email = emailCtrl.text.trim();
+                final password = passwordCtrl.text;
+                if (name.length < 2 || email.isEmpty || password.length < 8) {
+                  _showSnack(
+                    'Lengkapi nama, email valid, dan sandi minimal 8 karakter.',
+                    isError: true,
+                  );
+                  return;
+                }
+                Navigator.pop(ctx);
+                try {
+                  final created = await ApiService.adminCreateUser(
+                    fullName: name,
+                    email: email,
+                    password: password,
+                    role: selectedRole,
+                    currentTitle: titleCtrl.text.trim(),
+                  );
+                  _showSnack('Akun "${created.fullName}" berhasil dibuat.');
+                  await _refreshAllData();
+                } catch (e) {
+                  _showSnack(
+                    e.toString().replaceAll('Exception: ', ''),
+                    isError: true,
+                  );
+                }
+              },
+              child: const Text('Buat Akun'),
+            ),
+          ],
+        ),
+      ),
+    ).then((_) {
+      nameCtrl.dispose();
+      emailCtrl.dispose();
+      titleCtrl.dispose();
+      passwordCtrl.dispose();
+    });
+  }
+
+  Widget _buildManageUsersCrudTab() {
+    final q = _userSearchCtrl.text.trim().toLowerCase();
+    final filtered = _users.where((u) {
+      if (q.isEmpty) return true;
+      return u.fullName.toLowerCase().contains(q) ||
+          u.email.toLowerCase().contains(q) ||
+          u.role.toLowerCase().contains(q);
+    }).toList();
+
+    return RefreshIndicator(
+      onRefresh: _refreshAllData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Manajemen Pengguna (${_users.length})',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: TalentaTheme.slateNavy,
+                        ),
+                      ),
+                      const Text(
+                        'Buat akun HRD/Admin resmi & atur peran RBAC',
+                        style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
+                      ),
+                    ],
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: _showCreateUserDialog,
+                  icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
+                  label: const Text('Tambah'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _userSearchCtrl,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(fontSize: 12.5),
+              decoration: const InputDecoration(
+                hintText: 'Cari nama, email, atau peran...',
+                prefixIcon: Icon(Icons.search, size: 18),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ...filtered.map((user) {
+              final isSelf = user.id == widget.currentUser.id;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: TalentaTheme.buildCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 17,
+                            backgroundColor: TalentaTheme.slateNavy,
+                            child: Text(
+                              user.fullName.isNotEmpty
+                                  ? user.fullName[0].toUpperCase()
+                                  : 'U',
+                              style: const TextStyle(
+                                color: TalentaTheme.limeAccent,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        user.fullName,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13.5,
+                                          color: TalentaTheme.slateNavy,
+                                        ),
+                                      ),
+                                    ),
+                                    if (isSelf) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: TalentaTheme.emeraldBg,
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: const Text(
+                                          'Anda',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: TalentaTheme.emeraldMatch,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                Text(
+                                  '${user.email} • ${user.currentTitle}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: TalentaTheme.slate500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 18),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          DropdownButton<String>(
+                            value: user.role,
+                            underline: const SizedBox.shrink(),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: TalentaTheme.slateNavy,
+                            ),
+                            items: const [
+                              DropdownMenuItem(value: 'employee', child: Text('Karyawan')),
+                              DropdownMenuItem(value: 'hrd', child: Text('Manajer HRD')),
+                              DropdownMenuItem(value: 'admin', child: Text('Admin Sistem')),
+                            ],
+                            onChanged: isSelf
+                                ? null
+                                : (nextRole) async {
+                                    if (nextRole == null || nextRole == user.role) return;
+                                    try {
+                                      await ApiService.adminUpdateUserRole(
+                                        userId: user.id,
+                                        role: nextRole,
+                                      );
+                                      _showSnack('Peran "${user.fullName}" diubah ke $nextRole.');
+                                      await _refreshAllData();
+                                    } catch (e) {
+                                      _showSnack(
+                                        e.toString().replaceAll('Exception: ', ''),
+                                        isError: true,
+                                      );
+                                    }
+                                  },
+                          ),
+                          TextButton.icon(
+                            onPressed: isSelf
+                                ? null
+                                : () async {
+                                    if (await _confirmDelete('Akun', user.email)) {
+                                      try {
+                                        final msg = await ApiService.adminDeleteUser(user.id);
+                                        _showSnack(msg);
+                                        await _refreshAllData();
+                                      } catch (e) {
+                                        _showSnack(
+                                          e.toString().replaceAll('Exception: ', ''),
+                                          isError: true,
+                                        );
+                                      }
+                                    }
+                                  },
+                            icon: Icon(
+                              Icons.delete_outline,
+                              size: 16,
+                              color: isSelf ? TalentaTheme.slate400 : TalentaTheme.roseGap,
+                            ),
+                            label: Text(
+                              'Hapus',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: isSelf ? TalentaTheme.slate400 : TalentaTheme.roseGap,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
           ],
         ),
       ),

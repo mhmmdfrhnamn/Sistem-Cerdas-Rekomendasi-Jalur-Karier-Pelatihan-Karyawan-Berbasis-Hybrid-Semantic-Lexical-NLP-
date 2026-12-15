@@ -41,6 +41,8 @@ import { AdminSystemView } from './components/dashboard/AdminSystemView';
 import { AuthView } from './components/auth/AuthView';
 import { RolesCrudView } from './components/admin/RolesCrudView';
 import { TaxonomyCrudView } from './components/admin/TaxonomyCrudView';
+import { UsersCrudView } from './components/admin/UsersCrudView';
+import { ProfileModal } from './components/profile/ProfileModal';
 import { HistoryView } from './components/analysis/HistoryView';
 import { SparkAsterisk } from './components/common/SparkDecor';
 
@@ -63,7 +65,7 @@ export const App: React.FC = () => {
   const allowedTabsByRole: Record<UserRole, string[]> = {
     employee: ['dashboard', 'analysis', 'career-path', 'courses', 'history'],
     hrd: ['dashboard', 'career-path', 'courses', 'history', 'roles'],
-    admin: ['dashboard', 'career-path', 'courses', 'history', 'roles', 'taxonomy'],
+    admin: ['dashboard', 'career-path', 'courses', 'history', 'roles', 'taxonomy', 'users'],
   };
 
   const handleSafeTabChange = useCallback(
@@ -112,6 +114,7 @@ export const App: React.FC = () => {
   const [inspectorNotice, setInspectorNotice] = useState<string | null>(null);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const [isIDPModalOpen, setIsIDPModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   // Interactive Skill Editor (kosong untuk akun baru; terisi otomatis saat upload CV / pilih sampel)
   const [editableSkills, setEditableSkills] = useState<string[]>(() =>
@@ -213,6 +216,7 @@ export const App: React.FC = () => {
   const handleLogout = () => {
     setCurrentUser(null);
     setActiveTab('dashboard');
+    setIsProfileModalOpen(false);
     setAnalysisResult(null);
     setSelectedFile(null);
     setInspectorNotice(null);
@@ -221,6 +225,12 @@ export const App: React.FC = () => {
     setEditableSkills([]);
     localStorage.removeItem('talenta_user');
     localStorage.removeItem('talenta_token');
+  };
+
+  const handleProfileUpdated = (updated: UserProfile) => {
+    setCurrentUser(updated);
+    setCandidateName(updated.full_name);
+    localStorage.setItem('talenta_user', JSON.stringify(updated));
   };
 
   const handleLoadPreset = async (preset: (typeof demoPresets)[0]) => {
@@ -504,6 +514,7 @@ export const App: React.FC = () => {
       currentRole={currentRole}
       currentUser={currentUser}
       onLogout={handleLogout}
+      onOpenProfileModal={() => setIsProfileModalOpen(true)}
       rolesCount={totalRolesCount}
       coursesCount={totalCoursesCount}
       taxonomiesCount={totalTaxCount}
@@ -1679,7 +1690,21 @@ export const App: React.FC = () => {
             externalSearch={globalSearch}
           />
         )}
+
+        {/* ========================================================= */}
+        {/* TAB 8: KELOLA PENGGUNA & HAK AKSES (KHUSUS ADMIN)         */}
+        {/* ========================================================= */}
+        {activeTab === 'users' && currentRole === 'admin' && (
+          <UsersCrudView currentUserId={currentUser.id} externalSearch={globalSearch} />
+        )}
       </div>
+
+      <ProfileModal
+        isOpen={isProfileModalOpen}
+        user={currentUser}
+        onClose={() => setIsProfileModalOpen(false)}
+        onProfileUpdated={handleProfileUpdated}
+      />
     </AppLayout>
   );
 };

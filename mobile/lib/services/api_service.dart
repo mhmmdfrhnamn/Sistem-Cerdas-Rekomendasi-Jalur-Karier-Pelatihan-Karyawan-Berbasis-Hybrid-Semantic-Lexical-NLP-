@@ -170,6 +170,127 @@ class ApiService {
     throw Exception(_extractError(res, 'Mode Demo 1-Klik tidak tersedia atau server belum terhubung'));
   }
 
+  static Future<UserProfile> updateProfile({
+    String? fullName,
+    String? currentTitle,
+  }) async {
+    final uri = Uri.parse('$baseUrl/auth/me');
+    final body = <String, dynamic>{};
+    if (fullName != null) body['full_name'] = fullName;
+    if (currentTitle != null) body['current_title'] = currentTitle;
+
+    final res = await http
+        .put(uri, headers: _headers, body: jsonEncode(body))
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode == 200) {
+      return UserProfile.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+    }
+    throw Exception(_extractError(res, 'Gagal memperbarui profil'));
+  }
+
+  static Future<String> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final uri = Uri.parse('$baseUrl/auth/change-password');
+    final res = await http
+        .put(
+          uri,
+          headers: _headers,
+          body: jsonEncode({
+            'current_password': currentPassword,
+            'new_password': newPassword,
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode == 200) {
+      final parsed = jsonDecode(res.body) as Map<String, dynamic>;
+      return parsed['message']?.toString() ?? 'Kata sandi berhasil diperbarui.';
+    }
+    throw Exception(_extractError(res, 'Gagal mengganti kata sandi'));
+  }
+
+  // ===========================================================================
+  // 1B. MANAJEMEN PENGGUNA (KHUSUS ADMIN)
+  // ===========================================================================
+  static Future<List<UserProfile>> getUsers() async {
+    final uri = Uri.parse('$baseUrl/auth/users');
+    final res = await http
+        .get(uri, headers: _headers)
+        .timeout(const Duration(seconds: 8));
+    if (res.statusCode == 200) {
+      final list = jsonDecode(res.body) as List<dynamic>;
+      return list
+          .map((e) => UserProfile.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+    throw Exception(_extractError(res, 'Gagal memuat daftar akun pengguna'));
+  }
+
+  static Future<UserProfile> adminCreateUser({
+    required String fullName,
+    required String email,
+    required String password,
+    required String role,
+    String? currentTitle,
+  }) async {
+    final uri = Uri.parse('$baseUrl/auth/users');
+    final res = await http
+        .post(
+          uri,
+          headers: _headers,
+          body: jsonEncode({
+            'full_name': fullName,
+            'email': email,
+            'password': password,
+            'role': role,
+            if (currentTitle != null && currentTitle.trim().isNotEmpty)
+              'current_title': currentTitle.trim(),
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode == 201 || res.statusCode == 200) {
+      return UserProfile.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+    }
+    throw Exception(_extractError(res, 'Gagal membuat akun pengguna baru'));
+  }
+
+  static Future<UserProfile> adminUpdateUserRole({
+    required String userId,
+    required String role,
+  }) async {
+    final uri = Uri.parse('$baseUrl/auth/users/$userId/role');
+    final res = await http
+        .patch(
+          uri,
+          headers: _headers,
+          body: jsonEncode({'role': role}),
+        )
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode == 200) {
+      return UserProfile.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+    }
+    throw Exception(_extractError(res, 'Gagal mengubah peran pengguna'));
+  }
+
+  static Future<String> adminDeleteUser(String userId) async {
+    final uri = Uri.parse('$baseUrl/auth/users/$userId');
+    final res = await http
+        .delete(uri, headers: _headers)
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode == 200 || res.statusCode == 204) {
+      if (res.body.isNotEmpty) {
+        try {
+          final parsed = jsonDecode(res.body) as Map<String, dynamic>;
+          final msg = parsed['message']?.toString();
+          if (msg != null && msg.isNotEmpty) return msg;
+        } catch (_) {}
+      }
+      return 'Akun pengguna berhasil dihapus.';
+    }
+    throw Exception(_extractError(res, 'Gagal menghapus akun pengguna'));
+  }
+
   // ===========================================================================
   // 2. ANALISIS CV PDF, SKILL MANUAL, & RIWAYAT
   // ===========================================================================

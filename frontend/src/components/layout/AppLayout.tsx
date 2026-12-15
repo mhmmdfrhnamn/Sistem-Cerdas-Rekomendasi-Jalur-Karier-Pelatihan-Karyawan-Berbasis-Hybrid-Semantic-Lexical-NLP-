@@ -11,6 +11,7 @@ interface AppLayoutProps {
   currentRole: UserRole;
   currentUser: UserProfile | null;
   onLogout: () => void;
+  onOpenProfileModal: () => void;
   rolesCount?: number;
   coursesCount?: number;
   taxonomiesCount?: number;
@@ -25,6 +26,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   currentRole,
   currentUser,
   onLogout,
+  onOpenProfileModal,
   rolesCount,
   coursesCount,
   taxonomiesCount,
@@ -84,6 +86,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           title: 'Kamus Kata Kunci & Sinonim',
           subtitle: 'Kelola normalisasi variasi penulisan dan singkatan keahlian pada CV.',
         };
+      case 'users':
+        return {
+          title: 'Manajemen Pengguna & Hak Akses',
+          subtitle: 'Buat akun resmi HRD/Admin/Karyawan serta atur otorisasi peran RBAC.',
+        };
       default:
         return {
           title: 'TALENTA Architect v2.0',
@@ -127,6 +134,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           currentRole={currentRole}
           currentUser={currentUser}
           onLogout={onLogout}
+          onOpenProfileModal={onOpenProfileModal}
           sidebarMinimized={sidebarMinimized}
           onToggleMinimize={() => setSidebarMinimized((prev) => !prev)}
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}

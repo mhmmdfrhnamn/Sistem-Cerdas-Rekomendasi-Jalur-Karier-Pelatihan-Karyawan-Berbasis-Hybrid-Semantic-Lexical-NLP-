@@ -6,17 +6,20 @@ import '../core/theme.dart';
 import '../models/talenta_models.dart';
 import '../services/api_service.dart';
 import '../widgets/competency_radar_widget.dart';
+import '../widgets/profile_settings_sheet.dart';
 
 class CandidatePortalScreen extends StatefulWidget {
   final UserProfile currentUser;
   final Future<void> Function() onLogout;
   final Future<void> Function(String role) onSwitchRole;
+  final Future<void> Function(UserProfile updated)? onUserUpdated;
 
   const CandidatePortalScreen({
     super.key,
     required this.currentUser,
     required this.onLogout,
     required this.onSwitchRole,
+    this.onUserUpdated,
   });
 
   @override
@@ -511,6 +514,15 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: () => showProfileSettingsSheet(
+              context,
+              currentUser: widget.currentUser,
+              onProfileUpdated: widget.onUserUpdated,
+            ),
+            tooltip: 'Profil & Ganti Sandi',
+            icon: const Icon(Icons.manage_accounts_rounded, size: 22),
+          ),
           IconButton(
             onPressed: () async => widget.onLogout(),
             tooltip: 'Keluar / Ganti Akun',

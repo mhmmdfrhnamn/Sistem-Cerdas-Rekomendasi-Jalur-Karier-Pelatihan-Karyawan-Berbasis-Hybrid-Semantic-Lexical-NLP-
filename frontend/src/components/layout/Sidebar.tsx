@@ -7,6 +7,7 @@ import {
   Briefcase,
   Sliders,
   History,
+  Users,
   LogOut,
   ShieldCheck,
   X,
@@ -103,6 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   icon: GraduationCap,
                   badge: `${coursesCount}`,
                 },
+                { id: 'users', label: 'Kelola Pengguna', icon: Users, badge: 'Admin' },
               ],
             },
           ];

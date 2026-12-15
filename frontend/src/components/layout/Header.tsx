@@ -17,6 +17,8 @@ import {
   LogOut,
   ShieldCheck,
   UserCheck,
+  Users,
+  UserCog,
   X,
 } from 'lucide-react';
 
@@ -26,6 +28,7 @@ interface HeaderProps {
   currentRole: UserRole;
   currentUser: UserProfile | null;
   onLogout: () => void;
+  onOpenProfileModal: () => void;
   sidebarMinimized: boolean;
   onToggleMinimize: () => void;
   onOpenMobileSidebar: () => void;
@@ -38,6 +41,7 @@ export const Header: React.FC<HeaderProps> = ({
   currentRole,
   currentUser,
   onLogout,
+  onOpenProfileModal,
   sidebarMinimized,
   onToggleMinimize,
   onOpenMobileSidebar,
@@ -196,6 +200,14 @@ export const Header: React.FC<HeaderProps> = ({
                     </button>
                     <button
                       type="button"
+                      onClick={() => handleQuickNav('users')}
+                      className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <Users className="w-4 h-4 text-[#6C7E75]" />
+                      <span>Kelola Pengguna</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleQuickNav('history')}
                       className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
@@ -230,6 +242,14 @@ export const Header: React.FC<HeaderProps> = ({
                     >
                       <GraduationCap className="w-4 h-4 text-[#6C7E75]" />
                       <span>Kelola Katalog Kursus</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickNav('users')}
+                      className="w-full px-4 py-2.5 text-left text-[0.85rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <Users className="w-4 h-4 text-[#6C7E75]" />
+                      <span>Kelola Pengguna</span>
                     </button>
                   </>
                 )}
@@ -364,6 +384,17 @@ export const Header: React.FC<HeaderProps> = ({
                     {roleLabelMap[currentRole]}
                   </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    onOpenProfileModal();
+                  }}
+                  className="w-full px-4 py-2.5 text-left text-[0.84rem] font-semibold text-[#0B130F] hover:bg-[#F4F6F5] hover:text-[#072F1F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                >
+                  <UserCog className="w-4 h-4 text-[#6C7E75]" />
+                  <span>Profil &amp; Ganti Sandi</span>
+                </button>
                 <button
                   type="button"
                   onClick={onLogout}
