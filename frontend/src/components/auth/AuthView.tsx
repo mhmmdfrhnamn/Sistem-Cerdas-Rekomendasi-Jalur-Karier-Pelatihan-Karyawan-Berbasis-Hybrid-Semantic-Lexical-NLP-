@@ -78,9 +78,17 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
         onAuthSuccess(res.user, res.access_token);
       }
     } catch (err: any) {
-      const detail =
-        err?.response?.data?.detail ||
+      const rawDetail = err?.response?.data?.detail;
+      let detail =
         'Gagal terhubung ke server. Anda juga dapat langsung klik Mode Demo 1-Klik di bawah.';
+      if (typeof rawDetail === 'string') {
+        detail = rawDetail;
+      } else if (Array.isArray(rawDetail) && rawDetail.length > 0) {
+        detail = rawDetail
+          .map((item: any) => String(item?.msg || '').replace(/^Value error,\s*/i, ''))
+          .filter(Boolean)
+          .join(' • ');
+      }
       setErrorMsg(detail);
     } finally {
       setIsLoading(false);

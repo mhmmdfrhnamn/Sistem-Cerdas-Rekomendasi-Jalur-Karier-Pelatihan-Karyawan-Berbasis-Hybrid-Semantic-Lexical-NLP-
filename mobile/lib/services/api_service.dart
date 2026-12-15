@@ -40,7 +40,22 @@ class ApiService {
     try {
       final decoded = jsonDecode(res.body);
       if (decoded is Map<String, dynamic> && decoded['detail'] != null) {
-        return decoded['detail'].toString();
+        final detail = decoded['detail'];
+        if (detail is String) {
+          return detail;
+        }
+        if (detail is List && detail.isNotEmpty) {
+          final messages = detail
+              .map((item) => item is Map<String, dynamic>
+                  ? (item['msg']?.toString() ?? '')
+                      .replaceFirst(RegExp(r'^Value error,\s*', caseSensitive: false), '')
+                  : item.toString())
+              .where((s) => s.isNotEmpty)
+              .toList();
+          if (messages.isNotEmpty) {
+            return messages.join(' • ');
+          }
+        }
       }
     } catch (_) {}
     return '$fallback (HTTP ${res.statusCode})';

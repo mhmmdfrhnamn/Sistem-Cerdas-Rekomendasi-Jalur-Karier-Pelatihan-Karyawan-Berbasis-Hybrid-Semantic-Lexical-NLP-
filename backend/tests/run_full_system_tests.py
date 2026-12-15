@@ -227,7 +227,7 @@ def run_all_tests():
 
         # BB-03: Duplicate Email Register
         t0 = time.perf_counter()
-        r = requests.post(f"{BASE}/api/auth/register", json={"full_name": "Dup", "email": "admin@talenta.ai", "password": "123", "role": "employee"})
+        r = requests.post(f"{BASE}/api/auth/register", json={"full_name": "Dup User", "email": "admin@talenta.ai", "password": "Password123", "role": "employee"})
         record_case("Black-Box", "BB-03", "Registrasi Email Duplikat", "HTTP 400", f"HTTP {r.status_code}", r.status_code == 400, (time.perf_counter() - t0) * 1000)
 
         # BB-04: Non-PDF File Upload (.txt)
@@ -266,6 +266,28 @@ def run_all_tests():
         t0 = time.perf_counter()
         r = requests.get(f"{BASE}/api/roles/role_tidak_ada_999")
         record_case("Black-Box", "BB-09", "Akses ID Jabatan Tidak Terdaftar", "HTTP 404 Not Found", f"HTTP {r.status_code}", r.status_code == 404, (time.perf_counter() - t0) * 1000)
+
+        # BB-10 (S1-03): Invalid email & weak password rejected -> 422
+        t0 = time.perf_counter()
+        r_bad_email = requests.post(
+            f"{BASE}/api/auth/register",
+            json={"full_name": "Uji Email", "email": "bukan_email", "password": "Password123"},
+        )
+        r_weak_pw = requests.post(
+            f"{BASE}/api/auth/register",
+            json={"full_name": "Uji Sandi", "email": "weakpw@talenta.ai", "password": "123"},
+        )
+        r_no_num = requests.post(
+            f"{BASE}/api/auth/register",
+            json={"full_name": "Uji Sandi", "email": "nonum@talenta.ai", "password": "passwordtanpaangka"},
+        )
+        record_case(
+            "Black-Box", "BB-10", "S1-03 Validasi Email & Kebijakan Sandi (min 8 + huruf & angka)",
+            "Semua ditolak HTTP 422",
+            f"BadEmail={r_bad_email.status_code}, WeakPw={r_weak_pw.status_code}, NoNum={r_no_num.status_code}",
+            r_bad_email.status_code == 422 and r_weak_pw.status_code == 422 and r_no_num.status_code == 422,
+            (time.perf_counter() - t0) * 1000,
+        )
 
         # =====================================================================
         # METODE 3: SECURITY & RBAC AUTHORIZATION MATRIX TESTING
@@ -363,6 +385,24 @@ def run_all_tests():
             "Trusted echoed, Untrusted rejected (None)",
             f"Trusted={allow_ok}, Untrusted={allow_bad}",
             allow_ok == "http://localhost:5173" and allow_bad is None,
+        )
+
+        # SEC-11 (S1-03): Login brute-force rate limiting -> 5x 401 then 6th 429 Too Many Requests
+        bf_codes = []
+        retry_hdr = None
+        for _ in range(6):
+            r_bf = requests.post(
+                f"{BASE}/api/auth/login",
+                json={"email": "bruteforce_check@talenta.ai", "password": "wrongpassword1"},
+            )
+            bf_codes.append(r_bf.status_code)
+            if r_bf.status_code == 429:
+                retry_hdr = r_bf.headers.get("retry-after")
+        record_case(
+            "Security RBAC", "SEC-11", "S1-03 Rate Limiting Brute-Force Login (5 gagal -> 429)",
+            "5x HTTP 401 lalu ke-6 HTTP 429 + Retry-After",
+            f"Codes={bf_codes}, Retry-After={retry_hdr}",
+            bf_codes == [401, 401, 401, 401, 401, 429] and retry_hdr is not None,
         )
 
         # =====================================================================

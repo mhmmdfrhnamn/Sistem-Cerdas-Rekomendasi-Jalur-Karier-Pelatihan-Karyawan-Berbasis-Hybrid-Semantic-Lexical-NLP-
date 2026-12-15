@@ -4,9 +4,12 @@ import hashlib
 import hmac
 import base64
 import json
+import threading
+import time
+from collections import defaultdict, deque
 from datetime import datetime, timedelta
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Header, status
+from typing import Deque, Dict, List, Optional, Tuple
+from fastapi import APIRouter, Depends, HTTPException, Header, Request, status
 from sqlalchemy.orm import Session
 
 from app.config import SECRET_KEY, is_demo_auth_enabled
@@ -21,6 +24,45 @@ from app.schemas.auth import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Autentikasi & Manajemen Akun"])
+
+
+class _LoginRateLimiter:
+    """Thread-safe sliding-window rate limiter untuk mencegah brute-force login."""
+
+    def __init__(self, max_failures: int = 5, window_seconds: int = 60):
+        self.max_failures = max_failures
+        self.window_seconds = window_seconds
+        self._lock = threading.Lock()
+        self._failures: Dict[Tuple[str, str], Deque[float]] = defaultdict(deque)
+
+    def _prune(self, bucket: Deque[float], now: float) -> None:
+        cutoff = now - self.window_seconds
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+
+    def check_allowed(self, key: Tuple[str, str]) -> Optional[int]:
+        now = time.monotonic()
+        with self._lock:
+            bucket = self._failures[key]
+            self._prune(bucket, now)
+            if len(bucket) >= self.max_failures:
+                retry_after = max(1, int(self.window_seconds - (now - bucket[0])))
+                return retry_after
+            return None
+
+    def record_failure(self, key: Tuple[str, str]) -> None:
+        now = time.monotonic()
+        with self._lock:
+            bucket = self._failures[key]
+            self._prune(bucket, now)
+            bucket.append(now)
+
+    def reset(self, key: Tuple[str, str]) -> None:
+        with self._lock:
+            self._failures.pop(key, None)
+
+
+_login_rate_limiter = _LoginRateLimiter(max_failures=5, window_seconds=60)
 
 def hash_password(password: str) -> str:
     """
@@ -38,8 +80,8 @@ def hash_password(password: str) -> str:
     return f"pbkdf2_sha256${iterations}${salt}${dk.hex()}"
 
 def verify_password(plain_password: str, hashed_password: Optional[str]) -> bool:
-    if not hashed_password:
-        return plain_password in ["talenta123", "password", "123456", "demo"]
+    if not hashed_password or not plain_password:
+        return False
 
     if hashed_password.startswith("pbkdf2_sha256$"):
         try:
@@ -132,14 +174,33 @@ def require_roles(allowed_roles: List[str]):
     return _role_checker
 
 @router.post("/login", response_model=AuthResponse)
-def login_user(payload: UserLoginRequest, db: Session = Depends(get_db)):
-    """Masuk menggunakan alamat email dan kata sandi"""
-    user = db.query(User).filter(User.email.ilike(payload.email.strip())).first()
+def login_user(
+    payload: UserLoginRequest,
+    request: Request = None,
+    db: Session = Depends(get_db),
+):
+    """Masuk menggunakan alamat email dan kata sandi (dilengkapi proteksi rate limiting)"""
+    client_ip = request.client.host if (request is not None and request.client) else "local"
+    email_key = payload.email.strip().lower()
+    rate_key = (client_ip, email_key)
+
+    retry_after = _login_rate_limiter.check_allowed(rate_key)
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Terlalu banyak percobaan login gagal. Coba lagi dalam {retry_after} detik.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    user = db.query(User).filter(User.email.ilike(email_key)).first()
     if not user or not verify_password(payload.password, user.hashed_password):
+        _login_rate_limiter.record_failure(rate_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email atau kata sandi tidak sesuai. Silakan coba lagi atau gunakan Mode Demo 1-Klik."
+            detail="Email atau kata sandi tidak sesuai. Silakan coba lagi atau gunakan Mode Demo 1-Klik.",
         )
+
+    _login_rate_limiter.reset(rate_key)
     token = create_access_token(user)
     return AuthResponse(access_token=token, user=user)
 
