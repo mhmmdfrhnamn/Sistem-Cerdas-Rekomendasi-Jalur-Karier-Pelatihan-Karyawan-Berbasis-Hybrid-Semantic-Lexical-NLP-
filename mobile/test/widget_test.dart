@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talenta_mobile/main.dart';
+import 'package:talenta_mobile/screens/admin/hrd_analytics_tab.dart';
 import 'package:talenta_mobile/screens/auth_screen.dart';
+import 'package:talenta_mobile/screens/candidate/career_results_tab.dart';
+import 'package:talenta_mobile/screens/candidate/history_tab.dart';
 
 void main() {
   testWidgets('TALENTA v2.0 AuthScreen renders login & 1-click demo roles',
@@ -32,5 +35,81 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(expiredMsg), findsOneWidget);
+  });
+
+  testWidgets('S2-06 CareerResultsTab renders empty state & triggers wizard CTA',
+      (WidgetTester tester) async {
+    var jumpedToWizard = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CareerResultsTab(
+            analysisResult: null,
+            alphaWeight: 0.6,
+            showAiFormula: false,
+            onToggleAiFormula: () {},
+            onGoToWizard: () => jumpedToWizard = true,
+            onLearnMissingSkill: (_) {},
+            onOpenIdpSheet: (_, __) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum Ada Hasil Analisis Karier'), findsOneWidget);
+    await tester.tap(find.text('Mulai Unggah CV / Pilih Skill'));
+    expect(jumpedToWizard, isTrue);
+  });
+
+  testWidgets('S2-06 HistoryTab renders empty state when candidate has no history',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HistoryTab(
+            history: const [],
+            onRefresh: () async {},
+            onDeleteHistory: (_) {},
+            onRerunHistory: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Riwayat Analisis Karier Saya'), findsOneWidget);
+    expect(
+      find.text(
+        'Belum ada riwayat analisis yang tersimpan. Silakan jalankan analisis CV pada tab Beranda.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('S2-06 HrdAnalyticsTab renders error banner & honest empty states',
+      (WidgetTester tester) async {
+    var retried = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HrdAnalyticsTab(
+            stats: const {},
+            topMissingSkills: const [],
+            recentEvaluations: const [],
+            loadError: 'Server tidak merespons',
+            onRefresh: () async {
+              retried = true;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Server tidak merespons'), findsOneWidget);
+    expect(find.text('Skill Gap Utama: Belum ada data'), findsOneWidget);
+    await tester.tap(find.text('Coba Lagi'));
+    expect(retried, isTrue);
   });
 }
