@@ -130,11 +130,6 @@ export const apiService = {
     return response.data;
   },
 
-  async demoLogin(role: UserRole): Promise<AuthResponse> {
-    const response = await apiClient.post<AuthResponse>('/auth/demo', { role });
-    return response.data;
-  },
-
   async updateProfile(payload: {
     full_name?: string;
     current_title?: string;

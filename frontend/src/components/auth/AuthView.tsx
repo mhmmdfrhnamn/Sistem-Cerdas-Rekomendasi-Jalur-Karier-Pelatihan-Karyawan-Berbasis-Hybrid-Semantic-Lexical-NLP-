@@ -3,16 +3,14 @@ import {
   Mail,
   Lock,
   User as UserIcon,
-  Briefcase,
   ShieldCheck,
   ArrowRight,
   Eye,
   EyeOff,
-  Building2,
   AlertCircle,
 } from 'lucide-react';
-import { UserProfile, UserRole } from '../../types';
-import { apiService } from '../../services/api';
+import { UserProfile } from '../../types';
+import { apiService, extractApiError } from '../../services/api';
 import { SparkAsterisk } from '../common/SparkDecor';
 
 interface AuthViewProps {
@@ -29,30 +27,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const fallbackUsers: Record<UserRole, UserProfile> = {
-    employee: {
-      id: 'usr_karyawan_01',
-      full_name: 'Andi Pratama',
-      email: 'karyawan@talenta.ai',
-      role: 'employee',
-      current_title: 'Kandidat / Karyawan',
-    },
-    hrd: {
-      id: 'usr_hrd_01',
-      full_name: 'Siti Nurhaliza, M.Psi',
-      email: 'hrd@talenta.ai',
-      role: 'hrd',
-      current_title: 'Manajer HRD & Pelatihan',
-    },
-    admin: {
-      id: 'usr_admin_01',
-      full_name: 'Admin Sistem Talenta',
-      email: 'admin@talenta.ai',
-      role: 'admin',
-      current_title: 'Administrator Sistem & Data',
-    },
-  };
-
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -60,7 +34,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
 
     try {
       if (mode === 'login') {
-        const res = await apiService.login(email, password);
+        const res = await apiService.login(email.trim(), password);
         onAuthSuccess(res.user, res.access_token);
       } else {
         if (!fullName.trim()) {
@@ -69,40 +43,21 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
           return;
         }
         const res = await apiService.register(
-          fullName,
-          email,
+          fullName.trim(),
+          email.trim(),
           password,
           'employee',
-          currentTitle || 'Kandidat / Karyawan'
+          currentTitle.trim() || 'Kandidat / Karyawan'
         );
         onAuthSuccess(res.user, res.access_token);
       }
-    } catch (err: any) {
-      const rawDetail = err?.response?.data?.detail;
-      let detail =
-        'Gagal terhubung ke server. Anda juga dapat langsung klik Mode Demo 1-Klik di bawah.';
-      if (typeof rawDetail === 'string') {
-        detail = rawDetail;
-      } else if (Array.isArray(rawDetail) && rawDetail.length > 0) {
-        detail = rawDetail
-          .map((item: any) => String(item?.msg || '').replace(/^Value error,\s*/i, ''))
-          .filter(Boolean)
-          .join(' • ');
-      }
-      setErrorMsg(detail);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleQuickDemo = async (targetRole: UserRole) => {
-    setErrorMsg(null);
-    setIsLoading(true);
-    try {
-      const res = await apiService.demoLogin(targetRole);
-      onAuthSuccess(res.user, res.access_token);
-    } catch {
-      onAuthSuccess(fallbackUsers[targetRole], `demo_token_${targetRole}`);
+    } catch (err: unknown) {
+      setErrorMsg(
+        extractApiError(
+          err,
+          'Gagal terhubung ke server. Periksa koneksi jaringan atau coba beberapa saat lagi.'
+        )
+      );
     } finally {
       setIsLoading(false);
     }
@@ -232,9 +187,10 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
               <input
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="karyawan@talenta.ai"
+                placeholder="nama@perusahaan.com"
                 className="w-full bg-[#F4F6F5] border border-[#E9EFEF] focus:bg-white focus:border-[#072F1F] focus:ring-4 focus:ring-[#B4F105]/20 rounded-[14px] py-3 pl-11 pr-4 text-[0.88rem] font-semibold text-[#0B130F] outline-none transition-all"
               />
             </div>
@@ -249,9 +205,10 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="•••••••• (Demo: talenta123)"
+                placeholder={mode === 'login' ? 'Masukkan kata sandi' : 'Minimal 8 karakter'}
                 className="w-full bg-[#F4F6F5] border border-[#E9EFEF] focus:bg-white focus:border-[#072F1F] focus:ring-4 focus:ring-[#B4F105]/20 rounded-[14px] py-3 pl-11 pr-11 text-[0.88rem] font-semibold text-[#0B130F] outline-none transition-all"
               />
               <button
@@ -263,6 +220,11 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
                 {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
               </button>
             </div>
+            {mode === 'register' && (
+              <p className="text-[11px] text-[#6C7E75] mt-1">
+                Gunakan minimal 8 karakter dengan kombinasi huruf dan angka.
+              </p>
+            )}
           </div>
 
           <button
@@ -270,93 +232,16 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
             disabled={isLoading}
             className="w-full mt-2 bg-[#072F1F] hover:bg-[#051C12] text-white font-bold text-[0.92rem] py-3.5 rounded-[14px] shadow-spark-sm hover:shadow-spark-lime transition-all flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-50"
           >
-            <span>{mode === 'login' ? 'Masuk ke Dashboard' : 'Daftar & Masuk'}</span>
+            <span>
+              {isLoading
+                ? 'Memproses...'
+                : mode === 'login'
+                  ? 'Masuk ke Portal'
+                  : 'Daftar & Masuk'}
+            </span>
             <ArrowRight className="w-4 h-4 text-[#B4F105] transition-transform group-hover:translate-x-1" />
           </button>
         </form>
-
-        {/* Spark Divider */}
-        <div className="flex items-center gap-3 my-6 text-[11px] font-bold uppercase tracking-wider text-[#6C7E75]/70">
-          <span className="flex-1 h-px bg-[#E9EFEF]" />
-          <span>Atau Mode Demo 1-Klik</span>
-          <span className="flex-1 h-px bg-[#E9EFEF]" />
-        </div>
-
-        {/* 1-Click Demo Role Cards + Akun Percobaan Manual */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <button
-            type="button"
-            onClick={() => handleQuickDemo('employee')}
-            disabled={isLoading}
-            className="flex sm:flex-col items-center justify-between sm:justify-center gap-2 p-3 rounded-[14px] bg-white border border-[#E9EFEF] hover:bg-[#F4F6F5] hover:border-[#072F1F]/30 text-[#0B130F] shadow-spark-sm transition-all cursor-pointer group"
-          >
-            <div className="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
-              <div className="w-9 h-9 rounded-[11px] bg-[#051C12] text-[#B4F105] flex items-center justify-center">
-                <UserIcon className="w-4 h-4" />
-              </div>
-              <div className="text-left sm:text-center">
-                <div className="text-xs font-bold text-[#0B130F]">Karyawan</div>
-                <div className="text-[10px] text-[#6C7E75]">Cek CV &amp; IDP</div>
-              </div>
-            </div>
-            <ArrowRight className="w-3.5 h-3.5 text-[#6C7E75] sm:hidden" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleQuickDemo('hrd')}
-            disabled={isLoading}
-            className="flex sm:flex-col items-center justify-between sm:justify-center gap-2 p-3 rounded-[14px] bg-white border border-[#E9EFEF] hover:bg-[#F4F6F5] hover:border-[#072F1F]/30 text-[#0B130F] shadow-spark-sm transition-all cursor-pointer group"
-          >
-            <div className="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
-              <div className="w-9 h-9 rounded-[11px] bg-[#072F1F] text-[#B4F105] flex items-center justify-center">
-                <Building2 className="w-4 h-4" />
-              </div>
-              <div className="text-left sm:text-center">
-                <div className="text-xs font-bold text-[#0B130F]">Manajer HRD</div>
-                <div className="text-[10px] text-[#6C7E75]">Analitik &amp; CRUD</div>
-              </div>
-            </div>
-            <ArrowRight className="w-3.5 h-3.5 text-[#6C7E75] sm:hidden" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleQuickDemo('admin')}
-            disabled={isLoading}
-            className="flex sm:flex-col items-center justify-between sm:justify-center gap-2 p-3 rounded-[14px] bg-white border border-[#E9EFEF] hover:bg-[#F4F6F5] hover:border-[#072F1F]/30 text-[#0B130F] shadow-spark-sm transition-all cursor-pointer group"
-          >
-            <div className="flex sm:flex-col items-center gap-2.5 sm:gap-1.5">
-              <div className="w-9 h-9 rounded-[11px] bg-[#E2E8DF] text-[#051C12] flex items-center justify-center">
-                <Briefcase className="w-4 h-4" />
-              </div>
-              <div className="text-left sm:text-center">
-                <div className="text-xs font-bold text-[#0B130F]">Admin Sistem</div>
-                <div className="text-[10px] text-[#6C7E75]">Full Master Data</div>
-              </div>
-            </div>
-            <ArrowRight className="w-3.5 h-3.5 text-[#6C7E75] sm:hidden" />
-          </button>
-        </div>
-
-        {/* Kredensial Akun Percobaan (Untuk Login Manual) */}
-        <div className="mt-4 p-3.5 rounded-[14px] bg-[#F4F6F5] border border-[#E9EFEF] text-[11px] text-[#6C7E75] space-y-1">
-          <div className="font-extrabold text-[#0B130F] uppercase tracking-wider text-[10px]">
-            Akun Percobaan Manual (Password: talenta123)
-          </div>
-          <div className="flex justify-between">
-            <span>Karyawan:</span>
-            <span className="font-mono font-bold text-[#072F1F]">karyawan@talenta.ai</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Manajer HRD:</span>
-            <span className="font-mono font-bold text-[#072F1F]">hrd@talenta.ai</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Admin Sistem:</span>
-            <span className="font-mono font-bold text-[#072F1F]">admin@talenta.ai</span>
-          </div>
-        </div>
 
         {/* Privacy Assurance Footer */}
         <div className="mt-6 pt-5 border-t border-[#E9EFEF] flex items-center justify-center gap-2 text-[11px] font-medium text-[#6C7E75] text-center">

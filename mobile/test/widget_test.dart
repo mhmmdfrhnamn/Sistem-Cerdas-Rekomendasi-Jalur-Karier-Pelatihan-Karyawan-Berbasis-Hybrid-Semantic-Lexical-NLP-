@@ -12,7 +12,7 @@ import 'package:talenta_mobile/screens/candidate/explore_tab.dart';
 import 'package:talenta_mobile/screens/candidate/history_tab.dart';
 
 void main() {
-  testWidgets('TALENTA v2.0 AuthScreen renders login & 1-click demo roles',
+  testWidgets('TALENTA v2.0 AuthScreen renders clean manual login & register without demo buttons',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       const TalentaArchitectMobileApp(skipSessionRestore: true),
@@ -21,9 +21,11 @@ void main() {
 
     expect(find.text('Masuk Akun'), findsOneWidget);
     expect(find.text('Daftar Baru'), findsOneWidget);
-    expect(find.text('Masuk sebagai Kandidat / Karyawan'), findsOneWidget);
-    expect(find.text('Masuk sebagai Manajer HRD'), findsOneWidget);
-    expect(find.text('Masuk sebagai Admin Sistem'), findsOneWidget);
+    expect(find.text('Masuk ke Portal'), findsOneWidget);
+    expect(find.text('MODE DEMO 1-KLIK'), findsNothing);
+    expect(find.text('Masuk sebagai Kandidat / Karyawan'), findsNothing);
+    expect(find.text('Masuk sebagai Manajer HRD'), findsNothing);
+    expect(find.text('Masuk sebagai Admin Sistem'), findsNothing);
   });
 
   testWidgets('S2-04 AuthScreen displays initial 401 session expired notice',

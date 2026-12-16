@@ -118,7 +118,7 @@ class ApiService {
   }
 
   // ===========================================================================
-  // 1. AUTENTIKASI & MODE DEMO 1-KLIK
+  // 1. AUTENTIKASI & PROFIL PENGGUNA
   // ===========================================================================
   static Future<AuthSessionModel> login(String email, String password) async {
     final uri = Uri.parse('$baseUrl/auth/login');
@@ -174,28 +174,6 @@ class ApiService {
       );
     }
     throw Exception(_extractError(res, 'Registrasi gagal'));
-  }
-
-  static Future<AuthSessionModel> demoLogin(String role) async {
-    final uri = Uri.parse('$baseUrl/auth/demo');
-    final res = await http
-        .post(
-          uri,
-          headers: _headers,
-          body: jsonEncode({'role': role}),
-        )
-        .timeout(const Duration(seconds: 6));
-
-    if (res.statusCode == 200) {
-      final data = jsonDecode(res.body) as Map<String, dynamic>;
-      final token = data['access_token']?.toString() ?? '';
-      accessToken = token;
-      return AuthSessionModel(
-        user: UserProfile.fromJson(data['user'] as Map<String, dynamic>),
-        accessToken: token,
-      );
-    }
-    throw Exception(_extractError(res, 'Mode Demo 1-Klik tidak tersedia atau server belum terhubung'));
   }
 
   static Future<UserProfile> getMe({bool notifyGlobal = true}) async {
