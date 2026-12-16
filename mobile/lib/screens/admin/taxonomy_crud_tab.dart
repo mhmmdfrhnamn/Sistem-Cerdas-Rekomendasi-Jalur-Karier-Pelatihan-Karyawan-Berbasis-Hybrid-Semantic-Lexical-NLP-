@@ -5,6 +5,7 @@ import '../../services/api_service.dart';
 
 class TaxonomyCrudTab extends StatefulWidget {
   final List<SkillTaxonomyModel> taxonomies;
+  final String? loadError;
   final Future<void> Function() onRefresh;
   final Future<bool> Function(String entityType, String label) onConfirmDelete;
   final void Function(String msg, {bool isError}) onShowSnack;
@@ -12,6 +13,7 @@ class TaxonomyCrudTab extends StatefulWidget {
   const TaxonomyCrudTab({
     super.key,
     required this.taxonomies,
+    this.loadError,
     required this.onRefresh,
     required this.onConfirmDelete,
     required this.onShowSnack,
@@ -37,94 +39,128 @@ class _TaxonomyCrudTabState extends State<TaxonomyCrudTab> {
       text: existing != null ? existing.aliases.join(', ') : '',
     );
 
+    bool isSubmitting = false;
+    String? dialogError;
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          existing != null
-              ? 'Edit Kamus Skill: ${existing.canonicalName}'
-              : 'Tambah Kata Kunci & Sinonim Skill',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                style: const TextStyle(fontSize: 12.5),
-                decoration: const InputDecoration(
-                  labelText: 'Nama Keahlian Utama (Contoh: Flutter)',
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: catCtrl,
-                style: const TextStyle(fontSize: 12.5),
-                decoration: const InputDecoration(labelText: 'Kategori Keahlian'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: aliasCtrl,
-                style: const TextStyle(fontSize: 12.5),
-                decoration: const InputDecoration(
-                  labelText: 'Variasi Kata / Singkatan di CV (Pisahkan koma)',
-                  hintText: 'flutter, flutter sdk, dart flutter',
-                ),
-              ),
-            ],
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(
+            existing != null
+                ? 'Edit Kamus Skill: ${existing.canonicalName}'
+                : 'Tambah Kata Kunci & Sinonim Skill',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (dialogError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: TalentaTheme.roseBg,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      dialogError!,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: TalentaTheme.roseGap,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                TextField(
+                  controller: nameCtrl,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(
+                    labelText: 'Nama Keahlian Utama (Contoh: Flutter)',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: catCtrl,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(labelText: 'Kategori Keahlian'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: aliasCtrl,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(
+                    labelText: 'Variasi Kata / Singkatan di CV (Pisahkan koma)',
+                    hintText: 'flutter, flutter sdk, dart flutter',
+                  ),
+                ),
+              ],
+            ),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              final nameVal = nameCtrl.text.trim();
-              final catVal = catCtrl.text.trim();
-              if (nameVal.isEmpty) {
-                widget.onShowSnack('Nama keahlian utama wajib diisi.', isError: true);
-                return;
-              }
-              final aliases = aliasCtrl.text
-                  .split(',')
-                  .map((s) => s.trim().toLowerCase())
-                  .where((s) => s.isNotEmpty)
-                  .toList();
-              final finalAliases =
-                  aliases.isEmpty ? [nameVal.toLowerCase()] : aliases;
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      final nameVal = nameCtrl.text.trim();
+                      final catVal = catCtrl.text.trim();
+                      if (nameVal.isEmpty) {
+                        setDialogState(() {
+                          dialogError = 'Nama keahlian utama wajib diisi.';
+                        });
+                        return;
+                      }
+                      final aliases = aliasCtrl.text
+                          .split(',')
+                          .map((s) => s.trim().toLowerCase())
+                          .where((s) => s.isNotEmpty)
+                          .toList();
+                      final finalAliases =
+                          aliases.isEmpty ? [nameVal.toLowerCase()] : aliases;
 
-              Navigator.pop(ctx);
-              try {
-                if (existing != null) {
-                  await ApiService.updateTaxonomy(
-                    id: existing.id,
-                    canonicalName: nameVal,
-                    category: catVal,
-                    aliases: finalAliases,
-                  );
-                  widget.onShowSnack('Kamus skill "$nameVal" berhasil diperbarui.');
-                } else {
-                  await ApiService.createTaxonomy(
-                    canonicalName: nameVal,
-                    category: catVal,
-                    aliases: finalAliases,
-                  );
-                  widget.onShowSnack('Kamus skill "$nameVal" berhasil ditambahkan.');
-                }
-                await widget.onRefresh();
-              } catch (e) {
-                widget.onShowSnack(
-                  e.toString().replaceAll('Exception: ', ''),
-                  isError: true,
-                );
-              }
-            },
-            child: const Text('Simpan ke Kamus'),
-          ),
-        ],
+                      setDialogState(() {
+                        isSubmitting = true;
+                        dialogError = null;
+                      });
+                      try {
+                        if (existing != null) {
+                          await ApiService.updateTaxonomy(
+                            id: existing.id,
+                            canonicalName: nameVal,
+                            category: catVal,
+                            aliases: finalAliases,
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          widget.onShowSnack('Kamus skill "$nameVal" berhasil diperbarui.');
+                        } else {
+                          await ApiService.createTaxonomy(
+                            canonicalName: nameVal,
+                            category: catVal,
+                            aliases: finalAliases,
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          widget.onShowSnack('Kamus skill "$nameVal" berhasil ditambahkan.');
+                        }
+                        await widget.onRefresh();
+                      } catch (e) {
+                        setDialogState(() {
+                          isSubmitting = false;
+                          dialogError = e.toString().replaceAll('Exception: ', '');
+                        });
+                      }
+                    },
+              child: Text(isSubmitting ? 'Menyimpan...' : 'Simpan ke Kamus'),
+            ),
+          ],
+        ),
       ),
     ).then((_) {
       nameCtrl.dispose();
@@ -191,6 +227,48 @@ class _TaxonomyCrudTabState extends State<TaxonomyCrudTab> {
               ),
             ),
             const SizedBox(height: 12),
+            if (widget.loadError != null && widget.taxonomies.isEmpty) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: TalentaTheme.roseBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: TalentaTheme.roseGap.withAlpha(90)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline_rounded, color: TalentaTheme.roseGap, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Gagal memuat kamus skill: ${widget.loadError}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: TalentaTheme.roseGap,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: widget.onRefresh,
+                      child: const Text('Coba Lagi', style: TextStyle(fontSize: 11.5)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (filtered.isEmpty)
+              TalentaTheme.buildCard(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  widget.taxonomies.isEmpty
+                      ? 'Belum ada istilah kamus skill yang tercatat.'
+                      : 'Tidak ada istilah kamus yang cocok dengan pencarian.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12, color: TalentaTheme.slate500),
+                ),
+              ),
             ...filtered.map(
               (tax) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),

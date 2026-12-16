@@ -102,22 +102,35 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
       final isAdmin = widget.currentUser.role == 'admin';
       final results = await Future.wait([
         ApiService.getAnalyticsSummary().catchError((e) {
-          fetchError = e.toString().replaceAll('Exception: ', '').trim();
+          fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
           return <String, dynamic>{};
         }),
-        ApiService.getRoles().catchError((_) => <JobRoleModel>[]),
-        ApiService.getCourses().catchError((_) => <CourseModel>[]),
-        ApiService.getTaxonomies().catchError((_) => <SkillTaxonomyModel>[]),
+        ApiService.getRoles().then<List<JobRoleModel>?>((v) => v).catchError((e) {
+          fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
+          return null;
+        }),
+        ApiService.getCourses().then<List<CourseModel>?>((v) => v).catchError((e) {
+          fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
+          return null;
+        }),
+        ApiService.getTaxonomies().then<List<SkillTaxonomyModel>?>((v) => v).catchError((e) {
+          fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
+          return null;
+        }),
         isAdmin
-            ? ApiService.getUsers().catchError((e) {
+            ? ApiService.getUsers().then<List<UserProfile>?>((v) => v).catchError((e) {
                 fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
-                return <UserProfile>[];
+                return null;
               })
-            : Future.value(<UserProfile>[]),
+            : Future<List<UserProfile>?>.value(<UserProfile>[]),
       ]);
 
       if (!mounted) return;
       final summary = results[0] as Map<String, dynamic>;
+      final rolesRes = results[1] as List<JobRoleModel>?;
+      final coursesRes = results[2] as List<CourseModel>?;
+      final taxRes = results[3] as List<SkillTaxonomyModel>?;
+      final usersRes = results[4] as List<UserProfile>?;
       setState(() {
         _loadError = fetchError;
         if (summary['stats'] != null) {
@@ -125,18 +138,18 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
         }
         if (summary['top_missing_skills'] != null) {
           _topMissingSkills = List<dynamic>.from(summary['top_missing_skills']);
-        } else {
+        } else if (summary.isNotEmpty) {
           _topMissingSkills = [];
         }
         if (summary['recent_evaluations'] != null) {
           _recentEvaluations = List<dynamic>.from(summary['recent_evaluations']);
-        } else {
+        } else if (summary.isNotEmpty) {
           _recentEvaluations = [];
         }
-        _roles = results[1] as List<JobRoleModel>;
-        _courses = results[2] as List<CourseModel>;
-        _taxonomies = results[3] as List<SkillTaxonomyModel>;
-        _users = results[4] as List<UserProfile>;
+        if (rolesRes != null) _roles = rolesRes;
+        if (coursesRes != null) _courses = coursesRes;
+        if (taxRes != null) _taxonomies = taxRes;
+        if (usersRes != null) _users = usersRes;
       });
     } finally {
       if (mounted) {
@@ -213,12 +226,14 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                 ),
                 RolesCrudTab(
                   roles: _roles,
+                  loadError: _loadError,
                   onRefresh: _refreshAllData,
                   onConfirmDelete: _confirmDelete,
                   onShowSnack: _showSnack,
                 ),
                 CoursesCrudTab(
                   courses: _courses,
+                  loadError: _loadError,
                   onRefresh: _refreshAllData,
                   onConfirmDelete: _confirmDelete,
                   onShowSnack: _showSnack,
@@ -226,6 +241,7 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                 if (isAdmin)
                   TaxonomyCrudTab(
                     taxonomies: _taxonomies,
+                    loadError: _loadError,
                     onRefresh: _refreshAllData,
                     onConfirmDelete: _confirmDelete,
                     onShowSnack: _showSnack,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talenta_mobile/main.dart';
 import 'package:talenta_mobile/screens/admin/hrd_analytics_tab.dart';
+import 'package:talenta_mobile/screens/admin/roles_crud_tab.dart';
 import 'package:talenta_mobile/screens/auth_screen.dart';
 import 'package:talenta_mobile/screens/candidate/career_results_tab.dart';
 import 'package:talenta_mobile/screens/candidate/history_tab.dart';
@@ -111,5 +112,39 @@ void main() {
     expect(find.text('Skill Gap Utama: Belum ada data'), findsOneWidget);
     await tester.tap(find.text('Coba Lagi'));
     expect(retried, isTrue);
+  });
+
+  testWidgets('S2-06b RolesCrudTab shows loadError banner & keeps form dialog open on validation error',
+      (WidgetTester tester) async {
+    var retried = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RolesCrudTab(
+            roles: const [],
+            loadError: 'Koneksi gagal',
+            onRefresh: () async {
+              retried = true;
+            },
+            onConfirmDelete: (_, __) async => false,
+            onShowSnack: (_, {bool isError = false}) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Koneksi gagal'), findsOneWidget);
+    await tester.tap(find.text('Coba Lagi'));
+    expect(retried, isTrue);
+
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan Jabatan'));
+    await tester.pumpAndSettle();
+
+    // Dialog tetap terbuka dan menampilkan pesan validasi di dalam dialog
+    expect(find.text('Tambah Jabatan Baru'), findsOneWidget);
+    expect(find.text('Nama jabatan dan minimal 1 skill wajib diisi.'), findsOneWidget);
   });
 }

@@ -11,6 +11,7 @@ import {
 } from './types';
 import { apiService, extractApiError, UNAUTHORIZED_EVENT } from './services/api';
 import { useToast } from './components/common/ToastProvider';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import type { DemoPresetItem } from './pages/EmployeeDashboardPage';
 
 // Code-Splitting via React.lazy untuk seluruh halaman & modul berat
@@ -66,6 +67,16 @@ const DEMO_PRESETS: DemoPresetItem[] = [
     skills: ['UI/UX Design', 'Figma', 'User Research', 'Agile Scrum'],
   },
 ];
+
+const INITIAL_ANALYTICS_STATS = {
+  total_job_roles: 0,
+  total_courses: 0,
+  total_taxonomy_terms: 0,
+  total_evaluations_run: 0,
+  avg_gap_per_candidate: 0,
+  qualified_percentage: 0,
+  ai_accuracy_target: '88.5%',
+};
 
 function readTabFromHash(role: UserRole): string {
   const raw = window.location.hash.replace(/^#\/?/, '').trim();
@@ -142,15 +153,9 @@ export const App: React.FC = () => {
     []
   );
   const [recentEvaluations, setRecentEvaluations] = useState<Array<any>>([]);
-  const [analyticsStats, setAnalyticsStats] = useState<any>({
-    total_job_roles: 0,
-    total_courses: 0,
-    total_taxonomy_terms: 0,
-    total_evaluations_run: 0,
-    avg_gap_per_candidate: 0,
-    qualified_percentage: 0,
-    ai_accuracy_target: '88.5%',
-  });
+  const [analyticsStats, setAnalyticsStats] = useState<any>(() => ({
+    ...INITIAL_ANALYTICS_STATS,
+  }));
 
   // Analysis & Profile Modal States
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -186,15 +191,15 @@ export const App: React.FC = () => {
     const [rolesData, coursesData, taxData, summaryData, historyData] = await Promise.all([
       apiService.getRoles().catch((err) => {
         captureErr(err);
-        return [] as JobRole[];
+        return null as JobRole[] | null;
       }),
       apiService.getCourses().catch((err) => {
         captureErr(err);
-        return [] as Course[];
+        return null as Course[] | null;
       }),
       apiService.getTaxonomies().catch((err) => {
         captureErr(err);
-        return [] as SkillTaxonomy[];
+        return null as SkillTaxonomy[] | null;
       }),
       isPrivileged
         ? apiService.getAnalyticsSummary().catch((err) => {
@@ -207,17 +212,17 @@ export const App: React.FC = () => {
           }),
       apiService.getAnalysisHistory(historyUserId).catch((err) => {
         captureErr(err);
-        return [] as AnalysisHistoryItem[];
+        return null as AnalysisHistoryItem[] | null;
       }),
     ]);
 
-    if (rolesData.length) setRoles(rolesData);
-    if (coursesData.length) setCourses(coursesData);
-    if (taxData.length) setTaxonomies(taxData);
-    setHistoryItems(historyData);
+    if (rolesData !== null) setRoles(rolesData);
+    if (coursesData !== null) setCourses(coursesData);
+    if (taxData !== null) setTaxonomies(taxData);
+    if (historyData !== null) setHistoryItems(historyData);
     if (summaryData) {
       if (summaryData.stats) {
-        setAnalyticsStats((prev: any) => ({ ...prev, ...summaryData.stats }));
+        setAnalyticsStats({ ...INITIAL_ANALYTICS_STATS, ...summaryData.stats });
       }
       if (isPrivileged) {
         setTopMissingSkills(summaryData.top_missing_skills || []);
@@ -240,29 +245,37 @@ export const App: React.FC = () => {
     loadInitialData();
   }, [loadInitialData]);
 
+  const resetSessionState = useCallback(() => {
+    setCurrentUser(null);
+    setActiveTab('dashboard');
+    if (window.location.hash !== '#/dashboard') {
+      window.location.hash = '#/dashboard';
+    }
+    setGlobalSearch('');
+    setCourseFilter('');
+    setIsProfileModalOpen(false);
+    setAnalysisResult(null);
+    setSelectedFile(null);
+    setInspectorNotice(null);
+    setAnalysisError(null);
+    setHistoryItems([]);
+    setEditableSkills([]);
+    setTopMissingSkills([]);
+    setRecentEvaluations([]);
+    setAnalyticsStats({ ...INITIAL_ANALYTICS_STATS });
+  }, []);
+
   // Dengarkan event 401 (interceptor) & sinkronisasi logout/profil antar-tab browser
   useEffect(() => {
-    const clearSessionState = () => {
-      setCurrentUser(null);
-      setActiveTab('dashboard');
-      setIsProfileModalOpen(false);
-      setAnalysisResult(null);
-      setSelectedFile(null);
-      setInspectorNotice(null);
-      setAnalysisError(null);
-      setHistoryItems([]);
-      setEditableSkills([]);
-    };
-
     const handleUnauthorized = (ev: Event) => {
       const detailMsg = (ev as CustomEvent<{ message?: string }>)?.detail?.message;
-      clearSessionState();
+      resetSessionState();
       showToast(detailMsg || 'Sesi Anda telah berakhir. Silakan masuk kembali.', 'warning');
     };
 
     const handleStorageSync = (ev: StorageEvent) => {
       if (ev.key === 'talenta_token' && !ev.newValue) {
-        clearSessionState();
+        resetSessionState();
         showToast('Sesi akun telah keluar dari tab lain.', 'info');
       } else if (ev.key === 'talenta_user' && ev.newValue) {
         try {
@@ -279,7 +292,7 @@ export const App: React.FC = () => {
       window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
       window.removeEventListener('storage', handleStorageSync);
     };
-  }, [showToast]);
+  }, [resetSessionState, showToast]);
 
   // Verifikasi validitas sesi tersimpan terhadap /api/auth/me saat aplikasi dibuka
   useEffect(() => {
@@ -327,16 +340,7 @@ export const App: React.FC = () => {
   };
 
   const handleLogout = () => {
-    setCurrentUser(null);
-    setActiveTab('dashboard');
-    window.location.hash = '#/dashboard';
-    setIsProfileModalOpen(false);
-    setAnalysisResult(null);
-    setSelectedFile(null);
-    setInspectorNotice(null);
-    setAnalysisError(null);
-    setHistoryItems([]);
-    setEditableSkills([]);
+    resetSessionState();
     localStorage.removeItem('talenta_user');
     localStorage.removeItem('talenta_token');
   };
@@ -532,9 +536,11 @@ export const App: React.FC = () => {
 
   if (!currentUser) {
     return (
-      <Suspense fallback={<PageLoader />}>
-        <AuthView onAuthSuccess={handleAuthSuccess} />
-      </Suspense>
+      <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
+          <AuthView onAuthSuccess={handleAuthSuccess} />
+        </Suspense>
+      </ErrorBoundary>
     );
   }
 
@@ -556,8 +562,9 @@ export const App: React.FC = () => {
       globalSearch={globalSearch}
       onGlobalSearchChange={setGlobalSearch}
     >
-      <Suspense fallback={<PageLoader />}>
-        <div className="space-y-6">
+      <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
+          <div className="space-y-6">
           {activeTab === 'dashboard' && (
             <>
               {currentRole === 'hrd' && (
@@ -678,7 +685,8 @@ export const App: React.FC = () => {
             onProfileUpdated={handleProfileUpdated}
           />
         )}
-      </Suspense>
+        </Suspense>
+      </ErrorBoundary>
     </AppLayout>
   );
 };

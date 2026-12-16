@@ -35,13 +35,19 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setModalError(null);
+  };
 
   const openCreateModal = () => {
     setEditingTax(null);
     setCanonicalName('');
     setCategory('Mobile & Frontend');
     setAliasesInput('');
-    setErrorMsg(null);
+    setModalError(null);
     setIsModalOpen(true);
   };
 
@@ -50,7 +56,7 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
     setCanonicalName(tax.canonical_name);
     setCategory(tax.category);
     setAliasesInput(tax.aliases.join(', '));
-    setErrorMsg(null);
+    setModalError(null);
     setIsModalOpen(true);
   };
 
@@ -62,12 +68,12 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
       .filter(Boolean);
 
     if (!canonicalName.trim()) {
-      setErrorMsg('Nama keahlian utama harus diisi.');
+      setModalError('Nama keahlian utama harus diisi.');
       return;
     }
 
     setIsSaving(true);
-    setErrorMsg(null);
+    setModalError(null);
     try {
       if (editingTax) {
         await apiService.updateTaxonomy(editingTax.id, {
@@ -88,10 +94,10 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
         setNotice(msg);
         showToast(msg, 'success');
       }
-      setIsModalOpen(false);
+      closeModal();
       onRefresh();
     } catch (err: any) {
-      setErrorMsg(extractApiError(err, 'Gagal menyimpan kata kunci keahlian.'));
+      setModalError(extractApiError(err, 'Gagal menyimpan kata kunci keahlian.'));
     } finally {
       setIsSaving(false);
     }
@@ -147,7 +153,7 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
         </div>
       )}
 
-      {errorMsg && !isModalOpen && (
+      {errorMsg && (
         <div className="p-4 rounded-[14px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#991B1B] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-[#EF4444]" />
@@ -264,17 +270,17 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
               </h3>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
+                onClick={closeModal}
                 className="w-8 h-8 rounded-[10px] hover:bg-[#F4F6F5] text-[#6C7E75] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {errorMsg && (
+            {modalError && (
               <div className="p-3.5 rounded-[14px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#991B1B] flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#EF4444]" />
-                <span>{errorMsg}</span>
+                <span>{modalError}</span>
               </div>
             )}
 
@@ -327,7 +333,7 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
               <div className="pt-3 border-t border-[#E9EFEF] flex items-center justify-end gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={closeModal}
                   className="spark-btn-light"
                 >
                   Batal

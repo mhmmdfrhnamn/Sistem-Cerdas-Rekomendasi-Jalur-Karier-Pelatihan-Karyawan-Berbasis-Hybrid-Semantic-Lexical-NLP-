@@ -39,6 +39,7 @@ class _ProfileSettingsSheetBody extends StatefulWidget {
 
 class _ProfileSettingsSheetBodyState extends State<_ProfileSettingsSheetBody> {
   int _tabIndex = 0; // 0 = Edit Profil, 1 = Ganti Kata Sandi
+  late UserProfile _activeUser;
   late final TextEditingController _nameCtrl;
   late final TextEditingController _titleCtrl;
   final _currentPwCtrl = TextEditingController();
@@ -52,8 +53,9 @@ class _ProfileSettingsSheetBodyState extends State<_ProfileSettingsSheetBody> {
   @override
   void initState() {
     super.initState();
-    _nameCtrl = TextEditingController(text: widget.currentUser.fullName);
-    _titleCtrl = TextEditingController(text: widget.currentUser.currentTitle);
+    _activeUser = widget.currentUser;
+    _nameCtrl = TextEditingController(text: _activeUser.fullName);
+    _titleCtrl = TextEditingController(text: _activeUser.currentTitle);
   }
 
   @override
@@ -87,6 +89,7 @@ class _ProfileSettingsSheetBodyState extends State<_ProfileSettingsSheetBody> {
         fullName: fullName,
         currentTitle: title,
       );
+      _activeUser = updated;
       if (widget.onProfileUpdated != null) {
         await widget.onProfileUpdated!(updated);
       }
@@ -136,7 +139,7 @@ class _ProfileSettingsSheetBodyState extends State<_ProfileSettingsSheetBody> {
       );
       final latestToken = ApiService.accessToken;
       if (latestToken != null && latestToken.isNotEmpty) {
-        await SessionStorage.saveSession(widget.currentUser, latestToken);
+        await SessionStorage.saveSession(_activeUser, latestToken);
       }
       if (!mounted) return;
       _currentPwCtrl.clear();
@@ -192,7 +195,7 @@ class _ProfileSettingsSheetBodyState extends State<_ProfileSettingsSheetBody> {
                         ),
                       ),
                       Text(
-                        widget.currentUser.email,
+                        _activeUser.email,
                         style: const TextStyle(
                           fontSize: 11.5,
                           color: TalentaTheme.slate500,

@@ -37,6 +37,12 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setModalError(null);
+  };
 
   const openCreateModal = () => {
     setEditingRole(null);
@@ -45,7 +51,7 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
     setCareerLevel('Mid-Senior');
     setDescription('');
     setSkillsInput('Python, FastAPI, PostgreSQL, Docker');
-    setErrorMsg(null);
+    setModalError(null);
     setIsModalOpen(true);
   };
 
@@ -56,7 +62,7 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
     setCareerLevel(role.career_level);
     setDescription(role.description);
     setSkillsInput(role.required_skills.join(', '));
-    setErrorMsg(null);
+    setModalError(null);
     setIsModalOpen(true);
   };
 
@@ -68,12 +74,12 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
       .filter(Boolean);
 
     if (!title.trim() || parsedSkills.length === 0) {
-      setErrorMsg('Nama jabatan dan minimal 1 keahlian wajib harus diisi.');
+      setModalError('Nama jabatan dan minimal 1 keahlian wajib harus diisi.');
       return;
     }
 
     setIsSaving(true);
-    setErrorMsg(null);
+    setModalError(null);
     try {
       if (editingRole) {
         await apiService.updateRole(editingRole.id, {
@@ -99,10 +105,10 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
         setNotice(msg);
         showToast(msg, 'success');
       }
-      setIsModalOpen(false);
+      closeModal();
       onRefresh();
     } catch (err: any) {
-      setErrorMsg(extractApiError(err, 'Gagal menyimpan data jabatan.'));
+      setModalError(extractApiError(err, 'Gagal menyimpan data jabatan.'));
     } finally {
       setIsSaving(false);
     }
@@ -158,7 +164,7 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
         </div>
       )}
 
-      {errorMsg && !isModalOpen && (
+      {errorMsg && (
         <div className="p-4 rounded-[14px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#991B1B] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-[#EF4444]" />
@@ -293,17 +299,17 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
               </h3>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
+                onClick={closeModal}
                 className="w-8 h-8 rounded-[10px] hover:bg-[#F4F6F5] text-[#6C7E75] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {errorMsg && (
+            {modalError && (
               <div className="p-3.5 rounded-[14px] bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#991B1B] flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#EF4444]" />
-                <span>{errorMsg}</span>
+                <span>{modalError}</span>
               </div>
             )}
 
@@ -382,7 +388,7 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
               <div className="pt-3 border-t border-[#E9EFEF] flex items-center justify-end gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={closeModal}
                   className="spark-btn-light"
                 >
                   Batal
