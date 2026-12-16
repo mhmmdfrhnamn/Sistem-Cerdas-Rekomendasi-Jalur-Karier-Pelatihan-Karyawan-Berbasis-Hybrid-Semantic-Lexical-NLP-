@@ -1,0 +1,89 @@
+# =============================================================================
+# TALENTA Architect v2.0 — Docker Compose Stack (Backend + Frontend Nginx)
+#
+# Menjalankan stack standar (SQLite persisten + Nginx reverse proxy):
+#   cp .env.example .env
+#   docker compose up --build
+#
+# Menjalankan dengan PostgreSQL 16 (opsional profil produksi):
+#   Set DATABASE_URL=postgresql+psycopg2://talenta:talenta_secret@db:5432/talenta_db di .env
+#   docker compose --profile postgres up --build
+# =============================================================================
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        INSTALL_NEURAL: ${INSTALL_NEURAL:-false}
+    container_name: talenta-backend
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      TALENTA_SECRET_KEY: ${TALENTA_SECRET_KEY:-}
+      ENABLE_DEMO_AUTH: ${ENABLE_DEMO_AUTH:-true}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////app/data/career_ai.db}
+      ENABLE_NEURAL_EMBEDDINGS: ${ENABLE_NEURAL_EMBEDDINGS:-auto}
+      SENTENCE_MODEL_NAME: ${SENTENCE_MODEL_NAME:-all-MiniLM-L6-v2}
+      NLP_CACHE_TTL_SECONDS: ${NLP_CACHE_TTL_SECONDS:-300}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      AUTO_SEED_ON_EMPTY: ${AUTO_SEED_ON_EMPTY:-true}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+    volumes:
+      - talenta_db_data:/app/data
+      - talenta_uploads:/app/uploads
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4); assert r.status == 200"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+    container_name: talenta-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  db:
+    image: postgres:16-alpine
+    container_name: talenta-postgres
+    profiles: ["postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-talenta_db}
+      POSTGRES_USER: ${POSTGRES_USER:-talenta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ganti_password_postgres_kuat}
+    volumes:
+      - talenta_pg_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-talenta} -d ${POSTGRES_DB:-talenta_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  talenta_db_data:
+  talenta_uploads:
+  talenta_pg_data:
