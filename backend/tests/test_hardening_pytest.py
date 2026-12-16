@@ -14,8 +14,28 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.main import app  # noqa: E402
+from app.database import SessionLocal  # noqa: E402
+from app.models import AuditLog  # noqa: E402
 from app.engine.embedding_engine import EmbeddingEngine  # noqa: E402
 from app.engine.taxonomy_matcher import TaxonomyMatcher  # noqa: E402
+
+
+@pytest.fixture(scope="module", autouse=True)
+def cleanup_test_audit_logs():
+    """Menjaga kebersihan tabel audit_logs dari entri sementara selama pytest."""
+    db = SessionLocal()
+    pre_ids = {row[0] for row in db.query(AuditLog.id).all()}
+    db.close()
+    yield
+    db = SessionLocal()
+    try:
+        if pre_ids:
+            db.query(AuditLog).filter(~AuditLog.id.in_(pre_ids)).delete(synchronize_session=False)
+        else:
+            db.query(AuditLog).delete(synchronize_session=False)
+        db.commit()
+    finally:
+        db.close()
 
 
 @pytest.fixture(scope="module")

@@ -80,20 +80,27 @@ describe('ToastProvider & Accessible Confirm Dialog (S2-03 / S2-04b)', () => {
 describe('ErrorBoundary (S2-06b)', () => {
   it('catches child render errors and renders recovery UI', () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const suppressJsdomError = (ev: ErrorEvent) => ev.preventDefault();
+    window.addEventListener('error', suppressJsdomError);
+
     const Broken: React.FC = () => {
       throw new Error('Chunk gagal dimuat');
     };
 
-    render(
-      <ErrorBoundary>
-        <Broken />
-      </ErrorBoundary>
-    );
+    try {
+      render(
+        <ErrorBoundary>
+          <Broken />
+        </ErrorBoundary>
+      );
 
-    expect(screen.getByText('Gagal Memuat Halaman')).toBeInTheDocument();
-    expect(screen.getByText('Chunk gagal dimuat')).toBeInTheDocument();
-    expect(screen.getByText('Coba Lagi')).toBeInTheDocument();
-    consoleSpy.mockRestore();
+      expect(screen.getByText('Gagal Memuat Halaman')).toBeInTheDocument();
+      expect(screen.getByText('Chunk gagal dimuat')).toBeInTheDocument();
+      expect(screen.getByText('Coba Lagi')).toBeInTheDocument();
+    } finally {
+      window.removeEventListener('error', suppressJsdomError);
+      consoleSpy.mockRestore();
+    }
   });
 });
 

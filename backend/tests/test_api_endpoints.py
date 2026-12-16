@@ -7,6 +7,7 @@ sys.path.insert(0, str(backend_dir))
 
 from app.main import app
 from app.database import SessionLocal
+from app.models import AuditLog
 from app.api.roles import get_all_roles, get_role_by_id, create_role, update_role, delete_role
 from app.api.courses import get_all_courses, create_course, update_course, delete_course
 from app.api.taxonomies import get_all_taxonomies, create_taxonomy, update_taxonomy, delete_taxonomy
@@ -54,6 +55,7 @@ def run_api_tests():
     print(f"  ✓ Seluruh {len(paths)} endpoint REST API terdaftar valid di /docs dan /openapi.json.")
 
     db = SessionLocal()
+    pre_audit_ids = {row[0] for row in db.query(AuditLog.id).all()}
     try:
         # 2. Test Auth Demo, Standard Login & Expired Token Rejection
         print("\n[Uji 2] Menguji Autentikasi, Mode Demo 1-Klik & Validasi Exp Token (/api/auth/*)...")
@@ -158,6 +160,11 @@ def run_api_tests():
         print("=" * 65)
 
     finally:
+        if pre_audit_ids:
+            db.query(AuditLog).filter(~AuditLog.id.in_(pre_audit_ids)).delete(synchronize_session=False)
+        else:
+            db.query(AuditLog).delete(synchronize_session=False)
+        db.commit()
         db.close()
 
 if __name__ == "__main__":

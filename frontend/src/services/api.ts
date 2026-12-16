@@ -17,25 +17,27 @@ const API_BASE_URL = (
 export const UNAUTHORIZED_EVENT = 'talenta:unauthorized';
 let lastUnauthorizedAt = 0;
 
-export function extractApiError(err: any, fallback: string): string {
-  const detail = err?.response?.data?.detail;
+export function extractApiError(err: unknown, fallback: string): string {
+  const errObj = err as {
+    message?: unknown;
+    response?: { data?: { detail?: unknown } };
+  };
+  const detail = errObj?.response?.data?.detail;
   if (typeof detail === 'string' && detail.trim()) {
     return detail.trim();
   }
   if (Array.isArray(detail) && detail.length > 0) {
     const firstMsg = detail
-      .map((item: any) =>
-        typeof item === 'string'
-          ? item
-          : typeof item?.msg === 'string'
-            ? item.msg.replace(/^Value error,\s*/i, '')
-            : ''
-      )
+      .map((item: unknown) => {
+        if (typeof item === 'string') return item;
+        const msg = (item as { msg?: unknown })?.msg;
+        return typeof msg === 'string' ? msg.replace(/^Value error,\s*/i, '') : '';
+      })
       .filter(Boolean)[0];
     if (firstMsg) return firstMsg;
   }
-  if (typeof err?.message === 'string' && err.message.trim() && !err?.response) {
-    return `${fallback} (${err.message.trim()})`;
+  if (typeof errObj?.message === 'string' && errObj.message.trim() && !errObj?.response) {
+    return `${fallback} (${errObj.message.trim()})`;
   }
   return fallback;
 }

@@ -130,8 +130,9 @@ def run_seed():
 
         # 6. Seed Sample Analysis Records for Real HRD Analytics & History
         logger.info("[6/6] Membuat data riwayat evaluasi awal untuk dasbor analitik...")
-        first_role = db.query(JobRole).first()
-        fallback_role_id = first_role.id if first_role else "role_001"
+        all_roles = db.query(JobRole).all()
+        role_by_title = {r.title: r.id for r in all_roles}
+        fallback_role_id = all_roles[0].id if all_roles else "role_001"
         db.query(AnalysisRecord).delete()
         sample_records = [
             AnalysisRecord(
@@ -139,7 +140,7 @@ def run_seed():
                 user_id="usr_karyawan_01",
                 candidate_name="Andi Pratama",
                 extracted_skills=["Python", "FastAPI", "PostgreSQL", "Docker", "Git", "REST API"],
-                top_role_id=fallback_role_id,
+                top_role_id=role_by_title.get("Backend Developer", fallback_role_id),
                 top_role_title="Backend Developer",
                 overall_match_score=84.5,
                 lexical_score=83.3,
@@ -152,7 +153,7 @@ def run_seed():
                 user_id="usr_karyawan_01",
                 candidate_name="Salsabila Putri",
                 extracted_skills=["Python", "SQL", "Tableau", "Pandas & NumPy", "Data Visualization", "Statistics"],
-                top_role_id=fallback_role_id,
+                top_role_id=role_by_title.get("Data Analyst", fallback_role_id),
                 top_role_title="Data Analyst",
                 overall_match_score=86.0,
                 lexical_score=85.7,
@@ -162,10 +163,10 @@ def run_seed():
             ),
             AnalysisRecord(
                 id="anl_seed_003",
-                user_id=None,
+                user_id="usr_karyawan_01",
                 candidate_name="Budi Santoso",
                 extracted_skills=["Linux", "Git", "Docker", "Bash"],
-                top_role_id=fallback_role_id,
+                top_role_id=role_by_title.get("DevOps Engineer", fallback_role_id),
                 top_role_title="DevOps Engineer",
                 overall_match_score=64.0,
                 lexical_score=57.1,
@@ -175,10 +176,10 @@ def run_seed():
             ),
             AnalysisRecord(
                 id="anl_seed_004",
-                user_id=None,
+                user_id="usr_karyawan_01",
                 candidate_name="Kevin Sanjaya",
                 extracted_skills=["UI/UX Design", "Figma", "User Research", "Agile Scrum"],
-                top_role_id=fallback_role_id,
+                top_role_id=role_by_title.get("UI/UX Designer", fallback_role_id),
                 top_role_title="UI/UX Designer",
                 overall_match_score=79.5,
                 lexical_score=80.0,

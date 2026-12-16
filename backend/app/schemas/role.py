@@ -1,7 +1,7 @@
 import re
 from datetime import datetime
 from typing import List, Optional
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator
 
 _ID_REGEX = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
@@ -119,5 +119,4 @@ class JobRoleResponse(JobRoleBase):
     id: str
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

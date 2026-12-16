@@ -1,4 +1,4 @@
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from app.schemas.course import CourseResponse
@@ -80,8 +80,7 @@ class AnalysisHistoryItem(BaseModel):
     recommended_course_ids: List[str]
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class AnalysisResponse(BaseModel):
     record_id: Optional[str] = None

@@ -446,6 +446,13 @@ def run_all_tests():
     # =========================================================================
     # START LIVE UVICORN SERVER FOR BLACK-BOX, SECURITY, & LOAD TESTS
     # =========================================================================
+    import sqlite3 as _sqlite3_aud
+    _pre_aud_conn = _sqlite3_aud.connect(str(BACKEND_DIR / "career_ai.db"))
+    try:
+        _pre_audit_ids = {r[0] for r in _pre_aud_conn.execute("SELECT id FROM audit_logs").fetchall()}
+    finally:
+        _pre_aud_conn.close()
+
     print("\n[SERVER] Menyalakan FastAPI Uvicorn Live di port 8012...")
     proc = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8012", "--log-level", "warning"],
@@ -1315,6 +1322,19 @@ def run_all_tests():
             proc.wait(timeout=5)
         except Exception:
             proc.kill()
+        _post_aud_conn = _sqlite3_aud.connect(str(BACKEND_DIR / "career_ai.db"))
+        try:
+            if _pre_audit_ids:
+                placeholders = ",".join("?" for _ in _pre_audit_ids)
+                _post_aud_conn.execute(
+                    f"DELETE FROM audit_logs WHERE id NOT IN ({placeholders})",
+                    tuple(_pre_audit_ids),
+                )
+            else:
+                _post_aud_conn.execute("DELETE FROM audit_logs")
+            _post_aud_conn.commit()
+        finally:
+            _post_aud_conn.close()
 
     total_cases = len(results_summary["cases"])
     passed_cases = sum(1 for c in results_summary["cases"] if c["status"] == "PASS")
