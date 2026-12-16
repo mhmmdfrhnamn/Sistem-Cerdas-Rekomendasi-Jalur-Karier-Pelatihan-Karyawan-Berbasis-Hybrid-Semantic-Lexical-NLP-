@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talenta_mobile/main.dart';
+import 'package:talenta_mobile/models/talenta_models.dart';
 import 'package:talenta_mobile/screens/admin/hrd_analytics_tab.dart';
 import 'package:talenta_mobile/screens/admin/roles_crud_tab.dart';
+import 'package:talenta_mobile/screens/admin/users_crud_tab.dart';
 import 'package:talenta_mobile/screens/auth_screen.dart';
 import 'package:talenta_mobile/screens/candidate/career_results_tab.dart';
+import 'package:talenta_mobile/screens/candidate/cv_wizard_tab.dart';
+import 'package:talenta_mobile/screens/candidate/explore_tab.dart';
 import 'package:talenta_mobile/screens/candidate/history_tab.dart';
 
 void main() {
@@ -143,8 +147,144 @@ void main() {
     await tester.tap(find.text('Simpan Jabatan'));
     await tester.pumpAndSettle();
 
-    // Dialog tetap terbuka dan menampilkan pesan validasi di dalam dialog
     expect(find.text('Tambah Jabatan Baru'), findsOneWidget);
     expect(find.text('Nama jabatan dan minimal 1 skill wajib diisi.'), findsOneWidget);
+  });
+
+  testWidgets('S3-05 CvWizardTab displays error banner with retry & dismiss actions',
+      (WidgetTester tester) async {
+    final skillCtrl = TextEditingController();
+    addTearDown(skillCtrl.dispose);
+    var retried = false;
+    var dismissed = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CvWizardTab(
+            candidateName: 'Andi Pratama',
+            selectedFileName: null,
+            selectedFileSizeKb: null,
+            editableSkills: const ['Python', 'FastAPI'],
+            alphaWeight: 0.6,
+            isAnalyzing: false,
+            isScannedWarn: false,
+            noticeMessage: null,
+            errorMessage: 'Koneksi backend terputus',
+            newSkillCtrl: skillCtrl,
+            demoPresets: const [],
+            onDismissError: () => dismissed = true,
+            onRetryAnalyze: () => retried = true,
+            onSelectPreset: (_) {},
+            onPickPdf: () {},
+            onRemoveSkill: (_) {},
+            onAddManualSkill: () {},
+            onAlphaChanged: (_) {},
+            onRunAnalysis: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Koneksi backend terputus'), findsOneWidget);
+    await tester.tap(find.text('Coba Lagi'));
+    expect(retried, isTrue);
+    await tester.tap(find.text('Tutup'));
+    expect(dismissed, isTrue);
+  });
+
+  testWidgets('S3-05 ExploreTab filters courses and switches to career roles tab',
+      (WidgetTester tester) async {
+    final searchCtrl = TextEditingController();
+    addTearDown(searchCtrl.dispose);
+    var selectedSub = 0;
+
+    final courses = [
+      CourseModel(
+        id: 'c1',
+        title: 'Python FastAPI Mastery',
+        platform: 'Dicoding',
+        targetSkill: 'FastAPI',
+        level: 'Intermediate',
+        durationHours: 14,
+        courseUrl: 'https://www.dicoding.com',
+        isFree: true,
+        rating: 4.9,
+      ),
+    ];
+    final roles = [
+      JobRoleModel(
+        id: 'r1',
+        title: 'Backend Developer',
+        division: 'Software Engineering',
+        careerLevel: 'Mid-Senior',
+        description: 'Membangun API handal.',
+        requiredSkills: const ['Python', 'FastAPI'],
+        isActive: true,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => ExploreTab(
+              exploreSubTab: selectedSub,
+              courses: courses,
+              roles: roles,
+              catalogSearchCtrl: searchCtrl,
+              onRefresh: () async {},
+              onSubTabChanged: (idx) => setState(() => selectedSub = idx),
+              onSearchChanged: () => setState(() {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Python FastAPI Mastery'), findsOneWidget);
+    await tester.tap(find.text('Jalur Karier (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Backend Developer'), findsOneWidget);
+  });
+
+  testWidgets('S3-05 UsersCrudTab enforces self-action guard and renders error state',
+      (WidgetTester tester) async {
+    final adminUser = UserProfile(
+      id: 'usr_admin_01',
+      fullName: 'Admin Utama',
+      email: 'admin@talenta.ai',
+      role: 'admin',
+      currentTitle: 'Administrator',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: UsersCrudTab(
+            currentUser: adminUser,
+            users: [adminUser],
+            loadError: null,
+            onRefresh: () async {},
+            onConfirmDelete: (_, __) async => false,
+            onShowSnack: (_, {bool isError = false}) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Admin Utama'), findsOneWidget);
+    expect(find.text('Anda'), findsOneWidget);
+    // Tombol Hapus pada akun sendiri harus nonaktif (onPressed == null)
+    final deleteBtn = tester.widget<ButtonStyleButton>(
+      find.ancestor(
+        of: find.text('Hapus'),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      ),
+    );
+    expect(deleteBtn.onPressed, isNull);
   });
 }

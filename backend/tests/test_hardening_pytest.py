@@ -1,0 +1,325 @@
+"""
+Pytest Automated Test Suite — TALENTA Architect v2.0 (Sprint 1–3 Hardening)
+Berjalan cepat tanpa binding port via FastAPI TestClient.
+"""
+import sys
+import uuid
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from app.main import app  # noqa: E402
+from app.engine.embedding_engine import EmbeddingEngine  # noqa: E402
+from app.engine.taxonomy_matcher import TaxonomyMatcher  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def client() -> TestClient:
+    return TestClient(app)
+
+
+def _demo_headers(client: TestClient, role: str) -> dict:
+    resp = client.post("/api/auth/demo", json={"role": role})
+    assert resp.status_code == 200, f"Gagal demo login {role}: {resp.text}"
+    return {"Authorization": f"Bearer {resp.json()['access_token']}"}
+
+
+def test_rbac_analytics_summary_and_public_counts(client: TestClient):
+    """S1-01: /api/analytics/summary hanya untuk HRD/Admin; /public-counts aman untuk publik."""
+    assert client.get("/api/analytics/summary").status_code == 401
+    assert client.get("/api/analytics/summary", headers=_demo_headers(client, "employee")).status_code == 403
+    assert client.get("/api/analytics/summary", headers=_demo_headers(client, "hrd")).status_code == 200
+    adm_resp = client.get("/api/analytics/summary", headers=_demo_headers(client, "admin"))
+    assert adm_resp.status_code == 200
+    assert "nlp_engine" in adm_resp.json()["stats"]
+
+    pub_resp = client.get("/api/analytics/public-counts")
+    assert pub_resp.status_code == 200
+    pub_body = pub_resp.json()
+    assert "recent_evaluations" not in pub_body
+    assert pub_body["stats"]["total_job_roles"] >= 16
+
+
+def test_security_headers_and_request_id(client: TestClient):
+    """S1-03b & S3-03: Header OWASP & X-Request-ID selalu hadir pada respons HTTP."""
+    resp = client.get("/api/health", headers={"X-Request-ID": "pytest-req-001"})
+    assert resp.status_code == 200
+    assert resp.headers.get("X-Request-ID") == "pytest-req-001"
+    assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+    assert resp.headers.get("X-Frame-Options") == "DENY"
+
+
+def test_password_policy_and_email_validation(client: TestClient):
+    """S1-03: Registrasi menolak email tak valid dan sandi lemah (<8 atau tanpa angka)."""
+    bad_email = client.post(
+        "/api/auth/register",
+        json={"full_name": "Budi", "email": "not-an-email", "password": "Password1"},
+    )
+    weak_pw = client.post(
+        "/api/auth/register",
+        json={"full_name": "Budi", "email": "budi_weak@talenta.ai", "password": "short"},
+    )
+    no_digit = client.post(
+        "/api/auth/register",
+        json={"full_name": "Budi", "email": "budi_nodigit@talenta.ai", "password": "OnlyLetters"},
+    )
+    assert bad_email.status_code == 422
+    assert weak_pw.status_code == 422
+    assert no_digit.status_code == 422
+
+
+def test_anti_xss_course_url_validation(client: TestClient):
+    """S1-03b: Kursus menolak URL javascript:/data: dan durasi negatif."""
+    admin_hdr = _demo_headers(client, "admin")
+    js_url = client.post(
+        "/api/courses",
+        headers=admin_hdr,
+        json={
+            "title": "XSS Probe",
+            "platform": "Test",
+            "target_skill": "Python",
+            "level": "Beginner",
+            "duration_hours": 10,
+            "course_url": "javascript:alert(1)",
+        },
+    )
+    neg_dur = client.post(
+        "/api/courses",
+        headers=admin_hdr,
+        json={
+            "title": "Neg Dur Probe",
+            "platform": "Test",
+            "target_skill": "Python",
+            "level": "Beginner",
+            "duration_hours": -5,
+            "course_url": "https://example.com",
+        },
+    )
+    assert js_url.status_code == 422
+    assert neg_dur.status_code == 422
+
+
+def test_role_soft_delete_and_hard_delete_fk_integrity(client: TestClient):
+    """S1-04: Hapus role berelasi melakukan soft-delete; tanpa relasi melakukan hard-delete."""
+    admin_hdr = _demo_headers(client, "admin")
+    emp_hdr = _demo_headers(client, "employee")
+    role_id = f"role_pt_{uuid.uuid4().hex[:6]}"
+    rec_id = None
+
+    try:
+        r_create = client.post(
+            "/api/roles",
+            headers=admin_hdr,
+            json={
+                "id": role_id,
+                "title": "Pytest Quantum Architect",
+                "division": "Research",
+                "career_level": "Senior",
+                "description": "Merancang algoritma QubitPytestX untuk komputasi kuantum.",
+                "required_skills": ["QubitPytestX", "CryoPytestY"],
+                "is_active": True,
+            },
+        )
+        assert r_create.status_code == 201
+
+        r_anl = client.post(
+            "/api/analyze/skills",
+            headers=emp_hdr,
+            json={
+                "candidate_name": "Pytest Candidate",
+                "skills": ["QubitPytestX", "CryoPytestY"],
+                "alpha_weight": 0.85,
+                "save_history": True,
+            },
+        )
+        assert r_anl.status_code == 200
+        body = r_anl.json()
+        rec_id = body["record_id"]
+        assert body["top_recommendations"][0]["role_id"] == role_id
+
+        r_soft = client.delete(f"/api/roles/{role_id}", headers=admin_hdr)
+        assert r_soft.status_code == 200
+        assert r_soft.json()["deletion_mode"] == "soft"
+
+        assert client.delete(f"/api/analyze/history/{rec_id}", headers=admin_hdr).status_code == 200
+        rec_id = None
+
+        r_hard = client.delete(f"/api/roles/{role_id}", headers=admin_hdr)
+        assert r_hard.status_code == 200
+        assert r_hard.json()["deletion_mode"] == "hard"
+    finally:
+        if rec_id:
+            client.delete(f"/api/analyze/history/{rec_id}", headers=admin_hdr)
+        client.delete(f"/api/roles/{role_id}", headers=admin_hdr)
+
+
+def test_case_insensitive_and_synonym_skill_matching(client: TestClient):
+    """S1-05: Input lowercase & sinonim (py, fast api, postgres) dinormalisasi & cocok 100% case-insensitive."""
+    matcher = TaxonomyMatcher()
+    norm = matcher.normalize_skills(["py", "fast api", "postgres", "DOCKER", "git"])
+    assert {"Python", "FastAPI", "PostgreSQL", "Docker", "Git"}.issubset(set(norm))
+
+    resp = client.post(
+        "/api/analyze/skills",
+        json={
+            "candidate_name": "Case Test",
+            "skills": ["py", "fast api", "postgres", "docker", "git", "rest api"],
+            "alpha_weight": 0.6,
+            "save_history": False,
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["top_recommendations"][0]["role_title"] == "Backend Developer"
+    assert data["top_recommendations"][0]["lexical_match_percentage"] >= 70.0
+
+
+def test_tfidf_bilingual_stopwords_and_no_vocab_lock():
+    """S1-06: EmbeddingEngine tidak mengunci vocabulary global dan menyaring stopwords ID+EN."""
+    engine = EmbeddingEngine()
+    _ = engine.compute_similarities("Python FastAPI", ["Python FastAPI Backend"])
+    sims = engine.compute_similarities(
+        "Solidity Web3 SmartContract",
+        ["Solidity Web3 SmartContract", "Figma UI Prototyping"],
+    )
+    assert sims[0] >= 0.8 and sims[0] > sims[1]
+    stop_only = engine.compute_similarities(
+        "posisi divisi yang dan untuk dengan pengalaman kandidat",
+        ["posisi divisi yang dan untuk dengan deskripsi keahlian wajib"],
+    )
+    assert stop_only[0] == 0.0
+
+
+def test_anonymous_analyze_does_not_spam_database(client: TestClient):
+    """S1-08: Permintaan analisis tanpa login mengembalikan hasil tanpa membuat baris record_id di DB."""
+    resp = client.post(
+        "/api/analyze/skills",
+        json={
+            "candidate_name": "Anonim Probe",
+            "skills": ["Python", "SQL"],
+            "alpha_weight": 0.6,
+            "save_history": True,
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.json()["record_id"] is None
+
+
+def test_admin_user_lifecycle_password_rotation_and_revocation(client: TestClient):
+    """S2-01 & S2-02b: Admin membuat user, ganti sandi mencabut token lama, dan hapus user FK-safe."""
+    admin_hdr = _demo_headers(client, "admin")
+    email = f"pt_user_{uuid.uuid4().hex[:8]}@talenta.ai"
+    uid = None
+    try:
+        r_c = client.post(
+            "/api/auth/users",
+            headers=admin_hdr,
+            json={
+                "full_name": "Pytest User",
+                "email": email,
+                "password": "InitPassword1",
+                "role": "hrd",
+            },
+        )
+        assert r_c.status_code == 201
+        uid = r_c.json()["id"]
+
+        r_login = client.post("/api/auth/login", json={"email": email, "password": "InitPassword1"})
+        assert r_login.status_code == 200
+        old_hdr = {"Authorization": f"Bearer {r_login.json()['access_token']}"}
+
+        r_pw = client.put(
+            "/api/auth/change-password",
+            headers=old_hdr,
+            json={"current_password": "InitPassword1", "new_password": "RotatedPass2"},
+        )
+        assert r_pw.status_code == 200
+        new_hdr = {"Authorization": f"Bearer {r_pw.json()['access_token']}"}
+
+        assert client.get("/api/auth/me", headers=old_hdr).status_code == 401
+        assert client.get("/api/auth/me", headers=new_hdr).status_code == 200
+
+        r_patch = client.patch(f"/api/auth/users/{uid}/role", headers=admin_hdr, json={"role": "employee"})
+        assert r_patch.status_code == 200
+        assert r_patch.json()["role"] == "employee"
+    finally:
+        if uid:
+            assert client.delete(f"/api/auth/users/{uid}", headers=admin_hdr).status_code == 200
+
+
+def test_healthcheck_db_ping_and_cache_invalidation(client: TestClient):
+    """S3-01, S3-02b & S3-03: /api/health memverifikasi DB ping, status NLP, dan invalidasi cache."""
+    admin_hdr = _demo_headers(client, "admin")
+    hc = client.get("/api/health")
+    assert hc.status_code == 200
+    body = hc.json()
+    assert body["status"] == "ok"
+    assert body["database"]["status"] == "ok"
+    assert body["nlp_engine"]["mode"] in ("neural", "tfidf_fallback")
+    assert "role_vector_cache" in body and "taxonomy_cache" in body
+
+    tax_name = f"PytestCacheSkill_{uuid.uuid4().hex[:5]}"
+    tid = None
+    try:
+        r_tc = client.post(
+            "/api/taxonomies",
+            headers=admin_hdr,
+            json={"canonical_name": tax_name, "category": "QA", "aliases": [tax_name.lower()]},
+        )
+        assert r_tc.status_code == 201
+        tid = r_tc.json()["id"]
+        hc2 = client.get("/api/health").json()
+        assert hc2["taxonomy_cache"]["last_invalidation_reason"] == f"create_taxonomy:{tid}"
+    finally:
+        if tid:
+            client.delete(f"/api/taxonomies/{tid}", headers=admin_hdr)
+
+
+def test_server_side_pagination_headers_and_bounds(client: TestClient):
+    """S3-02: Pagination skip/limit menghasilkan halaman disjoint, X-Total-Count, & menolak bounds ilegal."""
+    p1 = client.get("/api/roles", params={"skip": 0, "limit": 4})
+    p2 = client.get("/api/roles", params={"skip": 4, "limit": 4})
+    assert p1.status_code == 200 and p2.status_code == 200
+    assert len(p1.json()) == 4 and len(p2.json()) == 4
+    assert not ({r["id"] for r in p1.json()} & {r["id"] for r in p2.json()})
+    assert int(p1.headers["X-Total-Count"]) >= 16
+    assert client.get("/api/roles", params={"skip": -1}).status_code == 422
+    assert client.get("/api/roles", params={"limit": 500}).status_code == 422
+
+
+def test_audit_trail_records_crud_and_admin_rbac(client: TestClient):
+    """S3-03: /api/audit-logs hanya untuk Admin dan mencatat mutasi CRUD master data."""
+    assert client.get("/api/audit-logs").status_code == 401
+    assert client.get("/api/audit-logs", headers=_demo_headers(client, "employee")).status_code == 403
+    assert client.get("/api/audit-logs", headers=_demo_headers(client, "hrd")).status_code == 403
+
+    admin_hdr = _demo_headers(client, "admin")
+    crs_id = f"crs_pt_{uuid.uuid4().hex[:6]}"
+    try:
+        r_c = client.post(
+            "/api/courses",
+            headers=admin_hdr,
+            json={
+                "id": crs_id,
+                "title": "Pytest Audit Course",
+                "platform": "Dicoding",
+                "target_skill": "Python",
+                "level": "Beginner",
+                "duration_hours": 6,
+                "course_url": "https://www.dicoding.com",
+            },
+        )
+        assert r_c.status_code == 201
+    finally:
+        client.delete(f"/api/courses/{crs_id}", headers=admin_hdr)
+
+    r_aud = client.get("/api/audit-logs", headers=admin_hdr, params={"entity_type": "course", "limit": 20})
+    assert r_aud.status_code == 200
+    assert "X-Total-Count" in r_aud.headers
+    actions = {row["action"] for row in r_aud.json() if row["entity_id"] == crs_id}
+    assert {"CREATE", "DELETE"}.issubset(actions)

@@ -1,0 +1,101 @@
+name: TALENTA v2.0 Cross-Platform CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    name: Backend (Alembic + Pytest + Full System Suite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies (CI lightweight mode)
+        run: |
+          grep -v -E '^sentence-transformers' requirements.txt > requirements.ci.txt
+          python -m pip install --upgrade pip
+          pip install -r requirements.ci.txt
+
+      - name: Run Alembic migrations & seed fresh database
+        env:
+          APP_ENV: development
+          ENABLE_NEURAL_EMBEDDINGS: "false"
+        run: |
+          python -m alembic upgrade head
+          python seed.py
+
+      - name: Run Pytest Hardening Suite
+        env:
+          APP_ENV: development
+          ENABLE_NEURAL_EMBEDDINGS: "false"
+        run: python -m pytest tests -v
+
+      - name: Run Controller & Full System Testing Suite
+        env:
+          APP_ENV: development
+          ENABLE_NEURAL_EMBEDDINGS: "false"
+        run: |
+          python tests/test_api_endpoints.py
+          python tests/run_full_system_tests.py
+
+  frontend-tests:
+    name: Frontend Web (Vitest + TypeScript + Vite Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest Unit & Component Tests
+        run: npm run test
+
+      - name: Run TypeScript check & Vite Production Build
+        run: npm run build
+
+  mobile-tests:
+    name: Mobile Flutter (Analyze + Widget Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter packages
+        run: flutter pub get
+
+      - name: Run Flutter Static Analysis
+        run: flutter analyze
+
+      - name: Run Flutter Widget Tests
+        run: flutter test
