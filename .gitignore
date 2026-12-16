@@ -55,8 +55,16 @@ pnpm-debug.log*
 
 # Environment Variables
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
+
+# Testing, Coverage & Logs
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
 
 # IDE & OS
 .vscode/
@@ -67,5 +75,7 @@ pnpm-debug.log*
 Thumbs.db
 Desktop.ini
 
-# Reference UI Template (Local Only)
+# Reference UI Template & Local Personal/Binary Docs
 spark-admin-v1.0.0/
+PANDUAN_PRESENTASI_PRIBADI.md
+*.odt
