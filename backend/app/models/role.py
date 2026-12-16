@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String, Text, Boolean, DateTime, JSON, LargeBinary
-from datetime import datetime
+from datetime import datetime, timezone
 from app.database import Base
 
 class JobRole(Base):
@@ -13,4 +13,4 @@ class JobRole(Base):
     required_skills = Column(JSON, nullable=False)  # List of string skill names
     embedding_blob = Column(LargeBinary, nullable=True)  # Precomputed vector embedding
     is_active = Column(Boolean, default=True, index=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

@@ -15,6 +15,7 @@ from app import models as _models  # noqa: F401 - pastikan seluruh tabel terdaft
 from app.api import analyze, roles, courses, analytics, auth, taxonomies
 from app.engine.embedding_engine import EmbeddingEngine
 from app.engine.hybrid_matcher import get_role_cache_status
+from app.engine.taxonomy_matcher import get_taxonomy_cache_status
 
 # Pastikan seluruh skema tabel tersedia saat server startup
 Base.metadata.create_all(bind=engine)
@@ -69,6 +70,7 @@ def root():
         "documentation": "/docs",
         "nlp_engine": EmbeddingEngine().get_status(),
         "role_vector_cache": get_role_cache_status(),
+        "taxonomy_cache": get_taxonomy_cache_status(),
         "endpoints": {
             "health": f"{API_V1_STR}/health",
             "auth_login": f"{API_V1_STR}/auth/login",
@@ -95,6 +97,7 @@ def health_check():
         "version": PROJECT_VERSION,
         "nlp_engine": EmbeddingEngine().get_status(),
         "role_vector_cache": get_role_cache_status(),
+        "taxonomy_cache": get_taxonomy_cache_status(),
     }
 
 

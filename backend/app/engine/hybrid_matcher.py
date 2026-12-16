@@ -7,7 +7,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.models import JobRole, Course
 from app.engine.embedding_engine import EmbeddingEngine
-from app.config import DEFAULT_ALPHA_WEIGHT
+from app.config import DEFAULT_ALPHA_WEIGHT, NLP_CACHE_TTL_SECONDS
 
 
 class _RoleVectorCache:
@@ -26,6 +26,7 @@ class _RoleVectorCache:
         self._tfidf_vectorizer = None
         self._tfidf_matrix = None
         self._engine_signature: Optional[Tuple[bool, str]] = None
+        self._built_monotonic: float = 0.0
         self._version: int = 0
         self._hits: int = 0
         self._misses: int = 0
@@ -34,12 +35,21 @@ class _RoleVectorCache:
         self._last_invalidated_at: Optional[str] = None
         self._last_invalidation_reason: Optional[str] = None
 
+    def _is_expired(self) -> bool:
+        if NLP_CACHE_TTL_SECONDS <= 0:
+            return False
+        return (time.monotonic() - self._built_monotonic) >= NLP_CACHE_TTL_SECONDS
+
     def get_or_build(
         self, db: Session, embedding_engine: EmbeddingEngine
     ) -> Dict[str, Any]:
         engine_sig = (embedding_engine.is_neural, embedding_engine.model_type)
         with self._lock:
-            if self._entries is not None and self._engine_signature == engine_sig:
+            if (
+                self._entries is not None
+                and self._engine_signature == engine_sig
+                and not self._is_expired()
+            ):
                 self._hits += 1
                 return {
                     "entries": self._entries,
@@ -99,6 +109,7 @@ class _RoleVectorCache:
             self._tfidf_vectorizer = tfidf_vectorizer
             self._tfidf_matrix = tfidf_matrix
             self._engine_signature = engine_sig
+            self._built_monotonic = time.monotonic()
             self._misses += 1
             self._version += 1
             self._last_built_at = datetime.now(timezone.utc).isoformat()
@@ -120,6 +131,7 @@ class _RoleVectorCache:
             self._tfidf_vectorizer = None
             self._tfidf_matrix = None
             self._engine_signature = None
+            self._built_monotonic = 0.0
             self._invalidations += 1
             self._last_invalidated_at = datetime.now(timezone.utc).isoformat()
             self._last_invalidation_reason = reason
@@ -127,9 +139,11 @@ class _RoleVectorCache:
 
     def get_status(self) -> Dict[str, Any]:
         with self._lock:
+            warm = self._entries is not None and not self._is_expired()
             return {
-                "is_warm": self._entries is not None,
-                "cached_roles_count": len(self._entries) if self._entries is not None else 0,
+                "is_warm": warm,
+                "cached_roles_count": len(self._entries) if warm and self._entries is not None else 0,
+                "ttl_seconds": NLP_CACHE_TTL_SECONDS,
                 "version": self._version,
                 "hits": self._hits,
                 "misses": self._misses,

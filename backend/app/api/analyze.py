@@ -4,31 +4,17 @@ from sqlalchemy.orm import Session
 from typing import Optional, List
 
 from app.database import get_db
-from app.models import AnalysisRecord, SkillTaxonomy, User
+from app.models import AnalysisRecord, User
 from app.schemas.analysis import AnalysisResponse, ManualSkillsAnalysisRequest, AnalysisHistoryItem
 from app.api.auth import get_current_user, get_optional_current_user
 from app.engine.pdf_parser import PDFParser
-from app.engine.taxonomy_matcher import TaxonomyMatcher
+from app.engine.taxonomy_matcher import get_cached_taxonomy_matcher
 from app.engine.hybrid_matcher import HybridMatcher
 
 router = APIRouter(prefix="/analyze", tags=["Analisis & Inferensi Rekomendasi"])
 
 MAX_PDF_BYTES = 5 * 1024 * 1024  # 5 MB
 PDF_MAGIC_HEADER = b"%PDF-"
-
-
-def _get_live_taxonomy_data(db: Session):
-    db_taxonomies = db.query(SkillTaxonomy).all()
-    if not db_taxonomies:
-        return None
-    return [
-        {
-            "canonical_name": t.canonical_name,
-            "aliases": t.aliases or [t.canonical_name.lower()],
-            "category": t.category,
-        }
-        for t in db_taxonomies
-    ]
 
 
 @router.post("/resume", response_model=AnalysisResponse)
@@ -87,7 +73,7 @@ async def analyze_pdf_resume(
     clean_text = parse_result["clean_text"]
     pii_stats = parse_result.get("pii_stats", {})
 
-    matcher = TaxonomyMatcher(taxonomy_data=_get_live_taxonomy_data(db))
+    matcher = get_cached_taxonomy_matcher(db)
     tax_result = matcher.extract_skills(clean_text)
     extracted_skills = tax_result["skills"]
 
@@ -162,8 +148,8 @@ def analyze_manual_skills(
             detail="Daftar keahlian tidak boleh kosong.",
         )
 
-    # Normalisasi skill input manual (case-insensitive & sinonim taksonomi terbaru di DB)
-    matcher = TaxonomyMatcher(taxonomy_data=_get_live_taxonomy_data(db))
+    # Normalisasi skill input manual (case-insensitive & sinonim taksonomi ter-cache)
+    matcher = get_cached_taxonomy_matcher(db)
     normalized_skills = matcher.normalize_skills(payload.skills)
     if not normalized_skills:
         raise HTTPException(

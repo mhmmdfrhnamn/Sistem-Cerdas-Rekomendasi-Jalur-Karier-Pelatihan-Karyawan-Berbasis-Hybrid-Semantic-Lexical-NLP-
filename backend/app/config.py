@@ -71,6 +71,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'career_ai.db'}
 # AI / NLP Settings
 SENTENCE_MODEL_NAME = os.getenv("SENTENCE_MODEL_NAME", "all-MiniLM-L6-v2").strip() or "all-MiniLM-L6-v2"
 DEFAULT_ALPHA_WEIGHT = 0.6  # 60% lexical hard-skills, 40% semantic sentence embedding
+NLP_CACHE_TTL_SECONDS = max(0, int(os.getenv("NLP_CACHE_TTL_SECONDS", "300")))
 
 
 def get_neural_embeddings_setting() -> str:

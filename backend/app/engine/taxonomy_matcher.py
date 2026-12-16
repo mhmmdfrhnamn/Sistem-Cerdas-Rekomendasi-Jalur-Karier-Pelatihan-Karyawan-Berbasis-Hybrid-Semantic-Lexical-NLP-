@@ -1,8 +1,11 @@
 import re
 import json
-from typing import List, Dict, Set, Any
+import threading
+import time
+from datetime import datetime, timezone
+from typing import List, Dict, Set, Any, Optional
 from pathlib import Path
-from app.config import DATA_SEED_DIR
+from app.config import DATA_SEED_DIR, NLP_CACHE_TTL_SECONDS
 
 class TaxonomyMatcher:
     """
@@ -145,3 +148,104 @@ class TaxonomyMatcher:
             "evidence": evidence,
             "matches_count": len(sorted_skills)
         }
+
+
+class _TaxonomyMatcherCache:
+    """
+    Cache in-memory thread-safe untuk TaxonomyMatcher yang sudah mengompilasi pola regex.
+    - Menghindari query penuh tabel `skill_taxonomies` dan kompilasi ulang 50+ regex pada setiap request.
+    - Mendukung TTL (NLP_CACHE_TTL_SECONDS) agar aman di deployment multi-worker,
+      serta invalidation hook instan saat POST/PUT/DELETE /api/taxonomies.
+    """
+
+    def __init__(self):
+        self._lock = threading.RLock()
+        self._matcher: Optional[TaxonomyMatcher] = None
+        self._terms_count: int = 0
+        self._built_monotonic: float = 0.0
+        self._version: int = 0
+        self._hits: int = 0
+        self._misses: int = 0
+        self._invalidations: int = 0
+        self._last_built_at: Optional[str] = None
+        self._last_invalidated_at: Optional[str] = None
+        self._last_invalidation_reason: Optional[str] = None
+
+    def _is_expired(self) -> bool:
+        if NLP_CACHE_TTL_SECONDS <= 0:
+            return False
+        return (time.monotonic() - self._built_monotonic) >= NLP_CACHE_TTL_SECONDS
+
+    def get_or_build(self, db: Any) -> TaxonomyMatcher:
+        with self._lock:
+            if self._matcher is not None and not self._is_expired():
+                self._hits += 1
+                return self._matcher
+
+            from app.models import SkillTaxonomy
+
+            db_taxonomies = db.query(SkillTaxonomy).all()
+            if db_taxonomies:
+                taxonomy_data = [
+                    {
+                        "canonical_name": t.canonical_name,
+                        "aliases": t.aliases or [t.canonical_name.lower()],
+                        "category": t.category,
+                    }
+                    for t in db_taxonomies
+                ]
+            else:
+                taxonomy_data = None
+
+            matcher = TaxonomyMatcher(taxonomy_data=taxonomy_data)
+            self._matcher = matcher
+            self._terms_count = len(matcher.taxonomy_data)
+            self._built_monotonic = time.monotonic()
+            self._misses += 1
+            self._version += 1
+            self._last_built_at = datetime.now(timezone.utc).isoformat()
+            return matcher
+
+    def invalidate(self, reason: str = "manual") -> Dict[str, Any]:
+        with self._lock:
+            self._matcher = None
+            self._terms_count = 0
+            self._built_monotonic = 0.0
+            self._invalidations += 1
+            self._last_invalidated_at = datetime.now(timezone.utc).isoformat()
+            self._last_invalidation_reason = reason
+            return self.get_status()
+
+    def get_status(self) -> Dict[str, Any]:
+        with self._lock:
+            warm = self._matcher is not None and not self._is_expired()
+            return {
+                "is_warm": warm,
+                "cached_terms_count": self._terms_count if warm else 0,
+                "ttl_seconds": NLP_CACHE_TTL_SECONDS,
+                "version": self._version,
+                "hits": self._hits,
+                "misses": self._misses,
+                "invalidations": self._invalidations,
+                "last_built_at": self._last_built_at,
+                "last_invalidated_at": self._last_invalidated_at,
+                "last_invalidation_reason": self._last_invalidation_reason,
+            }
+
+
+_taxonomy_matcher_cache = _TaxonomyMatcherCache()
+
+
+def get_cached_taxonomy_matcher(db: Any) -> TaxonomyMatcher:
+    """Mengambil instance TaxonomyMatcher ter-cache dari memori (atau membangun ulang jika cold/expired)."""
+    return _taxonomy_matcher_cache.get_or_build(db)
+
+
+def invalidate_taxonomy_cache(reason: str = "manual") -> Dict[str, Any]:
+    """Hook invalidasi cache TaxonomyMatcher (dipanggil saat POST/PUT/DELETE /api/taxonomies)."""
+    return _taxonomy_matcher_cache.invalidate(reason=reason)
+
+
+def get_taxonomy_cache_status() -> Dict[str, Any]:
+    """Mengembalikan statistik & status warm/cold dari TaxonomyMatcher cache."""
+    return _taxonomy_matcher_cache.get_status()

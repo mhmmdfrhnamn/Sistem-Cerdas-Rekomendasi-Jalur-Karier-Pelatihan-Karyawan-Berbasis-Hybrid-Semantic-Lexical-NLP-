@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String, Float, DateTime, JSON, ForeignKey, Index
-from datetime import datetime
+from datetime import datetime, timezone
 from app.database import Base
 
 class AnalysisRecord(Base):
@@ -21,4 +21,4 @@ class AnalysisRecord(Base):
     semantic_score = Column(Float, nullable=False)
     missing_skills = Column(JSON, nullable=False)
     recommended_course_ids = Column(JSON, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

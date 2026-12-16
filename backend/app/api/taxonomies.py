@@ -11,6 +11,7 @@ from app.schemas.taxonomy import (
     SkillTaxonomyResponse
 )
 from app.api.auth import require_roles
+from app.engine.taxonomy_matcher import invalidate_taxonomy_cache
 
 router = APIRouter(prefix="/taxonomies", tags=["Kamus Kata Kunci & Sinonim Skill"])
 
@@ -87,6 +88,7 @@ def create_taxonomy(
     db.add(new_tax)
     db.commit()
     db.refresh(new_tax)
+    invalidate_taxonomy_cache(reason=f"create_taxonomy:{new_tax.id}")
     return new_tax
 
 @router.put("/{tax_id}", response_model=SkillTaxonomyResponse)
@@ -113,6 +115,7 @@ def update_taxonomy(
 
     db.commit()
     db.refresh(tax)
+    invalidate_taxonomy_cache(reason=f"update_taxonomy:{tax.id}")
     return tax
 
 @router.delete("/{tax_id}")
@@ -128,4 +131,5 @@ def delete_taxonomy(
 
     db.delete(tax)
     db.commit()
+    invalidate_taxonomy_cache(reason=f"delete_taxonomy:{tax_id}")
     return {"status": "deleted", "id": tax_id, "canonical_name": tax.canonical_name}

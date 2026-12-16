@@ -106,15 +106,16 @@ class EmbeddingEngine:
         except Exception as exc:
             self._use_neural = False
             self.mode = "tfidf_fallback"
-            self.fallback_reason = f"Gagal memuat model '{self.model_name}': {exc}"
+            self.fallback_reason = (
+                f"Model neural '{self.model_name}' tidak tersedia di runtime saat ini; "
+                "menggunakan fallback TF-IDF N-Gram."
+            )
             self.model_type = "TF-IDF N-Gram Cached (Bilingual ID+EN Fallback)"
-            if setting == "true":
-                logger.warning(
-                    "ENABLE_NEURAL_EMBEDDINGS=true tetapi gagal memuat model %s: %s; "
-                    "menggunakan fallback TF-IDF N-Gram.",
-                    self.model_name,
-                    exc,
-                )
+            logger.warning(
+                "Gagal memuat model neural %s (%s); menggunakan fallback TF-IDF N-Gram.",
+                self.model_name,
+                exc,
+            )
 
     def reload(self) -> Dict[str, Any]:
         """Memuat ulang konfigurasi engine (mis. saat env berubah atau pengujian)."""

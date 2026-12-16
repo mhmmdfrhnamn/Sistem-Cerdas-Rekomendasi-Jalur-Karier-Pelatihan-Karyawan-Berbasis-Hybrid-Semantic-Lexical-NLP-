@@ -232,15 +232,78 @@ def run_all_tests():
             (time.perf_counter() - t0) * 1000,
         )
 
-        # S3-01 White-Box: Caching Vektor Role In-Memory (Miss -> Hit -> Invalidate) & Status Neural/TF-IDF
+        # S3-01/S3-02b White-Box: Caching Vektor Role (Miss -> Hit -> Invalidate), Mock Neural SBERT Path & Taxonomy Cache
         t0 = time.perf_counter()
+        import numpy as _np
         from app.engine.hybrid_matcher import invalidate_role_vector_cache, get_role_cache_status
+        from app.engine.taxonomy_matcher import (
+            get_cached_taxonomy_matcher,
+            invalidate_taxonomy_cache,
+            get_taxonomy_cache_status,
+        )
         st_reset = invalidate_role_vector_cache("wb07_reset")
         m_miss = HybridMatcher(db=db, alpha=0.6)
         st_after_miss = get_role_cache_status()
         m_hit = HybridMatcher(db=db, alpha=0.6)
         st_after_hit = get_role_cache_status()
         eng_status = emb.get_status()
+
+        # Uji jalur Neural SBERT (is_neural=True, precomputed dense matrix & dot product) dengan mock deterministik
+        class _MockNeuralModel:
+            def encode(self, texts, normalize_embeddings=True, show_progress_bar=False):
+                vecs = []
+                for txt in texts:
+                    t_low = txt.lower()
+                    v = _np.array(
+                        [
+                            1.0 if "python" in t_low else 0.1,
+                            1.0 if "fastapi" in t_low else 0.1,
+                            1.0 if "docker" in t_low else 0.1,
+                            1.0 if "figma" in t_low else 0.1,
+                        ],
+                        dtype=_np.float32,
+                    )
+                    vecs.append(v / _np.linalg.norm(v))
+                return _np.vstack(vecs)
+
+        orig_model = emb._model
+        orig_use_neural = emb._use_neural
+        orig_model_type = emb.model_type
+        neural_branch_ok = False
+        try:
+            emb._model = _MockNeuralModel()
+            emb._use_neural = True
+            emb.model_type = "MockNeural (4d)"
+            invalidate_role_vector_cache("wb07_neural_mock")
+            m_neural_1 = HybridMatcher(db=db, alpha=0.6)
+            m_neural_2 = HybridMatcher(db=db, alpha=0.6)
+            res_neural = m_neural_2.match(["Python", "FastAPI", "Docker"])
+            neural_branch_ok = (
+                m_neural_1.cache_hit is False
+                and m_neural_2.cache_hit is True
+                and res_neural["total_roles_evaluated"] >= 16
+                and len(res_neural["top_recommendations"]) == 3
+                and res_neural["top_recommendations"][0]["semantic_match_percentage"] > 0.0
+            )
+        finally:
+            emb._model = orig_model
+            emb._use_neural = orig_use_neural
+            emb.model_type = orig_model_type
+            invalidate_role_vector_cache("wb07_restore")
+
+        # Uji cache TaxonomyMatcher (Miss -> Hit -> Invalidate)
+        invalidate_taxonomy_cache("wb07_tax_reset")
+        tm_1 = get_cached_taxonomy_matcher(db)
+        tax_st_1 = get_taxonomy_cache_status()
+        tm_2 = get_cached_taxonomy_matcher(db)
+        tax_st_2 = get_taxonomy_cache_status()
+        tax_cache_ok = (
+            tm_1 is tm_2
+            and tax_st_1["is_warm"] is True
+            and tax_st_1["cached_terms_count"] >= 50
+            and tax_st_2["hits"] == tax_st_1["hits"] + 1
+        )
+
         wb07_ok = (
             st_reset["is_warm"] is False
             and m_miss.cache_hit is False
@@ -252,16 +315,18 @@ def run_all_tests():
             and st_after_hit["version"] == st_after_miss["version"]
             and eng_status.get("mode") in ("neural", "tfidf_fallback")
             and bool(eng_status.get("model_type"))
+            and neural_branch_ok
+            and tax_cache_ok
         )
         record_case(
-            "White-Box & AI", "WB-07", "S3-01 Caching Vektor Role In-Memory (Miss->Hit->Invalidate) & Engine Status",
-            "Miss->Warm->Hit(+1) & valid engine mode",
-            f"Warm={st_after_miss['cached_roles_count']} roles, MissHit={m_miss.cache_hit}/{m_hit.cache_hit}, Mode={eng_status.get('mode')}",
+            "White-Box & AI", "WB-07", "S3-01/S3-02b Role Cache, Mock Neural SBERT Path & TaxonomyMatcher Cache",
+            "Role(Miss->Hit), NeuralMock=True, TaxCache(Hit+1)",
+            f"Roles={st_after_miss['cached_roles_count']}, NeuralMock={neural_branch_ok}, TaxTerms={tax_st_1['cached_terms_count']}(Hit+1={tax_cache_ok})",
             wb07_ok,
             (time.perf_counter() - t0) * 1000,
         )
 
-        # S3-02 White-Box: Verifikasi DB Indexes & Migrasi Alembic (upgrade -> downgrade -> upgrade di DB bersih)
+        # S3-02/S3-02b White-Box: Verifikasi DB Indexes (termasuk lower(target_skill) EXPLAIN) & Alembic Check
         t0 = time.perf_counter()
         import sqlite3 as _sqlite3
         import tempfile as _tempfile
@@ -273,6 +338,13 @@ def run_all_tests():
                     "SELECT name FROM sqlite_master WHERE type='index'"
                 ).fetchall()
             }
+            lower_plan = " ".join(
+                str(r[3])
+                for r in _conn.execute(
+                    "EXPLAIN QUERY PLAN SELECT * FROM courses WHERE lower(target_skill) IN (?)",
+                    ("python",),
+                ).fetchall()
+            )
         finally:
             _conn.close()
         expected_idx = {
@@ -280,11 +352,13 @@ def run_all_tests():
             "ix_analysis_records_created_at",
             "ix_analysis_records_top_role_id",
             "ix_courses_target_skill",
+            "ix_courses_lower_target_skill",
             "ix_courses_platform",
             "ix_job_roles_is_active",
             "ix_users_role",
         }
         missing_idx = sorted(expected_idx - existing_idx)
+        lower_idx_used = "ix_courses_lower_target_skill" in lower_plan
 
         alembic_ok = False
         alembic_detail = "alembic_not_installed"
@@ -324,11 +398,11 @@ def run_all_tests():
             alembic_ok = False
             alembic_detail = f"err:{_exc}"
 
-        wb08_ok = (len(missing_idx) == 0) and alembic_ok
+        wb08_ok = (len(missing_idx) == 0) and lower_idx_used and alembic_ok
         record_case(
-            "White-Box & AI", "WB-08", "S3-02 DB Performance Indexes & Alembic Upgrade/Downgrade Verification",
-            "MissingIdx=0 & Alembic Fresh DB Upgrade/Downgrade OK",
-            f"MissingIdx={missing_idx}, Alembic={alembic_detail}",
+            "White-Box & AI", "WB-08", "S3-02/S3-02b DB Performance Indexes (EXPLAIN lower) & Alembic Verification",
+            "MissingIdx=0, LowerIdxUsed=True & Alembic Check=OK",
+            f"MissingIdx={missing_idx}, LowerIdxUsed={lower_idx_used}, Alembic={alembic_detail}",
             wb08_ok,
             (time.perf_counter() - t0) * 1000,
         )
@@ -710,6 +784,19 @@ def run_all_tests():
         h_after_update = requests.get(f"{BASE}/api/health").json().get("role_vector_cache", {})
         r_s301_d = requests.delete(f"{BASE}/api/roles/{s301_role_id}", headers=admin_hdr)
         h_after_del = requests.get(f"{BASE}/api/health").json().get("role_vector_cache", {})
+
+        # Verifikasi juga TaxonomyMatcher cache auto-invalidation via POST/DELETE /api/taxonomies
+        r_s302_tc = requests.post(
+            f"{BASE}/api/taxonomies",
+            headers=admin_hdr,
+            json={"canonical_name": "S302CacheSkill", "category": "Platform", "aliases": ["s302cacheskill"]},
+        )
+        s302_tid = r_s302_tc.json().get("id") if r_s302_tc.status_code == 201 else None
+        h_tax_after_c = requests.get(f"{BASE}/api/health").json().get("taxonomy_cache", {})
+        if s302_tid:
+            requests.delete(f"{BASE}/api/taxonomies/{s302_tid}", headers=admin_hdr)
+        h_tax_after_d = requests.get(f"{BASE}/api/health").json().get("taxonomy_cache", {})
+
         r_adm_sum = requests.get(f"{BASE}/api/analytics/summary", headers=admin_hdr)
         adm_stats = r_adm_sum.json().get("stats", {}) if r_adm_sum.status_code == 200 else {}
 
@@ -724,13 +811,17 @@ def run_all_tests():
             and h_after_update.get("last_invalidation_reason") == f"update_role:{s301_role_id}"
             and r_s301_d.status_code == 200
             and h_after_del.get("last_invalidation_reason") == f"hard_delete_role:{s301_role_id}"
+            and r_s302_tc.status_code == 201
+            and h_tax_after_c.get("is_warm") is False
+            and h_tax_after_c.get("last_invalidation_reason") == f"create_taxonomy:{s302_tid}"
+            and h_tax_after_d.get("last_invalidation_reason") == f"delete_taxonomy:{s302_tid}"
             and isinstance(adm_stats.get("nlp_engine"), dict)
             and isinstance(adm_stats.get("role_vector_cache"), dict)
         )
         record_case(
-            "Black-Box", "BB-15", "S3-01 /api/health, Auto-Invalidation Cache POST/PUT/DELETE /roles & Status Admin",
-            "Health=200, Hit+1, Invalidate on C/U/D & AdminStats exposed",
-            f"Health={h1.status_code}, Hits={h1_cache.get('hits')}->{h2_cache.get('hits')}, Inv={h_after_del.get('invalidations')}, Mode={adm_stats.get('nlp_engine', {}).get('mode')}",
+            "Black-Box", "BB-15", "S3-01/S3-02b /api/health, Role & Taxonomy Cache Auto-Invalidation & Status Admin",
+            "Health=200, Role & Tax Cache Invalidate on C/U/D",
+            f"Health={h1.status_code}, RoleHits={h1_cache.get('hits')}->{h2_cache.get('hits')}, TaxInv={h_tax_after_d.get('invalidations')}, Mode={adm_stats.get('nlp_engine', {}).get('mode')}",
             bb15_ok,
             (time.perf_counter() - t0) * 1000,
         )
