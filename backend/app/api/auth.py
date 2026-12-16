@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 
 from app.config import SECRET_KEY, is_demo_auth_enabled
 from app.database import get_db
-from app.models import User, AnalysisRecord
+from app.models import User, AnalysisRecord, AuditLog
+from app.services.audit import record_audit_log
 from app.schemas.auth import (
     UserLoginRequest,
     UserRegisterRequest,
@@ -514,6 +515,15 @@ def admin_create_user(
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
+    record_audit_log(
+        db,
+        actor=_admin,
+        action="CREATE",
+        entity_type="user",
+        entity_id=new_user.id,
+        summary=f"Admin membuat akun '{new_user.email}' dengan peran '{new_user.role}'.",
+        details={"email": new_user.email, "role": new_user.role},
+    )
     return new_user
 
 @router.patch("/users/{user_id}/role", response_model=UserResponse)
@@ -542,9 +552,19 @@ def admin_update_user_role(
                 detail="Tidak dapat menurunkan peran satu-satunya admin aktif di sistem.",
             )
 
+    old_role = target_user.role
     target_user.role = payload.role
     db.commit()
     db.refresh(target_user)
+    record_audit_log(
+        db,
+        actor=admin_user,
+        action="ROLE_CHANGE",
+        entity_type="user",
+        entity_id=target_user.id,
+        summary=f"Mengubah peran akun '{target_user.email}' dari '{old_role}' menjadi '{payload.role}'.",
+        details={"email": target_user.email, "old_role": old_role, "new_role": payload.role},
+    )
     return target_user
 
 @router.delete("/users/{user_id}")
@@ -572,15 +592,28 @@ def admin_delete_user(
                 detail="Tidak dapat menghapus satu-satunya akun admin di sistem.",
             )
 
-    # Lepaskan referensi FK analysis_records.user_id secara eksplisit agar aman terhadap SQLite FK ON
+    # Lepaskan referensi FK analysis_records.user_id & audit_logs.actor_id secara eksplisit agar aman terhadap SQLite FK ON
     detached_records = (
         db.query(AnalysisRecord)
         .filter(AnalysisRecord.user_id == user_id)
         .update({AnalysisRecord.user_id: None}, synchronize_session=False)
     )
+    db.query(AuditLog).filter(AuditLog.actor_id == user_id).update(
+        {AuditLog.actor_id: None}, synchronize_session=False
+    )
     email = target_user.email
+    deleted_role = target_user.role
     db.delete(target_user)
     db.commit()
+    record_audit_log(
+        db,
+        actor=admin_user,
+        action="DELETE",
+        entity_type="user",
+        entity_id=user_id,
+        summary=f"Menghapus akun '{email}' (peran: {deleted_role}).",
+        details={"email": email, "role": deleted_role, "detached_records": detached_records},
+    )
     return {
         "status": "deleted",
         "id": user_id,

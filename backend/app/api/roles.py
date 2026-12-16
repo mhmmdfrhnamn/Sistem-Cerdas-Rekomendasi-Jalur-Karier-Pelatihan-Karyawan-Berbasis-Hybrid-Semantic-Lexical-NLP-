@@ -8,6 +8,7 @@ from app.models import JobRole, User, AnalysisRecord
 from app.schemas.role import JobRoleResponse, JobRoleCreate, JobRoleUpdate
 from app.api.auth import require_roles, get_optional_current_user
 from app.engine.hybrid_matcher import invalidate_role_vector_cache
+from app.services.audit import record_audit_log
 
 router = APIRouter(prefix="/roles", tags=["Master Posisi Jabatan"])
 
@@ -77,6 +78,15 @@ def create_role(
     db.commit()
     db.refresh(new_role)
     invalidate_role_vector_cache(reason=f"create_role:{new_role.id}")
+    record_audit_log(
+        db,
+        actor=_actor,
+        action="CREATE",
+        entity_type="job_role",
+        entity_id=new_role.id,
+        summary=f"Menambahkan posisi jabatan '{new_role.title}' ({new_role.division}).",
+        details={"title": new_role.title, "division": new_role.division, "skills_count": len(new_role.required_skills or [])},
+    )
     return new_role
 
 @router.put("/{role_id}", response_model=JobRoleResponse)
@@ -107,6 +117,15 @@ def update_role(
     db.commit()
     db.refresh(role)
     invalidate_role_vector_cache(reason=f"update_role:{role.id}")
+    record_audit_log(
+        db,
+        actor=_actor,
+        action="UPDATE",
+        entity_type="job_role",
+        entity_id=role.id,
+        summary=f"Memperbarui posisi jabatan '{role.title}'.",
+        details={"title": role.title, "division": role.division, "career_level": role.career_level, "is_active": role.is_active},
+    )
     return role
 
 @router.delete("/{role_id}")
@@ -135,6 +154,15 @@ def delete_role(
         db.commit()
         db.refresh(role)
         invalidate_role_vector_cache(reason=f"soft_delete_role:{role_id}")
+        record_audit_log(
+            db,
+            actor=_actor,
+            action="SOFT_DELETE",
+            entity_type="job_role",
+            entity_id=role_id,
+            summary=f"Menonaktifkan (soft delete) posisi jabatan '{role.title}' ({referenced_count} referensi riwayat).",
+            details={"title": role.title, "referenced_records": referenced_count},
+        )
         return {
             "status": "archived",
             "deletion_mode": "soft",
@@ -151,6 +179,15 @@ def delete_role(
     db.delete(role)
     db.commit()
     invalidate_role_vector_cache(reason=f"hard_delete_role:{role_id}")
+    record_audit_log(
+        db,
+        actor=_actor,
+        action="DELETE",
+        entity_type="job_role",
+        entity_id=role_id,
+        summary=f"Menghapus permanen posisi jabatan '{title}'.",
+        details={"title": title, "referenced_records": 0},
+    )
     return {
         "status": "deleted",
         "deletion_mode": "hard",

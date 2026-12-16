@@ -1,4 +1,5 @@
 import json
+import logging
 import sys
 from pathlib import Path
 
@@ -6,25 +7,27 @@ from pathlib import Path
 backend_dir = Path(__file__).resolve().parent
 sys.path.insert(0, str(backend_dir))
 
+from app.logging_config import configure_logging
 from app.database import engine, SessionLocal, Base
 from app.models import JobRole, Course, User, SkillTaxonomy, AnalysisRecord
 from app.api.auth import hash_password
 from app.config import DATA_SEED_DIR
 
+configure_logging()
+logger = logging.getLogger("talenta.seed")
+
 def run_seed():
-    print("=" * 60)
-    print("TALENTA ARCHITECT - INVENTARISASI & SEED BASIS DATA")
-    print("=" * 60)
+    logger.info("Memulai inventarisasi & seed basis data TALENTA Architect")
 
     # 1. Recreate tables
-    print("[1/6] Menginisialisasi skema tabel basis data relasional...")
+    logger.info("[1/6] Menginisialisasi skema tabel basis data relasional...")
     Base.metadata.create_all(bind=engine)
-    print("  -> Tabel users, job_roles, courses, skill_taxonomies, analysis_records siap.")
+    logger.info("Tabel users, job_roles, courses, skill_taxonomies, analysis_records, audit_logs siap.")
 
     db = SessionLocal()
     try:
         # 2. Seed Taxonomies
-        print("[2/6] Memasukkan data kamus kata kunci & sinonim keahlian...")
+        logger.info("[2/6] Memasukkan data kamus kata kunci & sinonim keahlian...")
         tax_path = DATA_SEED_DIR / "seed_taxonomy.json"
         with open(tax_path, "r", encoding="utf-8") as f:
             taxonomies_data = json.load(f)
@@ -39,10 +42,10 @@ def run_seed():
             )
             db.add(tax)
         db.commit()
-        print(f"  -> {len(taxonomies_data)} entri kamus keahlian berhasil disimpan.")
+        logger.info("%d entri kamus keahlian berhasil disimpan.", len(taxonomies_data))
 
         # 3. Seed Job Roles
-        print("[3/6] Memasukkan data master posisi jabatan...")
+        logger.info("[3/6] Memasukkan data master posisi jabatan...")
         roles_path = DATA_SEED_DIR / "seed_roles.json"
         with open(roles_path, "r", encoding="utf-8") as f:
             roles_data = json.load(f)
@@ -60,10 +63,10 @@ def run_seed():
             )
             db.add(role)
         db.commit()
-        print(f"  -> {len(roles_data)} posisi jabatan standar industri berhasil disimpan.")
+        logger.info("%d posisi jabatan standar industri berhasil disimpan.", len(roles_data))
 
         # 4. Seed Courses
-        print("[4/6] Memasukkan katalog modul pelatihan upskilling...")
+        logger.info("[4/6] Memasukkan katalog modul pelatihan upskilling...")
         courses_path = DATA_SEED_DIR / "seed_courses.json"
         with open(courses_path, "r", encoding="utf-8") as f:
             courses_data = json.load(f)
@@ -83,10 +86,10 @@ def run_seed():
             )
             db.add(course)
         db.commit()
-        print(f"  -> {len(courses_data)} modul pelatihan terverifikasi berhasil disimpan.")
+        logger.info("%d modul pelatihan terverifikasi berhasil disimpan.", len(courses_data))
 
         # 5. Seed Demo Users with Hashed Password (default password: talenta123)
-        print("[5/6] Membuat akun pengguna demo (Kandidat, HRD, Administrator)...")
+        logger.info("[5/6] Membuat akun pengguna demo (Kandidat, HRD, Administrator)...")
         default_pw = hash_password("talenta123")
         demo_users = [
             {
@@ -123,10 +126,10 @@ def run_seed():
             )
             db.add(user)
         db.commit()
-        print(f"  -> {len(demo_users)} akun pengguna demo berhasil dibuat (Password: talenta123).")
+        logger.info("%d akun pengguna demo berhasil dibuat (Password: talenta123).", len(demo_users))
 
         # 6. Seed Sample Analysis Records for Real HRD Analytics & History
-        print("[6/6] Membuat data riwayat evaluasi awal untuk dasbor analitik...")
+        logger.info("[6/6] Membuat data riwayat evaluasi awal untuk dasbor analitik...")
         first_role = db.query(JobRole).first()
         fallback_role_id = first_role.id if first_role else "role_001"
         db.query(AnalysisRecord).delete()
@@ -187,15 +190,11 @@ def run_seed():
         for rec in sample_records:
             db.add(rec)
         db.commit()
-        print(f"  -> {len(sample_records)} riwayat evaluasi awal berhasil disimpan.")
-
-        print("=" * 60)
-        print("DATABASE INITIALIZATION & SEEDING COMPLETED SUCCESSFULLY!")
-        print("Lokasi file basis data: backend/career_ai.db")
-        print("=" * 60)
+        logger.info("%d riwayat evaluasi awal berhasil disimpan.", len(sample_records))
+        logger.info("Inisialisasi & seeding basis data selesai (backend/career_ai.db).")
     except Exception as e:
         db.rollback()
-        print(f"[ERROR] Gagal melakukan inisialisasi basis data: {e}")
+        logger.exception("Gagal melakukan inisialisasi basis data: %s", e)
         raise e
     finally:
         db.close()

@@ -88,6 +88,10 @@ def get_neural_embeddings_setting() -> str:
         return "true"
     return "auto"
 
+# Logging Settings
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").strip().upper() or "INFO"
+LOG_FORMAT = os.getenv("LOG_FORMAT", "json").strip().lower() or "json"
+
 # System Metadata
 PROJECT_NAME = "Talenta AI - Sistem Cerdas Rekomendasi Karir & Pelatihan"
 PROJECT_VERSION = "2.0.0"

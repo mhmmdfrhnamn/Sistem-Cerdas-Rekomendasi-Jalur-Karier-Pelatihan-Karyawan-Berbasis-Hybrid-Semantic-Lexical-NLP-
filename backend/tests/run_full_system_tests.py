@@ -406,6 +406,40 @@ def run_all_tests():
             wb08_ok,
             (time.perf_counter() - t0) * 1000,
         )
+
+        # S3-03 White-Box: Structured JSON Log Formatter & AuditLog Schema Check
+        t0 = time.perf_counter()
+        import logging as _logging
+        from app.logging_config import JsonLogFormatter
+        _fmt = JsonLogFormatter()
+        _rec = _logging.LogRecord(
+            name="talenta.audit",
+            level=_logging.INFO,
+            pathname=__file__,
+            lineno=1,
+            msg="Audit test event",
+            args=(),
+            exc_info=None,
+        )
+        _rec.request_id = "req_s303_test"
+        _rec.action = "CREATE"
+        _rec.entity_type = "job_role"
+        _parsed_log = json.loads(_fmt.format(_rec))
+        wb09_ok = (
+            _parsed_log.get("level") == "INFO"
+            and _parsed_log.get("logger") == "talenta.audit"
+            and _parsed_log.get("message") == "Audit test event"
+            and _parsed_log.get("request_id") == "req_s303_test"
+            and _parsed_log.get("action") == "CREATE"
+            and bool(_parsed_log.get("timestamp"))
+        )
+        record_case(
+            "White-Box & AI", "WB-09", "S3-03 Structured JSON Log Formatter (timestamp, level, extra fields)",
+            "Valid JSON with level, logger, message, request_id, action",
+            f"Keys={sorted(_parsed_log.keys())}",
+            wb09_ok,
+            (time.perf_counter() - t0) * 1000,
+        )
     finally:
         db.close()
 
@@ -865,6 +899,49 @@ def run_all_tests():
             "Disjoint pages, X-Total-Count headers & 422 on invalid skip/limit",
             f"Roles={len(roles_p1_ids)}+{len(roles_p2_ids)}(tot={r_pg_roles1.headers.get('X-Total-Count')}), Crs={len(r_pg_courses.json())}, Tax={len(r_pg_tax.json())}, Bad={r_pg_bad_skip.status_code}/{r_pg_bad_limit.status_code}",
             bb16_ok,
+            (time.perf_counter() - t0) * 1000,
+        )
+
+        # BB-17: S3-03 Live DB Ping Healthcheck, X-Request-ID & Persistent Audit Trail CRUD + RBAC
+        t0 = time.perf_counter()
+        r_hc = requests.get(f"{BASE}/api/health", headers={"X-Request-ID": "probe-s303-req"})
+        hc_data = r_hc.json() if r_hc.status_code == 200 else {}
+        hc_db = hc_data.get("database", {})
+
+        emp_tok_s3 = requests.post(f"{BASE}/api/auth/demo", json={"role": "employee"}).json()["access_token"]
+        hrd_tok_s3 = requests.post(f"{BASE}/api/auth/demo", json={"role": "hrd"}).json()["access_token"]
+        r_aud_anon = requests.get(f"{BASE}/api/audit-logs")
+        r_aud_emp = requests.get(f"{BASE}/api/audit-logs", headers={"Authorization": f"Bearer {emp_tok_s3}"})
+        r_aud_hrd = requests.get(f"{BASE}/api/audit-logs", headers={"Authorization": f"Bearer {hrd_tok_s3}"})
+        r_aud_adm = requests.get(
+            f"{BASE}/api/audit-logs",
+            headers=admin_hdr,
+            params={"entity_type": "job_role", "limit": 20},
+        )
+        aud_items = r_aud_adm.json() if r_aud_adm.status_code == 200 else []
+        s301_actions = {
+            item.get("action")
+            for item in aud_items
+            if item.get("entity_id") == s301_role_id
+        }
+        bb17_ok = (
+            r_hc.status_code == 200
+            and r_hc.headers.get("X-Request-ID") == "probe-s303-req"
+            and hc_db.get("status") == "ok"
+            and hc_db.get("dialect") == "sqlite"
+            and isinstance(hc_db.get("latency_ms"), (int, float))
+            and r_aud_anon.status_code == 401
+            and r_aud_emp.status_code == 403
+            and r_aud_hrd.status_code == 403
+            and r_aud_adm.status_code == 200
+            and "X-Total-Count" in r_aud_adm.headers
+            and {"CREATE", "UPDATE", "DELETE"}.issubset(s301_actions)
+        )
+        record_case(
+            "Black-Box", "BB-17", "S3-03 Live DB Ping /api/health, X-Request-ID & Audit Trail CRUD/RBAC",
+            "DBPing=ok, ReqID echoed, Audit RBAC=401/403/403/200 & C/U/D logged",
+            f"DB={hc_db.get('status')}({hc_db.get('latency_ms')}ms), RBAC={r_aud_anon.status_code}/{r_aud_emp.status_code}/{r_aud_hrd.status_code}/{r_aud_adm.status_code}, Actions={sorted(s301_actions)}",
+            bb17_ok,
             (time.perf_counter() - t0) * 1000,
         )
 

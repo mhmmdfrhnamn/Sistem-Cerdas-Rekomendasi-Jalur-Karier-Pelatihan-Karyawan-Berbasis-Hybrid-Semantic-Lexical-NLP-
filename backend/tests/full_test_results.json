@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-16 07:33:24",
+  "timestamp": "2026-12-16 07:38:12",
   "methods": {
     "ai_evaluation": {
       "0.35": {
@@ -8,7 +8,7 @@
         "precision_at_1_pct": 100.0,
         "recall_at_3_pct": 100.0,
         "mrr": 1.0,
-        "avg_latency_ms": 2.83
+        "avg_latency_ms": 1.92
       },
       "0.6": {
         "n_samples": 16,
@@ -16,7 +16,7 @@
         "precision_at_1_pct": 100.0,
         "recall_at_3_pct": 100.0,
         "mrr": 1.0,
-        "avg_latency_ms": 2.88
+        "avg_latency_ms": 1.62
       },
       "0.85": {
         "n_samples": 16,
@@ -24,7 +24,7 @@
         "precision_at_1_pct": 100.0,
         "recall_at_3_pct": 100.0,
         "mrr": 1.0,
-        "avg_latency_ms": 4.97
+        "avg_latency_ms": 1.71
       }
     },
     "performance_load": {
@@ -32,11 +32,11 @@
       "concurrency": 5,
       "success_count": 50,
       "error_rate_pct": 0.0,
-      "min_ms": 7.83,
-      "mean_ms": 28.79,
-      "p95_ms": 41.48,
-      "max_ms": 44.88,
-      "throughput_rps": 165.63
+      "min_ms": 4.54,
+      "mean_ms": 19.09,
+      "p95_ms": 36.16,
+      "max_ms": 42.4,
+      "throughput_rps": 251.25
     }
   },
   "cases": [
@@ -47,7 +47,7 @@
       "expected": "100% PII tersensor",
       "actual": "Redacted: {'emails_redacted': 1, 'phones_redacted': 1, 'nik_redacted': 1}",
       "status": "PASS",
-      "duration_ms": 0.03
+      "duration_ms": 0.02
     },
     {
       "method": "White-Box & AI",
@@ -56,16 +56,16 @@
       "expected": "6 skill kanonikal terdeteksi",
       "actual": "Detected (6): ['Docker', 'FastAPI', 'Git', 'PostgreSQL', 'Python', 'REST API']",
       "status": "PASS",
-      "duration_ms": 7.59
+      "duration_ms": 5.17
     },
     {
       "method": "White-Box & AI",
       "id": "AI-01",
       "scenario": "Benchmark N=16 CV (alpha=0.60 Seimbang)",
       "expected": "F1>=88%, P@1>=80%, R@3>=85%",
-      "actual": "Macro F1=98.63%, P@1=100.0%, R@3=100.0%, MRR=1.0, Avg=2.88ms",
+      "actual": "Macro F1=98.63%, P@1=100.0%, R@3=100.0%, MRR=1.0, Avg=1.62ms",
       "status": "PASS",
-      "duration_ms": 2.88
+      "duration_ms": 1.62
     },
     {
       "method": "White-Box & AI",
@@ -92,7 +92,7 @@
       "expected": "Normalized=6 unik & Backend Developer lexical >= 50%",
       "actual": "Norm=['Python', 'FastAPI', 'PostgreSQL', 'Docker', 'Git', 'CustomSkillX'], Top=Backend Developer(62.5%)",
       "status": "PASS",
-      "duration_ms": 2.51
+      "duration_ms": 2.09
     },
     {
       "method": "White-Box & AI",
@@ -101,7 +101,7 @@
       "expected": "NewDomain>=0.8 > Unrelated & StopwordsOnly==0.0",
       "actual": "NewDomain=[1.0, 0.0], IDStopwords=0.0",
       "status": "PASS",
-      "duration_ms": 4.37
+      "duration_ms": 3.48
     },
     {
       "method": "White-Box & AI",
@@ -110,7 +110,7 @@
       "expected": "Role(Miss->Hit), NeuralMock=True, TaxCache(Hit+1)",
       "actual": "Roles=16, NeuralMock=True, TaxTerms=51(Hit+1=True)",
       "status": "PASS",
-      "duration_ms": 51.48
+      "duration_ms": 4.65
     },
     {
       "method": "White-Box & AI",
@@ -119,7 +119,16 @@
       "expected": "MissingIdx=0, LowerIdxUsed=True & Alembic Check=OK",
       "actual": "MissingIdx=[], LowerIdxUsed=True, Alembic=FreshDBIndexes=8/8 + check=OK",
       "status": "PASS",
-      "duration_ms": 635.87
+      "duration_ms": 500.84
+    },
+    {
+      "method": "White-Box & AI",
+      "id": "WB-09",
+      "scenario": "S3-03 Structured JSON Log Formatter (timestamp, level, extra fields)",
+      "expected": "Valid JSON with level, logger, message, request_id, action",
+      "actual": "Keys=['action', 'entity_type', 'level', 'logger', 'message', 'request_id', 'timestamp']",
+      "status": "PASS",
+      "duration_ms": 1.08
     },
     {
       "method": "Black-Box",
@@ -128,7 +137,7 @@
       "expected": "HTTP 401",
       "actual": "HTTP 401",
       "status": "PASS",
-      "duration_ms": 66.89
+      "duration_ms": 42.53
     },
     {
       "method": "Black-Box",
@@ -137,7 +146,7 @@
       "expected": "HTTP 200 + Bearer Token",
       "actual": "HTTP 200, Role=admin",
       "status": "PASS",
-      "duration_ms": 66.07
+      "duration_ms": 41.9
     },
     {
       "method": "Black-Box",
@@ -146,7 +155,7 @@
       "expected": "HTTP 400",
       "actual": "HTTP 400",
       "status": "PASS",
-      "duration_ms": 6.51
+      "duration_ms": 3.71
     },
     {
       "method": "Black-Box",
@@ -155,7 +164,7 @@
       "expected": "HTTP 400 Rejected",
       "actual": "HTTP 400",
       "status": "PASS",
-      "duration_ms": 6.96
+      "duration_ms": 3.82
     },
     {
       "method": "Black-Box",
@@ -164,7 +173,7 @@
       "expected": "HTTP 400 Rejected",
       "actual": "HTTP 400",
       "status": "PASS",
-      "duration_ms": 47.83
+      "duration_ms": 33.48
     },
     {
       "method": "Black-Box",
@@ -173,7 +182,7 @@
       "expected": "HTTP 200 & is_scanned_pdf=True",
       "actual": "HTTP 200, is_scanned_pdf=True",
       "status": "PASS",
-      "duration_ms": 344.95
+      "duration_ms": 223.47
     },
     {
       "method": "Black-Box",
@@ -182,7 +191,7 @@
       "expected": "HTTP 200, Top1=Backend Developer",
       "actual": "HTTP 200, Skills=9, Top1=Backend Developer",
       "status": "PASS",
-      "duration_ms": 92.36
+      "duration_ms": 38.53
     },
     {
       "method": "Black-Box",
@@ -191,7 +200,7 @@
       "expected": "HTTP 400 Rejected",
       "actual": "HTTP 400",
       "status": "PASS",
-      "duration_ms": 5.05
+      "duration_ms": 3.67
     },
     {
       "method": "Black-Box",
@@ -200,7 +209,7 @@
       "expected": "HTTP 404 Not Found",
       "actual": "HTTP 404",
       "status": "PASS",
-      "duration_ms": 6.43
+      "duration_ms": 4.48
     },
     {
       "method": "Black-Box",
@@ -209,7 +218,7 @@
       "expected": "Semua ditolak HTTP 422",
       "actual": "BadEmail=422, WeakPw=422, NoNum=422",
       "status": "PASS",
-      "duration_ms": 11.91
+      "duration_ms": 8.09
     },
     {
       "method": "Black-Box",
@@ -218,7 +227,7 @@
       "expected": "SpoofPDF=400; Alpha/Role/Tax/Limit=422",
       "actual": "Spoof=400, AlphaS=422, AlphaP=422, Role=422, Tax=422, Limit=422",
       "status": "PASS",
-      "duration_ms": 28.06
+      "duration_ms": 18.15
     },
     {
       "method": "Black-Box",
@@ -227,7 +236,7 @@
       "expected": "Soft=200(archived,is_active=False) lalu Hard=200(deleted)",
       "actual": "TopRole=role_fk_test_s104, Soft=200(soft), Hard=200(hard)",
       "status": "PASS",
-      "duration_ms": 80.48
+      "duration_ms": 61.68
     },
     {
       "method": "Black-Box",
@@ -236,7 +245,7 @@
       "expected": "HTTP 200, Normalized -> Top1=Backend Developer, Lexical>=60%",
       "actual": "HTTP 200, Top1=Backend Developer, Lex=75.0%, Skills=['Docker', 'FastAPI', 'Git', 'PostgreSQL', 'Python', 'REST API']",
       "status": "PASS",
-      "duration_ms": 10.56
+      "duration_ms": 6.97
     },
     {
       "method": "Black-Box",
@@ -245,7 +254,7 @@
       "expected": "OldTok=401, NewTok=200, ReLogin=401/200, Patch=200, Del=200",
       "actual": "C=201, P=200, Pw=400/200, Revoke=401/200, Del=200",
       "status": "PASS",
-      "duration_ms": 540.79
+      "duration_ms": 332.82
     },
     {
       "method": "Black-Box",
@@ -254,7 +263,7 @@
       "expected": "Health=200, Role & Tax Cache Invalidate on C/U/D",
       "actual": "Health=200, RoleHits=2->3, TaxInv=2, Mode=tfidf_fallback",
       "status": "PASS",
-      "duration_ms": 97.79
+      "duration_ms": 83.95
     },
     {
       "method": "Black-Box",
@@ -263,7 +272,16 @@
       "expected": "Disjoint pages, X-Total-Count headers & 422 on invalid skip/limit",
       "actual": "Roles=5+5(tot=16), Crs=4, Tax=10, Bad=422/422",
       "status": "PASS",
-      "duration_ms": 46.77
+      "duration_ms": 28.21
+    },
+    {
+      "method": "Black-Box",
+      "id": "BB-17",
+      "scenario": "S3-03 Live DB Ping /api/health, X-Request-ID & Audit Trail CRUD/RBAC",
+      "expected": "DBPing=ok, ReqID echoed, Audit RBAC=401/403/403/200 & C/U/D logged",
+      "actual": "DB=ok(0.17ms), RBAC=401/403/403/200, Actions=['CREATE', 'DELETE', 'UPDATE']",
+      "status": "PASS",
+      "duration_ms": 23.57
     },
     {
       "method": "Security RBAC",
@@ -423,14 +441,14 @@
       "id": "PERF-01",
       "scenario": "50 Concurrent Inference Requests (5 Workers)",
       "expected": "Error=0%, P95<=3000ms",
-      "actual": "Success=50/50, Mean=28.79ms, P95=41.48ms, Max=44.88ms, RPS=165.63 req/s",
+      "actual": "Success=50/50, Mean=19.09ms, P95=36.16ms, Max=42.4ms, RPS=251.25 req/s",
       "status": "PASS",
-      "duration_ms": 28.79
+      "duration_ms": 19.09
     }
   ],
   "totals": {
-    "total_cases": 43,
-    "passed": 43,
+    "total_cases": 45,
+    "passed": 45,
     "failed": 0,
     "pass_rate_pct": 100.0
   }

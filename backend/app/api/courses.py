@@ -7,6 +7,7 @@ from app.database import get_db
 from app.models import Course, User
 from app.schemas.course import CourseResponse, CourseCreate, CourseUpdate
 from app.api.auth import require_roles
+from app.services.audit import record_audit_log
 
 router = APIRouter(prefix="/courses", tags=["Katalog Pelatihan Terkurasi"])
 
@@ -65,6 +66,15 @@ def create_course(
     db.add(new_course)
     db.commit()
     db.refresh(new_course)
+    record_audit_log(
+        db,
+        actor=_actor,
+        action="CREATE",
+        entity_type="course",
+        entity_id=new_course.id,
+        summary=f"Menambahkan kursus '{new_course.title}' ({new_course.target_skill}).",
+        details={"title": new_course.title, "platform": new_course.platform, "target_skill": new_course.target_skill},
+    )
     return new_course
 
 @router.put("/{course_id}", response_model=CourseResponse)
@@ -98,6 +108,15 @@ def update_course(
 
     db.commit()
     db.refresh(course)
+    record_audit_log(
+        db,
+        actor=_actor,
+        action="UPDATE",
+        entity_type="course",
+        entity_id=course.id,
+        summary=f"Memperbarui kursus '{course.title}'.",
+        details={"title": course.title, "platform": course.platform, "target_skill": course.target_skill},
+    )
     return course
 
 @router.delete("/{course_id}")
@@ -111,6 +130,16 @@ def delete_course(
     if not course:
         raise HTTPException(status_code=404, detail="Kursus pelatihan tidak ditemukan.")
 
+    title = course.title
     db.delete(course)
     db.commit()
-    return {"status": "deleted", "id": course_id, "title": course.title}
+    record_audit_log(
+        db,
+        actor=_actor,
+        action="DELETE",
+        entity_type="course",
+        entity_id=course_id,
+        summary=f"Menghapus kursus '{title}'.",
+        details={"title": title},
+    )
+    return {"status": "deleted", "id": course_id, "title": title}
