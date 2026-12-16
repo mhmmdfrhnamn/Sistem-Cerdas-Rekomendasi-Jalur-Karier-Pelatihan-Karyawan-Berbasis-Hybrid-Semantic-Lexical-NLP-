@@ -45,6 +45,7 @@ def run_api_tests():
         "/api/courses",
         "/api/taxonomies",
         "/api/analytics/summary",
+        "/api/health",
         "/"
     ]
     for p in expected_paths:

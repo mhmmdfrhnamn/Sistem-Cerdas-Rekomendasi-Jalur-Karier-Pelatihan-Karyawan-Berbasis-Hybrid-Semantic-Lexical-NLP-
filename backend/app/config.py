@@ -69,8 +69,23 @@ ALLOWED_ORIGINS = get_allowed_origins()
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'career_ai.db'}")
 
 # AI / NLP Settings
-SENTENCE_MODEL_NAME = "all-MiniLM-L6-v2"
+SENTENCE_MODEL_NAME = os.getenv("SENTENCE_MODEL_NAME", "all-MiniLM-L6-v2").strip() or "all-MiniLM-L6-v2"
 DEFAULT_ALPHA_WEIGHT = 0.6  # 60% lexical hard-skills, 40% semantic sentence embedding
+
+
+def get_neural_embeddings_setting() -> str:
+    """
+    Mode aktivasi Neural Sentence-Transformers via env ENABLE_NEURAL_EMBEDDINGS:
+    - 'auto'  (default): aktifkan SBERT otomatis jika paket & bobot model tersedia, selain itu fallback TF-IDF.
+    - 'true'           : paksa percobaan aktivasi SBERT (catat alasan jelas jika gagal).
+    - 'false'          : nonaktifkan SBERT secara eksplisit (mode ringan TF-IDF N-Gram).
+    """
+    raw = os.getenv("ENABLE_NEURAL_EMBEDDINGS", "auto").strip().lower()
+    if raw in ("0", "false", "no", "off"):
+        return "false"
+    if raw in ("1", "true", "yes", "on"):
+        return "true"
+    return "auto"
 
 # System Metadata
 PROJECT_NAME = "Talenta AI - Sistem Cerdas Rekomendasi Karir & Pelatihan"

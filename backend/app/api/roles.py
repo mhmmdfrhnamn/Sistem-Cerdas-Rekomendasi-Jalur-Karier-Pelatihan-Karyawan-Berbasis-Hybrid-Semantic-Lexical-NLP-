@@ -7,6 +7,7 @@ from app.database import get_db
 from app.models import JobRole, User, AnalysisRecord
 from app.schemas.role import JobRoleResponse, JobRoleCreate, JobRoleUpdate
 from app.api.auth import require_roles, get_optional_current_user
+from app.engine.hybrid_matcher import invalidate_role_vector_cache
 
 router = APIRouter(prefix="/roles", tags=["Master Posisi Jabatan"])
 
@@ -60,6 +61,7 @@ def create_role(
     db.add(new_role)
     db.commit()
     db.refresh(new_role)
+    invalidate_role_vector_cache(reason=f"create_role:{new_role.id}")
     return new_role
 
 @router.put("/{role_id}", response_model=JobRoleResponse)
@@ -89,6 +91,7 @@ def update_role(
 
     db.commit()
     db.refresh(role)
+    invalidate_role_vector_cache(reason=f"update_role:{role.id}")
     return role
 
 @router.delete("/{role_id}")
@@ -116,6 +119,7 @@ def delete_role(
         role.is_active = False
         db.commit()
         db.refresh(role)
+        invalidate_role_vector_cache(reason=f"soft_delete_role:{role_id}")
         return {
             "status": "archived",
             "deletion_mode": "soft",
@@ -131,6 +135,7 @@ def delete_role(
     title = role.title
     db.delete(role)
     db.commit()
+    invalidate_role_vector_cache(reason=f"hard_delete_role:{role_id}")
     return {
         "status": "deleted",
         "deletion_mode": "hard",

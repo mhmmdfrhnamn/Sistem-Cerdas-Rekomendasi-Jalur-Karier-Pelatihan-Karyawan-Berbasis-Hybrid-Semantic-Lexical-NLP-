@@ -6,6 +6,8 @@ from typing import Dict, Any
 from app.database import get_db
 from app.models import JobRole, Course, SkillTaxonomy, AnalysisRecord, User
 from app.api.auth import require_roles
+from app.engine.embedding_engine import EmbeddingEngine
+from app.engine.hybrid_matcher import get_role_cache_status
 
 router = APIRouter(prefix="/analytics", tags=["Dasbor Analitik & Statistik Agregat"])
 
@@ -117,6 +119,8 @@ def get_analytics_summary(
             "avg_match_score": avg_match_score,
             "top_priority_skill": top_priority_skill,
             "ai_accuracy_target": "88.5%",
+            "nlp_engine": EmbeddingEngine().get_status(),
+            "role_vector_cache": get_role_cache_status(),
         },
         "top_missing_skills": top_missing,
         "top_detected_skills": top_matched,

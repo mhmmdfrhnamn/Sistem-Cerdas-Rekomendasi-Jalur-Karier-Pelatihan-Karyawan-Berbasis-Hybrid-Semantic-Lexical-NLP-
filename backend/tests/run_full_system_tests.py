@@ -231,6 +231,35 @@ def run_all_tests():
             wb06_ok,
             (time.perf_counter() - t0) * 1000,
         )
+
+        # S3-01 White-Box: Caching Vektor Role In-Memory (Miss -> Hit -> Invalidate) & Status Neural/TF-IDF
+        t0 = time.perf_counter()
+        from app.engine.hybrid_matcher import invalidate_role_vector_cache, get_role_cache_status
+        st_reset = invalidate_role_vector_cache("wb07_reset")
+        m_miss = HybridMatcher(db=db, alpha=0.6)
+        st_after_miss = get_role_cache_status()
+        m_hit = HybridMatcher(db=db, alpha=0.6)
+        st_after_hit = get_role_cache_status()
+        eng_status = emb.get_status()
+        wb07_ok = (
+            st_reset["is_warm"] is False
+            and m_miss.cache_hit is False
+            and st_after_miss["is_warm"] is True
+            and st_after_miss["cached_roles_count"] >= 16
+            and m_hit.cache_hit is True
+            and st_after_hit["hits"] == st_after_miss["hits"] + 1
+            and st_after_hit["misses"] == st_after_miss["misses"]
+            and st_after_hit["version"] == st_after_miss["version"]
+            and eng_status.get("mode") in ("neural", "tfidf_fallback")
+            and bool(eng_status.get("model_type"))
+        )
+        record_case(
+            "White-Box & AI", "WB-07", "S3-01 Caching Vektor Role In-Memory (Miss->Hit->Invalidate) & Engine Status",
+            "Miss->Warm->Hit(+1) & valid engine mode",
+            f"Warm={st_after_miss['cached_roles_count']} roles, MissHit={m_miss.cache_hit}/{m_hit.cache_hit}, Mode={eng_status.get('mode')}",
+            wb07_ok,
+            (time.perf_counter() - t0) * 1000,
+        )
     finally:
         db.close()
 
@@ -568,6 +597,69 @@ def run_all_tests():
             "OldTok=401, NewTok=200, ReLogin=401/200, Patch=200, Del=200",
             f"C={r_u_create.status_code}, P={r_prof.status_code}, Pw={r_pw_wrong.status_code}/{r_pw_ok.status_code}, Revoke={r_old_tok_revoked.status_code}/{r_new_tok_valid.status_code}, Del={r_u_del.status_code if r_u_del else None}",
             bb14_ok,
+            (time.perf_counter() - t0) * 1000,
+        )
+
+        # BB-15: S3-01 /api/health, Role Vector Cache Hit + Auto-Invalidation on POST/PUT/DELETE /api/roles & Admin Stats
+        t0 = time.perf_counter()
+        requests.post(
+            f"{BASE}/api/analyze/skills",
+            json={"candidate_name": "S301 Warm 1", "skills": ["Python", "FastAPI"], "alpha_weight": 0.6, "save_history": False},
+        )
+        h1 = requests.get(f"{BASE}/api/health")
+        h1_cache = h1.json().get("role_vector_cache", {}) if h1.status_code == 200 else {}
+        requests.post(
+            f"{BASE}/api/analyze/skills",
+            json={"candidate_name": "S301 Warm 2", "skills": ["Python", "Docker"], "alpha_weight": 0.6, "save_history": False},
+        )
+        h2 = requests.get(f"{BASE}/api/health")
+        h2_cache = h2.json().get("role_vector_cache", {}) if h2.status_code == 200 else {}
+
+        s301_role_id = "role_s301_cache"
+        r_s301_c = requests.post(
+            f"{BASE}/api/roles",
+            headers=admin_hdr,
+            json={
+                "id": s301_role_id,
+                "title": "S301 Cache Probe Role",
+                "division": "Platform",
+                "career_level": "Senior",
+                "description": "Role sementara untuk uji auto-invalidation cache vektor S3-01.",
+                "required_skills": ["Rust", "WebAssembly"],
+                "is_active": True,
+            },
+        )
+        h_after_create = requests.get(f"{BASE}/api/health").json().get("role_vector_cache", {})
+        r_s301_u = requests.put(
+            f"{BASE}/api/roles/{s301_role_id}",
+            headers=admin_hdr,
+            json={"career_level": "Lead"},
+        )
+        h_after_update = requests.get(f"{BASE}/api/health").json().get("role_vector_cache", {})
+        r_s301_d = requests.delete(f"{BASE}/api/roles/{s301_role_id}", headers=admin_hdr)
+        h_after_del = requests.get(f"{BASE}/api/health").json().get("role_vector_cache", {})
+        r_adm_sum = requests.get(f"{BASE}/api/analytics/summary", headers=admin_hdr)
+        adm_stats = r_adm_sum.json().get("stats", {}) if r_adm_sum.status_code == 200 else {}
+
+        bb15_ok = (
+            h1.status_code == 200
+            and h1_cache.get("is_warm") is True
+            and h2_cache.get("hits", 0) > h1_cache.get("hits", 0)
+            and r_s301_c.status_code == 201
+            and h_after_create.get("is_warm") is False
+            and h_after_create.get("last_invalidation_reason") == f"create_role:{s301_role_id}"
+            and r_s301_u.status_code == 200
+            and h_after_update.get("last_invalidation_reason") == f"update_role:{s301_role_id}"
+            and r_s301_d.status_code == 200
+            and h_after_del.get("last_invalidation_reason") == f"hard_delete_role:{s301_role_id}"
+            and isinstance(adm_stats.get("nlp_engine"), dict)
+            and isinstance(adm_stats.get("role_vector_cache"), dict)
+        )
+        record_case(
+            "Black-Box", "BB-15", "S3-01 /api/health, Auto-Invalidation Cache POST/PUT/DELETE /roles & Status Admin",
+            "Health=200, Hit+1, Invalidate on C/U/D & AdminStats exposed",
+            f"Health={h1.status_code}, Hits={h1_cache.get('hits')}->{h2_cache.get('hits')}, Inv={h_after_del.get('invalidations')}, Mode={adm_stats.get('nlp_engine', {}).get('mode')}",
+            bb15_ok,
             (time.perf_counter() - t0) * 1000,
         )
 

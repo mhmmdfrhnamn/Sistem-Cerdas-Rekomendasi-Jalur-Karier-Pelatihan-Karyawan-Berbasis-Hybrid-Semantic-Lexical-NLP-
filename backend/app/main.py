@@ -13,6 +13,8 @@ from app.config import (
 from app.database import engine, Base
 from app import models as _models  # noqa: F401 - pastikan seluruh tabel terdaftar di Base.metadata
 from app.api import analyze, roles, courses, analytics, auth, taxonomies
+from app.engine.embedding_engine import EmbeddingEngine
+from app.engine.hybrid_matcher import get_role_cache_status
 
 # Pastikan seluruh skema tabel tersedia saat server startup
 Base.metadata.create_all(bind=engine)
@@ -64,7 +66,10 @@ def root():
         "system": PROJECT_NAME,
         "version": PROJECT_VERSION,
         "documentation": "/docs",
+        "nlp_engine": EmbeddingEngine().get_status(),
+        "role_vector_cache": get_role_cache_status(),
         "endpoints": {
+            "health": f"{API_V1_STR}/health",
             "auth_login": f"{API_V1_STR}/auth/login",
             "auth_register": f"{API_V1_STR}/auth/register",
             "auth_demo": f"{API_V1_STR}/auth/demo",
@@ -77,6 +82,18 @@ def root():
             "analytics_public_counts": f"{API_V1_STR}/analytics/public-counts",
             "analytics_summary": f"{API_V1_STR}/analytics/summary",
         },
+    }
+
+
+@app.get(f"{API_V1_STR}/health", tags=["Health Check"])
+def health_check():
+    """Status kesehatan server, mode mesin NLP aktif (Neural SBERT vs TF-IDF), dan cache vektor role."""
+    return {
+        "status": "ok",
+        "environment": APP_ENV,
+        "version": PROJECT_VERSION,
+        "nlp_engine": EmbeddingEngine().get_status(),
+        "role_vector_cache": get_role_cache_status(),
     }
 
 

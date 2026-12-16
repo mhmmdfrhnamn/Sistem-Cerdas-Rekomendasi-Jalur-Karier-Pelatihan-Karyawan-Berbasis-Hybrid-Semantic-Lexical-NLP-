@@ -1,9 +1,13 @@
+import importlib
+import logging
 import threading
 import numpy as np
-from typing import List, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
-from app.config import SENTENCE_MODEL_NAME
+from app.config import SENTENCE_MODEL_NAME, get_neural_embeddings_setting
+
+logger = logging.getLogger("talenta.nlp")
 
 # Daftar stopwords gabungan Inggris + Indonesia + label template internal
 _INDONESIAN_STOP_WORDS = {
@@ -39,9 +43,9 @@ def _create_tfidf_vectorizer() -> TfidfVectorizer:
 class EmbeddingEngine:
     """
     Mesin representasi vektor semantik (Thread-Safe Singleton).
-    Mendukung model Sentence-Transformers ('all-MiniLM-L6-v2') dengan
-    fallback TF-IDF N-Gram Joint-Fit (stopwords bilingual ID+EN) tanpa mengunci
-    vocabulary secara global agar jabatan/istilah baru selalu terindeks akurat.
+    Mendukung model Neural Sentence-Transformers ('all-MiniLM-L6-v2') yang dapat
+    diatur melalui ENABLE_NEURAL_EMBEDDINGS ('auto' | 'true' | 'false'), dengan
+    fallback TF-IDF N-Gram bilingual (ID+EN) untuk lingkungan ringan/offline.
     """
 
     _instance = None
@@ -59,37 +63,91 @@ class EmbeddingEngine:
         return cls._instance
 
     def _initialize(self):
+        self.model_name = SENTENCE_MODEL_NAME
+        self.vector_dimension: Optional[int] = None
+        self.fallback_reason: Optional[str] = None
+        self.mode = "tfidf_fallback"
+        self._model = None
+        self._use_neural = False
+
+        setting = get_neural_embeddings_setting()
+        if setting == "false":
+            self.fallback_reason = "Dinonaktifkan melalui ENABLE_NEURAL_EMBEDDINGS=false"
+            self.model_type = "TF-IDF N-Gram Cached (Bilingual ID+EN)"
+            return
+
         # Coba inisialisasi SentenceTransformer secara dinamis
         # agar kompatibel dengan static linter (Pyrefly / Pylance)
         try:
-            import importlib
             st_module = importlib.import_module("sentence_transformers")
             SentenceTransformer = getattr(st_module, "SentenceTransformer")
-            # Gunakan all-MiniLM-L6-v2 (ringan, ~80MB, sangat cepat di CPU)
-            self._model = SentenceTransformer(SENTENCE_MODEL_NAME)
+            model = SentenceTransformer(self.model_name)
+            dim = None
+            if hasattr(model, "get_sentence_embedding_dimension"):
+                dim = model.get_sentence_embedding_dimension()
+            self._model = model
             self._use_neural = True
-            self.model_type = f"SentenceTransformer ({SENTENCE_MODEL_NAME} - 384d)"
-        except Exception:
-            # Fallback ke TF-IDF Joint-Fit (stateless per permintaan)
+            self.mode = "neural"
+            self.vector_dimension = int(dim) if dim else 384
+            self.fallback_reason = None
+            self.model_type = f"SentenceTransformer ({self.model_name} - {self.vector_dimension}d)"
+        except ModuleNotFoundError:
             self._use_neural = False
-            self.model_type = "TF-IDF N-Gram Joint-Fit (Bilingual ID+EN Fallback)"
+            self.mode = "tfidf_fallback"
+            self.fallback_reason = (
+                "Paket 'sentence-transformers' belum terpasang di environment Python aktif"
+            )
+            self.model_type = "TF-IDF N-Gram Cached (Bilingual ID+EN Fallback)"
+            if setting == "true":
+                logger.warning(
+                    "ENABLE_NEURAL_EMBEDDINGS=true tetapi sentence-transformers belum terpasang; "
+                    "menggunakan fallback TF-IDF N-Gram."
+                )
+        except Exception as exc:
+            self._use_neural = False
+            self.mode = "tfidf_fallback"
+            self.fallback_reason = f"Gagal memuat model '{self.model_name}': {exc}"
+            self.model_type = "TF-IDF N-Gram Cached (Bilingual ID+EN Fallback)"
+            if setting == "true":
+                logger.warning(
+                    "ENABLE_NEURAL_EMBEDDINGS=true tetapi gagal memuat model %s: %s; "
+                    "menggunakan fallback TF-IDF N-Gram.",
+                    self.model_name,
+                    exc,
+                )
+
+    def reload(self) -> Dict[str, Any]:
+        """Memuat ulang konfigurasi engine (mis. saat env berubah atau pengujian)."""
+        with self._init_lock:
+            self._initialize()
+            return self.get_status()
 
     @property
     def is_neural(self) -> bool:
         return bool(self._use_neural and self._model is not None)
 
+    def get_status(self) -> Dict[str, Any]:
+        """Mengembalikan metadata diagnostik model NLP aktif untuk /api/health & Dashboard Admin."""
+        return {
+            "mode": self.mode,
+            "is_neural": self.is_neural,
+            "neural_setting": get_neural_embeddings_setting(),
+            "model_name": self.model_name,
+            "model_type": self.model_type,
+            "vector_dimension": self.vector_dimension,
+            "fallback_reason": self.fallback_reason,
+        }
+
     def encode(self, texts: Union[str, List[str]]) -> np.ndarray:
         """
         Mengubah teks tunggal atau daftar teks menjadi matriks vektor float
         yang telah dinormalisasi L2 (sehingga dot product = cosine similarity).
-        Pada mode TF-IDF fallback, fit dilakukan secara lokal per batch tanpa
-        mengunci vocabulary global.
         """
         if isinstance(texts, str):
             texts = [texts]
 
         if not texts or all(not t.strip() for t in texts):
-            dim = 384 if self.is_neural else 100
+            dim = self.vector_dimension if self.is_neural and self.vector_dimension else 100
             return np.zeros((len(texts), dim), dtype=np.float32)
 
         if self.is_neural:
@@ -111,14 +169,45 @@ class EmbeddingEngine:
             norms[norms == 0] = 1.0
             return dense / norms
         except ValueError:
-            # Kasus seluruh dokumen hanya terdiri dari stopwords
             return np.zeros((len(texts), 1), dtype=np.float32)
+
+    @staticmethod
+    def build_tfidf_index(corpus_texts: List[str]) -> Tuple[Optional[TfidfVectorizer], Any]:
+        """
+        Membangun indeks TF-IDF (vectorizer + matriks dokumen ter-fit) satu kali
+        untuk disimpan di RoleVectorCache sehingga inferensi berikutnya tidak perlu fit ulang.
+        """
+        if not corpus_texts:
+            return None, None
+        vectorizer = _create_tfidf_vectorizer()
+        try:
+            corpus_matrix = vectorizer.fit_transform(corpus_texts)
+            return vectorizer, corpus_matrix
+        except ValueError:
+            return None, None
+
+    @staticmethod
+    def score_with_tfidf_index(
+        query_text: str,
+        vectorizer: Optional[TfidfVectorizer],
+        corpus_matrix: Any,
+        corpus_size: int,
+    ) -> List[float]:
+        """Menghitung cosine similarity query terhadap indeks TF-IDF role yang sudah di-cache."""
+        if corpus_size == 0:
+            return []
+        if not query_text or not query_text.strip() or vectorizer is None or corpus_matrix is None:
+            return [0.0] * corpus_size
+        query_vec = vectorizer.transform([query_text])
+        if query_vec.nnz == 0:
+            return [0.0] * corpus_size
+        sims = cosine_similarity(query_vec, corpus_matrix)[0]
+        return [float(np.clip(s, 0.0, 1.0)) for s in sims]
 
     def compute_similarities(self, query_text: str, corpus_texts: List[str]) -> List[float]:
         """
-        Menghitung cosine similarity antara `query_text` terhadap seluruh `corpus_texts`.
-        Pada mode TF-IDF fallback, melakukan joint-fit bersama pada [query_text] + corpus_texts
-        sehingga istilah/jabatan baru tidak pernah OOV dan tidak ada state global yang terkunci.
+        Menghitung cosine similarity antara `query_text` terhadap seluruh `corpus_texts`
+        secara stateless (tanpa cache; dipakai untuk perbandingan ad-hoc / white-box test).
         """
         if not corpus_texts:
             return []
@@ -136,7 +225,6 @@ class EmbeddingEngine:
         try:
             matrix = vectorizer.fit_transform([query_text] + corpus_texts)
         except ValueError:
-            # Semua token adalah stopwords
             return [0.0] * len(corpus_texts)
 
         sims = cosine_similarity(matrix[0:1], matrix[1:])[0]

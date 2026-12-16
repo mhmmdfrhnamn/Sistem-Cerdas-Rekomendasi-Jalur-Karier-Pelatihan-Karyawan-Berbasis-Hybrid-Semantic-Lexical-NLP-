@@ -17,6 +17,22 @@ interface AdminSystemViewProps {
 }
 
 export const AdminSystemView: React.FC<AdminSystemViewProps> = ({ stats, onNavigateTab }) => {
+  const nlpEngine = stats?.nlp_engine;
+  const roleCache = stats?.role_vector_cache;
+  const isNeuralActive = Boolean(nlpEngine?.is_neural);
+  const nlpBadgeLabel = nlpEngine
+    ? isNeuralActive
+      ? 'Neural SBERT'
+      : 'TF-IDF Cached'
+    : 'Memeriksa...';
+  const nlpModelLabel =
+    nlpEngine?.model_type || 'Hybrid Semantic-Lexical NLP (Menunggu sinkronisasi)';
+  const cacheSummary = roleCache
+    ? roleCache.is_warm
+      ? `Cache Vektor: ${roleCache.cached_roles_count} role • ${roleCache.hits} hit (v${roleCache.version})`
+      : 'Cache Vektor: Siap (cold, dibangun saat inferensi pertama)'
+    : 'Thread-safe cached inference';
+
   return (
     <div className="space-y-6">
       {/* Dark Forest Executive Control Banner */}
@@ -185,13 +201,31 @@ export const AdminSystemView: React.FC<AdminSystemViewProps> = ({ stats, onNavig
         </div>
 
         <div className="spark-card p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-full bg-[#E2E8DF] text-[#051C12] flex items-center justify-center flex-shrink-0">
+          <div
+            className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 ${
+              isNeuralActive ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#E2E8DF] text-[#051C12]'
+            }`}
+          >
             <Cpu className="w-5 h-5" />
           </div>
-          <div>
-            <div className="text-xs font-extrabold text-[#0B130F]">Hybrid NLP Engine</div>
-            <div className="text-[11px] text-[#6C7E75] mt-0.5">
-              Thread-safe inference &bull; rata-rata latensi &le; 0.05 detik
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-extrabold text-[#0B130F] truncate">
+                Hybrid NLP Engine
+              </div>
+              <span
+                className={`spark-badge !text-[10px] !py-0.5 !px-2 ${
+                  isNeuralActive ? 'spark-badge-success' : 'spark-badge-warning'
+                }`}
+              >
+                {nlpBadgeLabel}
+              </span>
+            </div>
+            <div className="text-[11px] text-[#6C7E75] mt-0.5 truncate" title={nlpModelLabel}>
+              {nlpModelLabel}
+            </div>
+            <div className="text-[10.5px] font-semibold text-[#072F1F] mt-0.5 truncate">
+              {cacheSummary}
             </div>
           </div>
         </div>
