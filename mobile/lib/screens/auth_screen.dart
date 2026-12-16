@@ -91,8 +91,15 @@ class _AuthScreenState extends State<AuthScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final raw = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+        final isNetworkErr = raw.contains('Failed to fetch') ||
+            raw.contains('SocketException') ||
+            raw.contains('Connection refused') ||
+            raw.contains('TimeoutException');
         setState(() {
-          _errorMsg = e.toString().replaceAll('Exception: ', '');
+          _errorMsg = isNetworkErr
+              ? 'Gagal terhubung ke server (${ApiService.baseUrl}). Pastikan backend FastAPI aktif dan pengaturan Server API sesuai.'
+              : raw;
         });
       }
     } finally {

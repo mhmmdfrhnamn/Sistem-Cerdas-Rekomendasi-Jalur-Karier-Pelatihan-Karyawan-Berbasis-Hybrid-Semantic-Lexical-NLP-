@@ -41,10 +41,17 @@ app = FastAPI(
 )
 
 # Konfigurasi CORS ketat sesuai standar OWASP (tidak pernah '*' + allow_credentials=True)
+# Pada mode development, izinkan seluruh port localhost/127.0.0.1 (termasuk Flutter Web random port)
 _use_wildcard = "*" in ALLOWED_ORIGINS
+_dev_localhost_regex = (
+    r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+    if (APP_ENV != "production" and not _use_wildcard)
+    else None
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"] if _use_wildcard else ALLOWED_ORIGINS,
+    allow_origin_regex=_dev_localhost_regex,
     allow_credentials=not _use_wildcard,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept", "X-Request-ID"],
