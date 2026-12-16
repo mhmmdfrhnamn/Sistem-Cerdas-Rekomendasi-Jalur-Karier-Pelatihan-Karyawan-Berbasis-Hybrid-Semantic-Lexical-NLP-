@@ -1,5 +1,5 @@
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -14,10 +14,13 @@ router = APIRouter(prefix="/roles", tags=["Master Posisi Jabatan"])
 @router.get("", response_model=List[JobRoleResponse])
 def get_all_roles(
     include_inactive: bool = Query(False, description="Tampilkan juga jabatan non-aktif (Khusus Admin/HRD)"),
+    skip: int = Query(0, ge=0, description="Jumlah data yang dilewati (offset pagination)"),
+    limit: Optional[int] = Query(None, ge=1, le=200, description="Batas jumlah data per halaman (maks 200)"),
+    response: Response = None,
     current_user: Optional[User] = Depends(get_optional_current_user),
     db: Session = Depends(get_db)
 ):
-    """Mengambil seluruh daftar posisi jabatan"""
+    """Mengambil daftar posisi jabatan dengan dukungan pagination opsional (skip/limit)"""
     if include_inactive:
         if current_user is None or current_user.role not in ("admin", "hrd"):
             raise HTTPException(
@@ -27,6 +30,18 @@ def get_all_roles(
     query = db.query(JobRole)
     if not include_inactive:
         query = query.filter(JobRole.is_active == True)
+
+    total_count = query.count()
+    if response is not None:
+        response.headers["X-Total-Count"] = str(total_count)
+
+    query = query.order_by(JobRole.id.asc())
+    skip_val = skip if isinstance(skip, int) and skip > 0 else 0
+    limit_val = limit if isinstance(limit, int) else None
+    if skip_val:
+        query = query.offset(skip_val)
+    if limit_val is not None:
+        query = query.limit(limit_val)
     return query.all()
 
 @router.get("/{role_id}", response_model=JobRoleResponse)

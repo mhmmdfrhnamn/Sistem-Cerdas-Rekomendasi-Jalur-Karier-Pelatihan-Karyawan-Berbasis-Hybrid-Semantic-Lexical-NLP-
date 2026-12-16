@@ -35,6 +35,7 @@ app.add_middleware(
     allow_credentials=not _use_wildcard,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
+    expose_headers=["X-Total-Count"],
 )
 
 

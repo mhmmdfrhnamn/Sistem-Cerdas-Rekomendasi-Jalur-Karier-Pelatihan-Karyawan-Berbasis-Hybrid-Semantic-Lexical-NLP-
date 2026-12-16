@@ -1,9 +1,14 @@
-from sqlalchemy import Column, String, Float, DateTime, JSON, ForeignKey
+from sqlalchemy import Column, String, Float, DateTime, JSON, ForeignKey, Index
 from datetime import datetime
 from app.database import Base
 
 class AnalysisRecord(Base):
     __tablename__ = "analysis_records"
+    __table_args__ = (
+        Index("ix_analysis_records_user_id_created_at", "user_id", "created_at"),
+        Index("ix_analysis_records_created_at", "created_at"),
+        Index("ix_analysis_records_top_role_id", "top_role_id"),
+    )
 
     id = Column(String(50), primary_key=True, index=True)
     user_id = Column(String(50), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

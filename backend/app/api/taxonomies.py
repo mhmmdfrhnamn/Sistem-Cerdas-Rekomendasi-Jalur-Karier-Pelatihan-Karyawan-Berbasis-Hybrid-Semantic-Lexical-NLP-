@@ -1,5 +1,5 @@
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -18,23 +18,45 @@ router = APIRouter(prefix="/taxonomies", tags=["Kamus Kata Kunci & Sinonim Skill
 def get_all_taxonomies(
     category: Optional[str] = Query(None, description="Filter kategori keahlian"),
     search: Optional[str] = Query(None, description="Cari nama keahlian atau sinonim"),
+    skip: int = Query(0, ge=0, description="Jumlah data yang dilewati (offset pagination)"),
+    limit: Optional[int] = Query(None, ge=1, le=500, description="Batas jumlah data per halaman (maks 500)"),
+    response: Response = None,
     db: Session = Depends(get_db)
 ):
-    """Mengambil seluruh daftar kamus kata kunci keahlian & sinonimnya"""
+    """Mengambil daftar kamus kata kunci keahlian & sinonimnya dengan pagination opsional"""
     query = db.query(SkillTaxonomy)
     if category:
         query = query.filter(SkillTaxonomy.category.ilike(f"%{category}%"))
-    items = query.order_by(SkillTaxonomy.canonical_name.asc()).all()
+
+    skip_val = skip if isinstance(skip, int) and skip > 0 else 0
+    limit_val = limit if isinstance(limit, int) else None
 
     if search:
+        items = query.order_by(SkillTaxonomy.canonical_name.asc()).all()
         q = search.lower().strip()
-        filtered = []
-        for item in items:
-            if q in item.canonical_name.lower() or q in item.category.lower() or any(q in a.lower() for a in (item.aliases or [])):
-                filtered.append(item)
-        return filtered
+        filtered = [
+            item
+            for item in items
+            if q in item.canonical_name.lower()
+            or q in item.category.lower()
+            or any(q in a.lower() for a in (item.aliases or []))
+        ]
+        if response is not None:
+            response.headers["X-Total-Count"] = str(len(filtered))
+        if limit_val is not None:
+            return filtered[skip_val : skip_val + limit_val]
+        return filtered[skip_val:]
 
-    return items
+    total_count = query.count()
+    if response is not None:
+        response.headers["X-Total-Count"] = str(total_count)
+
+    query = query.order_by(SkillTaxonomy.canonical_name.asc())
+    if skip_val:
+        query = query.offset(skip_val)
+    if limit_val is not None:
+        query = query.limit(limit_val)
+    return query.all()
 
 @router.post("", response_model=SkillTaxonomyResponse, status_code=status.HTTP_201_CREATED)
 def create_taxonomy(

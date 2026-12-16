@@ -260,6 +260,78 @@ def run_all_tests():
             wb07_ok,
             (time.perf_counter() - t0) * 1000,
         )
+
+        # S3-02 White-Box: Verifikasi DB Indexes & Migrasi Alembic (upgrade -> downgrade -> upgrade di DB bersih)
+        t0 = time.perf_counter()
+        import sqlite3 as _sqlite3
+        import tempfile as _tempfile
+        _conn = _sqlite3.connect(str(BACKEND_DIR / "career_ai.db"))
+        try:
+            existing_idx = {
+                row[0]
+                for row in _conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='index'"
+                ).fetchall()
+            }
+        finally:
+            _conn.close()
+        expected_idx = {
+            "ix_analysis_records_user_id_created_at",
+            "ix_analysis_records_created_at",
+            "ix_analysis_records_top_role_id",
+            "ix_courses_target_skill",
+            "ix_courses_platform",
+            "ix_job_roles_is_active",
+            "ix_users_role",
+        }
+        missing_idx = sorted(expected_idx - existing_idx)
+
+        alembic_ok = False
+        alembic_detail = "alembic_not_installed"
+        try:
+            from alembic.config import Config as _AlembicConfig
+            from alembic import command as _alembic_cmd
+
+            with _tempfile.TemporaryDirectory() as _tmpdir:
+                _tmp_db = Path(_tmpdir) / "alembic_probe.db"
+                _prev_db_url = os.environ.get("DATABASE_URL")
+                os.environ["DATABASE_URL"] = f"sqlite:///{_tmp_db.as_posix()}"
+                try:
+                    _cfg = _AlembicConfig(str(BACKEND_DIR / "alembic.ini"))
+                    _cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+                    _alembic_cmd.upgrade(_cfg, "head")
+                    _alembic_cmd.downgrade(_cfg, "0001_initial_schema")
+                    _alembic_cmd.upgrade(_cfg, "head")
+                    _alembic_cmd.check(_cfg)
+                    _tconn = _sqlite3.connect(str(_tmp_db))
+                    try:
+                        _t_idx = {
+                            r[0]
+                            for r in _tconn.execute(
+                                "SELECT name FROM sqlite_master WHERE type='index'"
+                            ).fetchall()
+                        }
+                    finally:
+                        _tconn.close()
+                    alembic_ok = expected_idx.issubset(_t_idx)
+                    alembic_detail = f"FreshDBIndexes={len(expected_idx & _t_idx)}/{len(expected_idx)} + check=OK"
+                finally:
+                    if _prev_db_url is None:
+                        os.environ.pop("DATABASE_URL", None)
+                    else:
+                        os.environ["DATABASE_URL"] = _prev_db_url
+        except Exception as _exc:
+            alembic_ok = False
+            alembic_detail = f"err:{_exc}"
+
+        wb08_ok = (len(missing_idx) == 0) and alembic_ok
+        record_case(
+            "White-Box & AI", "WB-08", "S3-02 DB Performance Indexes & Alembic Upgrade/Downgrade Verification",
+            "MissingIdx=0 & Alembic Fresh DB Upgrade/Downgrade OK",
+            f"MissingIdx={missing_idx}, Alembic={alembic_detail}",
+            wb08_ok,
+            (time.perf_counter() - t0) * 1000,
+        )
     finally:
         db.close()
 
@@ -660,6 +732,48 @@ def run_all_tests():
             "Health=200, Hit+1, Invalidate on C/U/D & AdminStats exposed",
             f"Health={h1.status_code}, Hits={h1_cache.get('hits')}->{h2_cache.get('hits')}, Inv={h_after_del.get('invalidations')}, Mode={adm_stats.get('nlp_engine', {}).get('mode')}",
             bb15_ok,
+            (time.perf_counter() - t0) * 1000,
+        )
+
+        # BB-16: S3-02 Server-Side Pagination (skip/limit + X-Total-Count) & Invalid Bounds (422)
+        t0 = time.perf_counter()
+        r_pg_roles1 = requests.get(f"{BASE}/api/roles", params={"skip": 0, "limit": 5})
+        r_pg_roles2 = requests.get(f"{BASE}/api/roles", params={"skip": 5, "limit": 5})
+        r_pg_courses = requests.get(f"{BASE}/api/courses", params={"skip": 2, "limit": 4})
+        r_pg_tax = requests.get(f"{BASE}/api/taxonomies", params={"skip": 0, "limit": 10})
+        r_pg_hist = requests.get(f"{BASE}/api/analyze/history", headers=admin_hdr, params={"skip": 0, "limit": 3})
+        r_pg_users = requests.get(f"{BASE}/api/auth/users", headers=admin_hdr, params={"skip": 0, "limit": 2})
+        r_pg_bad_skip = requests.get(f"{BASE}/api/roles", params={"skip": -1})
+        r_pg_bad_limit = requests.get(f"{BASE}/api/roles", params={"limit": 999})
+
+        roles_p1_ids = [r["id"] for r in r_pg_roles1.json()] if r_pg_roles1.status_code == 200 else []
+        roles_p2_ids = [r["id"] for r in r_pg_roles2.json()] if r_pg_roles2.status_code == 200 else []
+        bb16_ok = (
+            r_pg_roles1.status_code == 200
+            and len(roles_p1_ids) == 5
+            and len(roles_p2_ids) == 5
+            and len(set(roles_p1_ids) & set(roles_p2_ids)) == 0
+            and int(r_pg_roles1.headers.get("X-Total-Count", "0")) >= 16
+            and r_pg_courses.status_code == 200
+            and len(r_pg_courses.json()) == 4
+            and int(r_pg_courses.headers.get("X-Total-Count", "0")) >= 10
+            and r_pg_tax.status_code == 200
+            and len(r_pg_tax.json()) == 10
+            and int(r_pg_tax.headers.get("X-Total-Count", "0")) >= 50
+            and r_pg_hist.status_code == 200
+            and len(r_pg_hist.json()) <= 3
+            and "X-Total-Count" in r_pg_hist.headers
+            and r_pg_users.status_code == 200
+            and len(r_pg_users.json()) == 2
+            and int(r_pg_users.headers.get("X-Total-Count", "0")) >= 3
+            and r_pg_bad_skip.status_code == 422
+            and r_pg_bad_limit.status_code == 422
+        )
+        record_case(
+            "Black-Box", "BB-16", "S3-02 Server-Side Pagination (skip/limit + X-Total-Count) & Bounds (422)",
+            "Disjoint pages, X-Total-Count headers & 422 on invalid skip/limit",
+            f"Roles={len(roles_p1_ids)}+{len(roles_p2_ids)}(tot={r_pg_roles1.headers.get('X-Total-Count')}), Crs={len(r_pg_courses.json())}, Tax={len(r_pg_tax.json())}, Bad={r_pg_bad_skip.status_code}/{r_pg_bad_limit.status_code}",
+            bb16_ok,
             (time.perf_counter() - t0) * 1000,
         )
 

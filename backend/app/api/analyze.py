@@ -1,5 +1,5 @@
 import uuid
-from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Query, status
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 from typing import Optional, List
 
@@ -219,7 +219,9 @@ def analyze_manual_skills(
 @router.get("/history", response_model=List[AnalysisHistoryItem])
 def get_analysis_history(
     user_id: Optional[str] = Query(None, description="Filter riwayat berdasarkan ID pengguna (Khusus HRD/Admin)"),
+    skip: int = Query(0, ge=0, description="Jumlah riwayat yang dilewati (offset pagination)"),
     limit: int = Query(30, ge=1, le=100, description="Batas jumlah riwayat yang ditampilkan (1-100)"),
+    response: Response = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -241,7 +243,16 @@ def get_analysis_history(
             detail="Akses ditolak untuk peran akun ini.",
         )
 
-    return query.order_by(AnalysisRecord.created_at.desc()).limit(limit).all()
+    total_count = query.count()
+    if response is not None:
+        response.headers["X-Total-Count"] = str(total_count)
+
+    skip_val = skip if isinstance(skip, int) and skip > 0 else 0
+    limit_val = limit if isinstance(limit, int) else 30
+    query = query.order_by(AnalysisRecord.created_at.desc())
+    if skip_val:
+        query = query.offset(skip_val)
+    return query.limit(limit_val).all()
 
 
 @router.delete("/history/{record_id}")

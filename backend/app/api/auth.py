@@ -9,7 +9,7 @@ import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from typing import Deque, Dict, List, Optional, Tuple
-from fastapi import APIRouter, Depends, HTTPException, Header, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Header, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.config import SECRET_KEY, is_demo_auth_enabled
@@ -461,11 +461,26 @@ def change_current_user_password(
 
 @router.get("/users", response_model=List[UserResponse])
 def get_all_users(
+    skip: int = Query(0, ge=0, description="Jumlah data yang dilewati (offset pagination)"),
+    limit: Optional[int] = Query(None, ge=1, le=200, description="Batas jumlah pengguna per halaman (maks 200)"),
+    response: Response = None,
     db: Session = Depends(get_db),
     _admin: User = Depends(require_roles(["admin"]))
 ):
-    """Daftar seluruh akun pengguna terdaftar (Khusus Admin Sistem)"""
-    return db.query(User).order_by(User.created_at.desc()).all()
+    """Daftar seluruh akun pengguna terdaftar dengan pagination opsional (Khusus Admin Sistem)"""
+    query = db.query(User)
+    total_count = query.count()
+    if response is not None:
+        response.headers["X-Total-Count"] = str(total_count)
+
+    query = query.order_by(User.created_at.desc())
+    skip_val = skip if isinstance(skip, int) and skip > 0 else 0
+    limit_val = limit if isinstance(limit, int) else None
+    if skip_val:
+        query = query.offset(skip_val)
+    if limit_val is not None:
+        query = query.limit(limit_val)
+    return query.all()
 
 @router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def admin_create_user(

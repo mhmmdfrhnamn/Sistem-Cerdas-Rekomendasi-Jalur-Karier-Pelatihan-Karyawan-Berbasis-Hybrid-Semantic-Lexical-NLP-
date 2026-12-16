@@ -6,7 +6,7 @@ class Course(Base):
 
     id = Column(String(50), primary_key=True, index=True)
     title = Column(String(150), nullable=False, index=True)
-    platform = Column(String(50), nullable=False)
+    platform = Column(String(50), nullable=False, index=True)
     target_skill = Column(String(50), nullable=False, index=True)
     level = Column(String(20), nullable=False)
     duration_hours = Column(Integer, nullable=False)

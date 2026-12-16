@@ -1,5 +1,5 @@
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -14,14 +14,29 @@ router = APIRouter(prefix="/courses", tags=["Katalog Pelatihan Terkurasi"])
 def get_all_courses(
     skill: Optional[str] = Query(None, description="Filter berdasarkan target keahlian"),
     platform: Optional[str] = Query(None, description="Filter berdasarkan platform penyedia"),
+    skip: int = Query(0, ge=0, description="Jumlah data yang dilewati (offset pagination)"),
+    limit: Optional[int] = Query(None, ge=1, le=200, description="Batas jumlah data per halaman (maks 200)"),
+    response: Response = None,
     db: Session = Depends(get_db)
 ):
-    """Mengambil katalog modul pelatihan dengan filter opsional"""
+    """Mengambil katalog modul pelatihan dengan filter & pagination opsional (skip/limit)"""
     query = db.query(Course)
     if skill:
         query = query.filter(Course.target_skill.ilike(f"%{skill}%"))
     if platform:
         query = query.filter(Course.platform.ilike(f"%{platform}%"))
+
+    total_count = query.count()
+    if response is not None:
+        response.headers["X-Total-Count"] = str(total_count)
+
+    query = query.order_by(Course.title.asc())
+    skip_val = skip if isinstance(skip, int) and skip > 0 else 0
+    limit_val = limit if isinstance(limit, int) else None
+    if skip_val:
+        query = query.offset(skip_val)
+    if limit_val is not None:
+        query = query.limit(limit_val)
     return query.all()
 
 @router.post("", response_model=CourseResponse, status_code=status.HTTP_201_CREATED)

@@ -12,5 +12,5 @@ class JobRole(Base):
     description = Column(Text, nullable=False)
     required_skills = Column(JSON, nullable=False)  # List of string skill names
     embedding_blob = Column(LargeBinary, nullable=True)  # Precomputed vector embedding
-    is_active = Column(Boolean, default=True)
+    is_active = Column(Boolean, default=True, index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
