@@ -43,10 +43,19 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
   List<dynamic> _topMissingSkills = [];
   List<dynamic> _recentEvaluations = [];
 
+  static const int _pageSize = 25;
   List<JobRoleModel> _roles = [];
   List<CourseModel> _courses = [];
   List<SkillTaxonomyModel> _taxonomies = [];
   List<UserProfile> _users = [];
+  int _rolesTotal = 0;
+  int _coursesTotal = 0;
+  int _taxonomiesTotal = 0;
+  int _usersTotal = 0;
+  bool _loadingMoreRoles = false;
+  bool _loadingMoreCourses = false;
+  bool _loadingMoreTaxonomies = false;
+  bool _loadingMoreUsers = false;
 
   @override
   void initState() {
@@ -106,32 +115,42 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
           fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
           return <String, dynamic>{};
         }),
-        ApiService.getRoles().then<List<JobRoleModel>?>((v) => v).catchError((e) {
+        ApiService.getRolesPage(skip: 0, limit: _pageSize)
+            .then<PaginatedResult<JobRoleModel>?>((v) => v)
+            .catchError((e) {
           fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
           return null;
         }),
-        ApiService.getCourses().then<List<CourseModel>?>((v) => v).catchError((e) {
+        ApiService.getCoursesPage(skip: 0, limit: _pageSize)
+            .then<PaginatedResult<CourseModel>?>((v) => v)
+            .catchError((e) {
           fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
           return null;
         }),
-        ApiService.getTaxonomies().then<List<SkillTaxonomyModel>?>((v) => v).catchError((e) {
+        ApiService.getTaxonomiesPage(skip: 0, limit: _pageSize)
+            .then<PaginatedResult<SkillTaxonomyModel>?>((v) => v)
+            .catchError((e) {
           fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
           return null;
         }),
         isAdmin
-            ? ApiService.getUsers().then<List<UserProfile>?>((v) => v).catchError((e) {
+            ? ApiService.getUsersPage(skip: 0, limit: _pageSize)
+                .then<PaginatedResult<UserProfile>?>((v) => v)
+                .catchError((e) {
                 fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
                 return null;
               })
-            : Future<List<UserProfile>?>.value(<UserProfile>[]),
+            : Future<PaginatedResult<UserProfile>?>.value(
+                const PaginatedResult<UserProfile>(items: [], total: 0),
+              ),
       ]);
 
       if (!mounted) return;
       final summary = results[0] as Map<String, dynamic>;
-      final rolesRes = results[1] as List<JobRoleModel>?;
-      final coursesRes = results[2] as List<CourseModel>?;
-      final taxRes = results[3] as List<SkillTaxonomyModel>?;
-      final usersRes = results[4] as List<UserProfile>?;
+      final rolesRes = results[1] as PaginatedResult<JobRoleModel>?;
+      final coursesRes = results[2] as PaginatedResult<CourseModel>?;
+      final taxRes = results[3] as PaginatedResult<SkillTaxonomyModel>?;
+      final usersRes = results[4] as PaginatedResult<UserProfile>?;
       setState(() {
         _loadError = fetchError;
         if (summary['stats'] != null) {
@@ -147,15 +166,103 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
         } else if (summary.isNotEmpty) {
           _recentEvaluations = [];
         }
-        if (rolesRes != null) _roles = rolesRes;
-        if (coursesRes != null) _courses = coursesRes;
-        if (taxRes != null) _taxonomies = taxRes;
-        if (usersRes != null) _users = usersRes;
+        if (rolesRes != null) {
+          _roles = rolesRes.items;
+          _rolesTotal = rolesRes.total;
+        }
+        if (coursesRes != null) {
+          _courses = coursesRes.items;
+          _coursesTotal = coursesRes.total;
+        }
+        if (taxRes != null) {
+          _taxonomies = taxRes.items;
+          _taxonomiesTotal = taxRes.total;
+        }
+        if (usersRes != null) {
+          _users = usersRes.items;
+          _usersTotal = usersRes.total;
+        }
       });
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
       }
+    }
+  }
+
+  Future<void> _loadMoreRoles() async {
+    if (_loadingMoreRoles || _roles.length >= _rolesTotal) return;
+    setState(() => _loadingMoreRoles = true);
+    try {
+      final page = await ApiService.getRolesPage(skip: _roles.length, limit: _pageSize);
+      if (!mounted) return;
+      final ids = _roles.map((r) => r.id).toSet();
+      final merged = [..._roles, ...page.items.where((r) => !ids.contains(r.id))];
+      setState(() {
+        _roles = merged;
+        _rolesTotal = page.items.isEmpty ? merged.length : page.total;
+      });
+    } catch (e) {
+      _showSnack(e.toString().replaceAll('Exception: ', ''), isError: true);
+    } finally {
+      if (mounted) setState(() => _loadingMoreRoles = false);
+    }
+  }
+
+  Future<void> _loadMoreCourses() async {
+    if (_loadingMoreCourses || _courses.length >= _coursesTotal) return;
+    setState(() => _loadingMoreCourses = true);
+    try {
+      final page = await ApiService.getCoursesPage(skip: _courses.length, limit: _pageSize);
+      if (!mounted) return;
+      final ids = _courses.map((c) => c.id).toSet();
+      final merged = [..._courses, ...page.items.where((c) => !ids.contains(c.id))];
+      setState(() {
+        _courses = merged;
+        _coursesTotal = page.items.isEmpty ? merged.length : page.total;
+      });
+    } catch (e) {
+      _showSnack(e.toString().replaceAll('Exception: ', ''), isError: true);
+    } finally {
+      if (mounted) setState(() => _loadingMoreCourses = false);
+    }
+  }
+
+  Future<void> _loadMoreTaxonomies() async {
+    if (_loadingMoreTaxonomies || _taxonomies.length >= _taxonomiesTotal) return;
+    setState(() => _loadingMoreTaxonomies = true);
+    try {
+      final page = await ApiService.getTaxonomiesPage(skip: _taxonomies.length, limit: _pageSize);
+      if (!mounted) return;
+      final ids = _taxonomies.map((t) => t.id).toSet();
+      final merged = [..._taxonomies, ...page.items.where((t) => !ids.contains(t.id))];
+      setState(() {
+        _taxonomies = merged;
+        _taxonomiesTotal = page.items.isEmpty ? merged.length : page.total;
+      });
+    } catch (e) {
+      _showSnack(e.toString().replaceAll('Exception: ', ''), isError: true);
+    } finally {
+      if (mounted) setState(() => _loadingMoreTaxonomies = false);
+    }
+  }
+
+  Future<void> _loadMoreUsers() async {
+    if (_loadingMoreUsers || _users.length >= _usersTotal) return;
+    setState(() => _loadingMoreUsers = true);
+    try {
+      final page = await ApiService.getUsersPage(skip: _users.length, limit: _pageSize);
+      if (!mounted) return;
+      final ids = _users.map((u) => u.id).toSet();
+      final merged = [..._users, ...page.items.where((u) => !ids.contains(u.id))];
+      setState(() {
+        _users = merged;
+        _usersTotal = page.items.isEmpty ? merged.length : page.total;
+      });
+    } catch (e) {
+      _showSnack(e.toString().replaceAll('Exception: ', ''), isError: true);
+    } finally {
+      if (mounted) setState(() => _loadingMoreUsers = false);
     }
   }
 
@@ -205,6 +312,9 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                         ),
                         RolesCrudTab(
                           roles: _roles,
+                          totalCount: _rolesTotal,
+                          isLoadingMore: _loadingMoreRoles,
+                          onLoadMore: _loadMoreRoles,
                           loadError: _loadError,
                           onRefresh: _refreshAllData,
                           onConfirmDelete: _confirmDelete,
@@ -212,6 +322,9 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                         ),
                         CoursesCrudTab(
                           courses: _courses,
+                          totalCount: _coursesTotal,
+                          isLoadingMore: _loadingMoreCourses,
+                          onLoadMore: _loadMoreCourses,
                           loadError: _loadError,
                           onRefresh: _refreshAllData,
                           onConfirmDelete: _confirmDelete,
@@ -220,6 +333,9 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                         if (isAdmin)
                           TaxonomyCrudTab(
                             taxonomies: _taxonomies,
+                            totalCount: _taxonomiesTotal,
+                            isLoadingMore: _loadingMoreTaxonomies,
+                            onLoadMore: _loadMoreTaxonomies,
                             loadError: _loadError,
                             onRefresh: _refreshAllData,
                             onConfirmDelete: _confirmDelete,
@@ -229,6 +345,9 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
                           UsersCrudTab(
                             currentUser: widget.currentUser,
                             users: _users,
+                            totalCount: _usersTotal,
+                            isLoadingMore: _loadingMoreUsers,
+                            onLoadMore: _loadMoreUsers,
                             loadError: _loadError,
                             onRefresh: _refreshAllData,
                             onConfirmDelete: _confirmDelete,
@@ -252,24 +371,24 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
           DokterianNavItem(
             icon: Icons.work_outline_rounded,
             activeIcon: Icons.work_rounded,
-            label: 'Jabatan (${_roles.length})',
+            label: 'Jabatan (${_rolesTotal > 0 ? _rolesTotal : _roles.length})',
           ),
           DokterianNavItem(
             icon: Icons.menu_book_outlined,
             activeIcon: Icons.menu_book_rounded,
-            label: 'Kursus (${_courses.length})',
+            label: 'Kursus (${_coursesTotal > 0 ? _coursesTotal : _courses.length})',
           ),
           if (isAdmin)
             DokterianNavItem(
               icon: Icons.spellcheck_rounded,
               activeIcon: Icons.spellcheck_rounded,
-              label: 'Kamus (${_taxonomies.length})',
+              label: 'Kamus (${_taxonomiesTotal > 0 ? _taxonomiesTotal : _taxonomies.length})',
             ),
           if (isAdmin)
             DokterianNavItem(
               icon: Icons.people_outline_rounded,
               activeIcon: Icons.people_rounded,
-              label: 'Akun (${_users.length})',
+              label: 'Akun (${_usersTotal > 0 ? _usersTotal : _users.length})',
             ),
         ],
       ),

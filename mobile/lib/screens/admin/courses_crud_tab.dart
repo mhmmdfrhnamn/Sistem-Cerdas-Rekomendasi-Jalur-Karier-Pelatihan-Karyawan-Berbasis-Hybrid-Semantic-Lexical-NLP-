@@ -6,6 +6,9 @@ import '../../widgets/dokterian_components.dart';
 
 class CoursesCrudTab extends StatefulWidget {
   final List<CourseModel> courses;
+  final int? totalCount;
+  final bool isLoadingMore;
+  final VoidCallback? onLoadMore;
   final String? loadError;
   final Future<void> Function() onRefresh;
   final Future<bool> Function(String entityType, String label) onConfirmDelete;
@@ -14,6 +17,9 @@ class CoursesCrudTab extends StatefulWidget {
   const CoursesCrudTab({
     super.key,
     required this.courses,
+    this.totalCount,
+    this.isLoadingMore = false,
+    this.onLoadMore,
     this.loadError,
     required this.onRefresh,
     required this.onConfirmDelete,
@@ -212,7 +218,7 @@ class _CoursesCrudTabState extends State<CoursesCrudTab> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DokterianSectionHeader(
-              title: 'Kelola Katalog Kursus (${widget.courses.length})',
+              title: 'Kelola Katalog Kursus (${widget.totalCount ?? widget.courses.length})',
               subtitle: 'Tambah, edit, atau hapus modul pelatihan gratis penutup gap',
               trailing: ElevatedButton.icon(
                 onPressed: () => _showCourseFormDialog(),
@@ -327,6 +333,18 @@ class _CoursesCrudTabState extends State<CoursesCrudTab> {
                 ),
               ),
             ),
+            if (q.isEmpty &&
+                widget.onLoadMore != null &&
+                widget.courses.length < (widget.totalCount ?? widget.courses.length))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: DokterianSoftPillButton(
+                  label: widget.isLoadingMore
+                      ? 'Memuat...'
+                      : 'Muat Lebih Banyak (${widget.courses.length} / ${widget.totalCount ?? widget.courses.length})',
+                  onPressed: widget.isLoadingMore ? null : widget.onLoadMore,
+                ),
+              ),
           ],
         ),
       ),

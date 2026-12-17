@@ -6,6 +6,9 @@ import '../../widgets/dokterian_components.dart';
 
 class RolesCrudTab extends StatefulWidget {
   final List<JobRoleModel> roles;
+  final int? totalCount;
+  final bool isLoadingMore;
+  final VoidCallback? onLoadMore;
   final String? loadError;
   final Future<void> Function() onRefresh;
   final Future<bool> Function(String entityType, String label) onConfirmDelete;
@@ -14,6 +17,9 @@ class RolesCrudTab extends StatefulWidget {
   const RolesCrudTab({
     super.key,
     required this.roles,
+    this.totalCount,
+    this.isLoadingMore = false,
+    this.onLoadMore,
     this.loadError,
     required this.onRefresh,
     required this.onConfirmDelete,
@@ -209,7 +215,7 @@ class _RolesCrudTabState extends State<RolesCrudTab> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DokterianSectionHeader(
-              title: 'Daftar Standar Posisi Jabatan (${widget.roles.length})',
+              title: 'Daftar Standar Posisi Jabatan (${widget.totalCount ?? widget.roles.length})',
               subtitle: 'Tambah, ubah, atau hapus jabatan beserta syarat keahliannya',
               trailing: ElevatedButton.icon(
                 onPressed: () => _showRoleFormDialog(),
@@ -394,6 +400,18 @@ class _RolesCrudTabState extends State<RolesCrudTab> {
                 ),
               ),
             ),
+            if (q.isEmpty &&
+                widget.onLoadMore != null &&
+                widget.roles.length < (widget.totalCount ?? widget.roles.length))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: DokterianSoftPillButton(
+                  label: widget.isLoadingMore
+                      ? 'Memuat...'
+                      : 'Muat Lebih Banyak (${widget.roles.length} / ${widget.totalCount ?? widget.roles.length})',
+                  onPressed: widget.isLoadingMore ? null : widget.onLoadMore,
+                ),
+              ),
           ],
         ),
       ),

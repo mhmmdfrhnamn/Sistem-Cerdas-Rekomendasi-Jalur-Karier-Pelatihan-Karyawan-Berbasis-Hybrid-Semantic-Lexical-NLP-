@@ -8,7 +8,13 @@ class ExploreTab extends StatelessWidget {
   final int exploreSubTab;
   final List<CourseModel> courses;
   final List<JobRoleModel> roles;
+  final int? coursesTotal;
+  final int? rolesTotal;
   final bool isLoading;
+  final bool isLoadingMoreCourses;
+  final bool isLoadingMoreRoles;
+  final VoidCallback? onLoadMoreCourses;
+  final VoidCallback? onLoadMoreRoles;
   final TextEditingController catalogSearchCtrl;
   final Future<void> Function() onRefresh;
   final void Function(int subTab) onSubTabChanged;
@@ -19,7 +25,13 @@ class ExploreTab extends StatelessWidget {
     required this.exploreSubTab,
     required this.courses,
     required this.roles,
+    this.coursesTotal,
+    this.rolesTotal,
     this.isLoading = false,
+    this.isLoadingMoreCourses = false,
+    this.isLoadingMoreRoles = false,
+    this.onLoadMoreCourses,
+    this.onLoadMoreRoles,
     required this.catalogSearchCtrl,
     required this.onRefresh,
     required this.onSubTabChanged,
@@ -53,8 +65,8 @@ class ExploreTab extends StatelessWidget {
           children: [
             DokterianPillTabs(
               labels: [
-                'Katalog Kursus (${courses.length})',
-                'Jalur Karier (${roles.length})',
+                'Katalog Kursus (${coursesTotal ?? courses.length})',
+                'Jalur Karier (${rolesTotal ?? roles.length})',
               ],
               selectedIndex: exploreSubTab,
               onChanged: onSubTabChanged,
@@ -90,9 +102,21 @@ class ExploreTab extends StatelessWidget {
 
             if (isLoading && courses.isEmpty && roles.isEmpty)
               ...List.generate(3, (_) => const DokterianSkeletonCard())
-            else if (exploreSubTab == 0)
-              ...filteredCourses.map((c) => CourseCardTile(course: c))
-            else
+            else if (exploreSubTab == 0) ...[
+              ...filteredCourses.map((c) => CourseCardTile(course: c)),
+              if (q.isEmpty &&
+                  onLoadMoreCourses != null &&
+                  courses.length < (coursesTotal ?? courses.length))
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: DokterianSoftPillButton(
+                    label: isLoadingMoreCourses
+                        ? 'Memuat...'
+                        : 'Muat Lebih Banyak (${courses.length} / ${coursesTotal ?? courses.length})',
+                    onPressed: isLoadingMoreCourses ? null : onLoadMoreCourses,
+                  ),
+                ),
+            ] else ...[
               ...filteredRoles.map(
                 (role) => Padding(
                   padding: const EdgeInsets.only(bottom: 14),
@@ -205,6 +229,19 @@ class ExploreTab extends StatelessWidget {
                   ),
                 ),
               ),
+              if (q.isEmpty &&
+                  onLoadMoreRoles != null &&
+                  roles.length < (rolesTotal ?? roles.length))
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: DokterianSoftPillButton(
+                    label: isLoadingMoreRoles
+                        ? 'Memuat...'
+                        : 'Muat Lebih Banyak (${roles.length} / ${rolesTotal ?? roles.length})',
+                    onPressed: isLoadingMoreRoles ? null : onLoadMoreRoles,
+                  ),
+                ),
+            ],
           ],
         ),
       ),

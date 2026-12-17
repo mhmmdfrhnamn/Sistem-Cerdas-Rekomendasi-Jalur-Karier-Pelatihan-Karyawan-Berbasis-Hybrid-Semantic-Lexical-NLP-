@@ -28,6 +28,41 @@ class ApiService {
   static void Function(String message)? onUnauthorized;
   static DateTime? _lastUnauthorizedAt;
 
+  /// Persistent HTTP client untuk connection pooling & mudah di-mock pada unit test.
+  static http.Client httpClient = http.Client();
+
+  static void resetHttpClient() {
+    httpClient.close();
+    httpClient = http.Client();
+  }
+
+  static Uri _buildPaginatedUri(
+    String path, {
+    int? skip,
+    int? limit,
+    Map<String, String>? extraQuery,
+  }) {
+    final uri = Uri.parse('$baseUrl$path');
+    final params = <String, String>{};
+    if (extraQuery != null) {
+      params.addAll(extraQuery);
+    }
+    if (skip != null && skip >= 0) {
+      params['skip'] = skip.toString();
+    }
+    if (limit != null && limit > 0) {
+      params['limit'] = limit.toString();
+    }
+    return params.isEmpty ? uri : uri.replace(queryParameters: params);
+  }
+
+  static int _parseTotalCount(http.Response res, int fallbackCount) {
+    final raw = res.headers['x-total-count'];
+    final parsed = raw != null ? int.tryParse(raw.trim()) : null;
+    if (parsed != null && parsed >= 0) return parsed;
+    return fallbackCount;
+  }
+
   static void _checkUnauthorized(http.Response res, {bool notifyGlobal = true}) {
     if (res.statusCode != 401) return;
     final msg = _extractError(
@@ -135,7 +170,7 @@ class ApiService {
         : targetApi;
     try {
       final uri = Uri.parse('$rootUrl/');
-      final res = await http.get(uri).timeout(const Duration(seconds: 5));
+      final res = await httpClient.get(uri).timeout(const Duration(seconds: 5));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         return {
@@ -160,7 +195,7 @@ class ApiService {
   // ===========================================================================
   static Future<AuthSessionModel> login(String email, String password) async {
     final uri = Uri.parse('$baseUrl/auth/login');
-    final res = await http
+    final res = await httpClient
         .post(
           uri,
           headers: _headers,
@@ -188,7 +223,7 @@ class ApiService {
     required String currentTitle,
   }) async {
     final uri = Uri.parse('$baseUrl/auth/register');
-    final res = await http
+    final res = await httpClient
         .post(
           uri,
           headers: _headers,
@@ -216,7 +251,7 @@ class ApiService {
 
   static Future<UserProfile> getMe({bool notifyGlobal = true}) async {
     final uri = Uri.parse('$baseUrl/auth/me');
-    final res = await http
+    final res = await httpClient
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 6));
     _checkUnauthorized(res, notifyGlobal: notifyGlobal);
@@ -235,7 +270,7 @@ class ApiService {
     if (fullName != null) body['full_name'] = fullName;
     if (currentTitle != null) body['current_title'] = currentTitle;
 
-    final res = await http
+    final res = await httpClient
         .put(uri, headers: _headers, body: jsonEncode(body))
         .timeout(const Duration(seconds: 10));
     _checkUnauthorized(res);
@@ -250,7 +285,7 @@ class ApiService {
     required String newPassword,
   }) async {
     final uri = Uri.parse('$baseUrl/auth/change-password');
-    final res = await http
+    final res = await httpClient
         .put(
           uri,
           headers: _headers,
@@ -275,19 +310,33 @@ class ApiService {
   // ===========================================================================
   // 1B. MANAJEMEN PENGGUNA (KHUSUS ADMIN)
   // ===========================================================================
-  static Future<List<UserProfile>> getUsers() async {
-    final uri = Uri.parse('$baseUrl/auth/users');
-    final res = await http
+  static Future<PaginatedResult<UserProfile>> getUsersPage({
+    int? skip,
+    int? limit,
+  }) async {
+    final uri = _buildPaginatedUri('/auth/users', skip: skip, limit: limit);
+    final res = await httpClient
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
     _checkUnauthorized(res);
     if (res.statusCode == 200) {
       final list = jsonDecode(res.body) as List<dynamic>;
-      return list
+      final items = list
           .map((e) => UserProfile.fromJson(e as Map<String, dynamic>))
           .toList();
+      return PaginatedResult<UserProfile>(
+        items: items,
+        total: _parseTotalCount(res, items.length),
+        skip: skip ?? 0,
+        limit: limit,
+      );
     }
     throw Exception(_extractError(res, 'Gagal memuat daftar akun pengguna'));
+  }
+
+  static Future<List<UserProfile>> getUsers({int? skip, int? limit}) async {
+    final page = await getUsersPage(skip: skip, limit: limit);
+    return page.items;
   }
 
   static Future<UserProfile> adminCreateUser({
@@ -298,7 +347,7 @@ class ApiService {
     String? currentTitle,
   }) async {
     final uri = Uri.parse('$baseUrl/auth/users');
-    final res = await http
+    final res = await httpClient
         .post(
           uri,
           headers: _headers,
@@ -324,7 +373,7 @@ class ApiService {
     required String role,
   }) async {
     final uri = Uri.parse('$baseUrl/auth/users/$userId/role');
-    final res = await http
+    final res = await httpClient
         .patch(
           uri,
           headers: _headers,
@@ -340,7 +389,7 @@ class ApiService {
 
   static Future<String> adminDeleteUser(String userId) async {
     final uri = Uri.parse('$baseUrl/auth/users/$userId');
-    final res = await http
+    final res = await httpClient
         .delete(uri, headers: _headers)
         .timeout(const Duration(seconds: 10));
     _checkUnauthorized(res);
@@ -386,7 +435,7 @@ class ApiService {
       ),
     );
 
-    final streamed = await request.send().timeout(const Duration(seconds: 25));
+    final streamed = await httpClient.send(request).timeout(const Duration(seconds: 25));
     final res = await http.Response.fromStream(streamed);
     _checkUnauthorized(res);
 
@@ -406,7 +455,7 @@ class ApiService {
     bool saveHistory = true,
   }) async {
     final uri = Uri.parse('$baseUrl/analyze/skills');
-    final res = await http
+    final res = await httpClient
         .post(
           uri,
           headers: _headers,
@@ -429,27 +478,48 @@ class ApiService {
     throw Exception(_extractError(res, 'Gagal menghitung kecocokan keahlian'));
   }
 
-  static Future<List<AnalysisHistoryModel>> getHistory({String? userId}) async {
-    final baseUri = Uri.parse('$baseUrl/analyze/history');
-    final uri = userId != null && userId.isNotEmpty
-        ? baseUri.replace(queryParameters: {'user_id': userId})
-        : baseUri;
-    final res = await http
+  static Future<PaginatedResult<AnalysisHistoryModel>> getHistoryPage({
+    String? userId,
+    int? skip,
+    int? limit,
+  }) async {
+    final uri = _buildPaginatedUri(
+      '/analyze/history',
+      skip: skip,
+      limit: limit,
+      extraQuery: (userId != null && userId.isNotEmpty) ? {'user_id': userId} : null,
+    );
+    final res = await httpClient
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
     _checkUnauthorized(res);
     if (res.statusCode == 200) {
       final list = jsonDecode(res.body) as List<dynamic>;
-      return list
+      final items = list
           .map((e) => AnalysisHistoryModel.fromJson(e as Map<String, dynamic>))
           .toList();
+      return PaginatedResult<AnalysisHistoryModel>(
+        items: items,
+        total: _parseTotalCount(res, items.length),
+        skip: skip ?? 0,
+        limit: limit,
+      );
     }
     throw Exception(_extractError(res, 'Gagal memuat riwayat analisis'));
   }
 
+  static Future<List<AnalysisHistoryModel>> getHistory({
+    String? userId,
+    int? skip,
+    int? limit,
+  }) async {
+    final page = await getHistoryPage(userId: userId, skip: skip, limit: limit);
+    return page.items;
+  }
+
   static Future<void> deleteHistory(String recordId) async {
     final uri = Uri.parse('$baseUrl/analyze/history/$recordId');
-    final res = await http
+    final res = await httpClient
         .delete(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
     _checkUnauthorized(res);
@@ -461,18 +531,32 @@ class ApiService {
   // ===========================================================================
   // 3. MASTER POSISI JABATAN (FULL CRUD)
   // ===========================================================================
-  static Future<List<JobRoleModel>> getRoles() async {
-    final uri = Uri.parse('$baseUrl/roles');
-    final res = await http
+  static Future<PaginatedResult<JobRoleModel>> getRolesPage({
+    int? skip,
+    int? limit,
+  }) async {
+    final uri = _buildPaginatedUri('/roles', skip: skip, limit: limit);
+    final res = await httpClient
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
     if (res.statusCode == 200) {
       final list = jsonDecode(res.body) as List<dynamic>;
-      return list
+      final items = list
           .map((e) => JobRoleModel.fromJson(e as Map<String, dynamic>))
           .toList();
+      return PaginatedResult<JobRoleModel>(
+        items: items,
+        total: _parseTotalCount(res, items.length),
+        skip: skip ?? 0,
+        limit: limit,
+      );
     }
     throw Exception(_extractError(res, 'Gagal memuat daftar posisi jabatan'));
+  }
+
+  static Future<List<JobRoleModel>> getRoles({int? skip, int? limit}) async {
+    final page = await getRolesPage(skip: skip, limit: limit);
+    return page.items;
   }
 
   static Future<JobRoleModel> createRole({
@@ -483,7 +567,7 @@ class ApiService {
     required List<String> requiredSkills,
   }) async {
     final uri = Uri.parse('$baseUrl/roles');
-    final res = await http
+    final res = await httpClient
         .post(
           uri,
           headers: _headers,
@@ -513,7 +597,7 @@ class ApiService {
     required List<String> requiredSkills,
   }) async {
     final uri = Uri.parse('$baseUrl/roles/$id');
-    final res = await http
+    final res = await httpClient
         .put(
           uri,
           headers: _headers,
@@ -535,7 +619,7 @@ class ApiService {
 
   static Future<String> deleteRole(String id) async {
     final uri = Uri.parse('$baseUrl/roles/$id');
-    final res = await http
+    final res = await httpClient
         .delete(uri, headers: _headers)
         .timeout(const Duration(seconds: 10));
     _checkUnauthorized(res);
@@ -557,18 +641,32 @@ class ApiService {
   // ===========================================================================
   // 4. KATALOG KURSUS PELATIHAN (FULL CRUD)
   // ===========================================================================
-  static Future<List<CourseModel>> getCourses() async {
-    final uri = Uri.parse('$baseUrl/courses');
-    final res = await http
+  static Future<PaginatedResult<CourseModel>> getCoursesPage({
+    int? skip,
+    int? limit,
+  }) async {
+    final uri = _buildPaginatedUri('/courses', skip: skip, limit: limit);
+    final res = await httpClient
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
     if (res.statusCode == 200) {
       final list = jsonDecode(res.body) as List<dynamic>;
-      return list
+      final items = list
           .map((e) => CourseModel.fromJson(e as Map<String, dynamic>))
           .toList();
+      return PaginatedResult<CourseModel>(
+        items: items,
+        total: _parseTotalCount(res, items.length),
+        skip: skip ?? 0,
+        limit: limit,
+      );
     }
     throw Exception(_extractError(res, 'Gagal memuat katalog kursus'));
+  }
+
+  static Future<List<CourseModel>> getCourses({int? skip, int? limit}) async {
+    final page = await getCoursesPage(skip: skip, limit: limit);
+    return page.items;
   }
 
   static Future<CourseModel> createCourse({
@@ -580,7 +678,7 @@ class ApiService {
     String level = 'Intermediate',
   }) async {
     final uri = Uri.parse('$baseUrl/courses');
-    final res = await http
+    final res = await httpClient
         .post(
           uri,
           headers: _headers,
@@ -613,7 +711,7 @@ class ApiService {
     String? level,
   }) async {
     final uri = Uri.parse('$baseUrl/courses/$id');
-    final res = await http
+    final res = await httpClient
         .put(
           uri,
           headers: _headers,
@@ -636,7 +734,7 @@ class ApiService {
 
   static Future<void> deleteCourse(String id) async {
     final uri = Uri.parse('$baseUrl/courses/$id');
-    final res = await http
+    final res = await httpClient
         .delete(uri, headers: _headers)
         .timeout(const Duration(seconds: 10));
     _checkUnauthorized(res);
@@ -648,18 +746,35 @@ class ApiService {
   // ===========================================================================
   // 5. KAMUS KATA KUNCI & SINONIM SKILL (FULL CRUD)
   // ===========================================================================
-  static Future<List<SkillTaxonomyModel>> getTaxonomies() async {
-    final uri = Uri.parse('$baseUrl/taxonomies');
-    final res = await http
+  static Future<PaginatedResult<SkillTaxonomyModel>> getTaxonomiesPage({
+    int? skip,
+    int? limit,
+  }) async {
+    final uri = _buildPaginatedUri('/taxonomies', skip: skip, limit: limit);
+    final res = await httpClient
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
     if (res.statusCode == 200) {
       final list = jsonDecode(res.body) as List<dynamic>;
-      return list
+      final items = list
           .map((e) => SkillTaxonomyModel.fromJson(e as Map<String, dynamic>))
           .toList();
+      return PaginatedResult<SkillTaxonomyModel>(
+        items: items,
+        total: _parseTotalCount(res, items.length),
+        skip: skip ?? 0,
+        limit: limit,
+      );
     }
     throw Exception(_extractError(res, 'Gagal memuat kamus kata kunci keahlian'));
+  }
+
+  static Future<List<SkillTaxonomyModel>> getTaxonomies({
+    int? skip,
+    int? limit,
+  }) async {
+    final page = await getTaxonomiesPage(skip: skip, limit: limit);
+    return page.items;
   }
 
   static Future<SkillTaxonomyModel> createTaxonomy({
@@ -668,7 +783,7 @@ class ApiService {
     required List<String> aliases,
   }) async {
     final uri = Uri.parse('$baseUrl/taxonomies');
-    final res = await http
+    final res = await httpClient
         .post(
           uri,
           headers: _headers,
@@ -695,7 +810,7 @@ class ApiService {
     required List<String> aliases,
   }) async {
     final uri = Uri.parse('$baseUrl/taxonomies/$id');
-    final res = await http
+    final res = await httpClient
         .put(
           uri,
           headers: _headers,
@@ -717,7 +832,7 @@ class ApiService {
 
   static Future<void> deleteTaxonomy(String id) async {
     final uri = Uri.parse('$baseUrl/taxonomies/$id');
-    final res = await http
+    final res = await httpClient
         .delete(uri, headers: _headers)
         .timeout(const Duration(seconds: 10));
     _checkUnauthorized(res);
@@ -731,7 +846,7 @@ class ApiService {
   // ===========================================================================
   static Future<Map<String, dynamic>> getAnalyticsSummary() async {
     final uri = Uri.parse('$baseUrl/analytics/summary');
-    final res = await http
+    final res = await httpClient
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
     _checkUnauthorized(res);

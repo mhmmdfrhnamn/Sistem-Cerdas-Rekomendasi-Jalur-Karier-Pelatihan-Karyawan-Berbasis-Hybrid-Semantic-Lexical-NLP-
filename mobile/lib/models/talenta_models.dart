@@ -300,3 +300,20 @@ class AnalysisHistoryModel {
     );
   }
 }
+
+/// Hasil respons daftar berpaginasi yang membaca header `X-Total-Count` dari FastAPI.
+class PaginatedResult<T> {
+  final List<T> items;
+  final int total;
+  final int skip;
+  final int? limit;
+
+  const PaginatedResult({
+    required this.items,
+    required this.total,
+    this.skip = 0,
+    this.limit,
+  });
+
+  bool get hasMore => (skip + items.length) < total;
+}

@@ -5,7 +5,10 @@ import '../../widgets/dokterian_components.dart';
 
 class HistoryTab extends StatelessWidget {
   final List<AnalysisHistoryModel> history;
+  final int? totalCount;
   final bool isLoading;
+  final bool isLoadingMore;
+  final VoidCallback? onLoadMore;
   final Future<void> Function() onRefresh;
   final void Function(AnalysisHistoryModel item) onDeleteHistory;
   final void Function(AnalysisHistoryModel item) onRerunHistory;
@@ -13,7 +16,10 @@ class HistoryTab extends StatelessWidget {
   const HistoryTab({
     super.key,
     required this.history,
+    this.totalCount,
     this.isLoading = false,
+    this.isLoadingMore = false,
+    this.onLoadMore,
     required this.onRefresh,
     required this.onDeleteHistory,
     required this.onRerunHistory,
@@ -189,6 +195,17 @@ class HistoryTab extends StatelessWidget {
                       ],
                     ),
                   ),
+                ),
+              ),
+            if (onLoadMore != null &&
+                history.length < (totalCount ?? history.length))
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: DokterianSoftPillButton(
+                  label: isLoadingMore
+                      ? 'Memuat...'
+                      : 'Muat Lebih Banyak (${history.length} / ${totalCount ?? history.length})',
+                  onPressed: isLoadingMore ? null : onLoadMore,
                 ),
               ),
           ],

@@ -6,6 +6,9 @@ import '../../widgets/dokterian_components.dart';
 
 class TaxonomyCrudTab extends StatefulWidget {
   final List<SkillTaxonomyModel> taxonomies;
+  final int? totalCount;
+  final bool isLoadingMore;
+  final VoidCallback? onLoadMore;
   final String? loadError;
   final Future<void> Function() onRefresh;
   final Future<bool> Function(String entityType, String label) onConfirmDelete;
@@ -14,6 +17,9 @@ class TaxonomyCrudTab extends StatefulWidget {
   const TaxonomyCrudTab({
     super.key,
     required this.taxonomies,
+    this.totalCount,
+    this.isLoadingMore = false,
+    this.onLoadMore,
     this.loadError,
     required this.onRefresh,
     required this.onConfirmDelete,
@@ -189,7 +195,7 @@ class _TaxonomyCrudTabState extends State<TaxonomyCrudTab> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DokterianSectionHeader(
-              title: 'Kamus Kata Kunci & Sinonim (${widget.taxonomies.length})',
+              title: 'Kamus Kata Kunci & Sinonim (${widget.totalCount ?? widget.taxonomies.length})',
               subtitle: 'AI mengenali variasi singkatan skill di CV tanpa rumus rumit',
               trailing: ElevatedButton.icon(
                 onPressed: () => _showTaxonomyFormDialog(),
@@ -358,6 +364,18 @@ class _TaxonomyCrudTabState extends State<TaxonomyCrudTab> {
                 ),
               ),
             ),
+            if (q.isEmpty &&
+                widget.onLoadMore != null &&
+                widget.taxonomies.length < (widget.totalCount ?? widget.taxonomies.length))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: DokterianSoftPillButton(
+                  label: widget.isLoadingMore
+                      ? 'Memuat...'
+                      : 'Muat Lebih Banyak (${widget.taxonomies.length} / ${widget.totalCount ?? widget.taxonomies.length})',
+                  onPressed: widget.isLoadingMore ? null : widget.onLoadMore,
+                ),
+              ),
           ],
         ),
       ),

@@ -7,6 +7,9 @@ import '../../widgets/dokterian_components.dart';
 class UsersCrudTab extends StatefulWidget {
   final UserProfile currentUser;
   final List<UserProfile> users;
+  final int? totalCount;
+  final bool isLoadingMore;
+  final VoidCallback? onLoadMore;
   final String? loadError;
   final Future<void> Function() onRefresh;
   final Future<bool> Function(String entityType, String label) onConfirmDelete;
@@ -16,6 +19,9 @@ class UsersCrudTab extends StatefulWidget {
     super.key,
     required this.currentUser,
     required this.users,
+    this.totalCount,
+    this.isLoadingMore = false,
+    this.onLoadMore,
     required this.loadError,
     required this.onRefresh,
     required this.onConfirmDelete,
@@ -194,7 +200,7 @@ class _UsersCrudTabState extends State<UsersCrudTab> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DokterianSectionHeader(
-              title: 'Manajemen Pengguna (${widget.users.length})',
+              title: 'Manajemen Pengguna (${widget.totalCount ?? widget.users.length})',
               subtitle: 'Buat akun HRD/Admin resmi & atur peran RBAC',
               trailing: ElevatedButton.icon(
                 onPressed: _showCreateUserDialog,
@@ -409,6 +415,18 @@ class _UsersCrudTabState extends State<UsersCrudTab> {
                 ),
               );
             }),
+            if (q.isEmpty &&
+                widget.onLoadMore != null &&
+                widget.users.length < (widget.totalCount ?? widget.users.length))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: DokterianSoftPillButton(
+                  label: widget.isLoadingMore
+                      ? 'Memuat...'
+                      : 'Muat Lebih Banyak (${widget.users.length} / ${widget.totalCount ?? widget.users.length})',
+                  onPressed: widget.isLoadingMore ? null : widget.onLoadMore,
+                ),
+              ),
           ],
         ),
       ),

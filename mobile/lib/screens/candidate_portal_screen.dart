@@ -49,11 +49,18 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
   final _newSkillCtrl = TextEditingController();
   final _catalogSearchCtrl = TextEditingController();
 
-  // Fetched Data
+  // Fetched Data & Pagination State
+  static const int _pageSize = 20;
   AnalysisResultModel? _analysisResult;
   List<CourseModel> _courses = [];
   List<JobRoleModel> _roles = [];
   List<AnalysisHistoryModel> _history = [];
+  int _coursesTotal = 0;
+  int _rolesTotal = 0;
+  int _historyTotal = 0;
+  bool _loadingMoreCourses = false;
+  bool _loadingMoreRoles = false;
+  bool _loadingMoreHistory = false;
 
   @override
   void initState() {
@@ -94,24 +101,34 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
     try {
       String? fetchError;
       final results = await Future.wait([
-        ApiService.getCourses().catchError((e) {
+        ApiService.getCoursesPage(skip: 0, limit: _pageSize).catchError((e) {
           fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
-          return <CourseModel>[];
+          return const PaginatedResult<CourseModel>(items: [], total: 0);
         }),
-        ApiService.getRoles().catchError((e) {
+        ApiService.getRolesPage(skip: 0, limit: _pageSize).catchError((e) {
           fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
-          return <JobRoleModel>[];
+          return const PaginatedResult<JobRoleModel>(items: [], total: 0);
         }),
-        ApiService.getHistory(userId: widget.currentUser.id).catchError((e) {
+        ApiService.getHistoryPage(
+          userId: widget.currentUser.id,
+          skip: 0,
+          limit: _pageSize,
+        ).catchError((e) {
           fetchError ??= e.toString().replaceAll('Exception: ', '').trim();
-          return <AnalysisHistoryModel>[];
+          return const PaginatedResult<AnalysisHistoryModel>(items: [], total: 0);
         }),
       ]);
       if (mounted) {
+        final coursesPage = results[0] as PaginatedResult<CourseModel>;
+        final rolesPage = results[1] as PaginatedResult<JobRoleModel>;
+        final historyPage = results[2] as PaginatedResult<AnalysisHistoryModel>;
         setState(() {
-          _courses = results[0] as List<CourseModel>;
-          _roles = results[1] as List<JobRoleModel>;
-          _history = results[2] as List<AnalysisHistoryModel>;
+          _courses = coursesPage.items;
+          _coursesTotal = coursesPage.total;
+          _roles = rolesPage.items;
+          _rolesTotal = rolesPage.total;
+          _history = historyPage.items;
+          _historyTotal = historyPage.total;
           if (fetchError != null && _errorMessage == null) {
             _errorMessage = 'Sebagian data gagal dimuat dari server: $fetchError';
           }
@@ -123,6 +140,95 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
       if (mounted && _isInitialLoading) {
         setState(() => _isInitialLoading = false);
       }
+    }
+  }
+
+  void _showErrorSnack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: TalentaTheme.roseGap,
+      ),
+    );
+  }
+
+  Future<void> _loadMoreCourses() async {
+    if (_loadingMoreCourses || _courses.length >= _coursesTotal) return;
+    setState(() => _loadingMoreCourses = true);
+    try {
+      final page = await ApiService.getCoursesPage(
+        skip: _courses.length,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      final existingIds = _courses.map((c) => c.id).toSet();
+      final merged = [
+        ..._courses,
+        ...page.items.where((c) => !existingIds.contains(c.id)),
+      ];
+      setState(() {
+        _courses = merged;
+        _coursesTotal = page.items.isEmpty ? merged.length : page.total;
+      });
+    } catch (e) {
+      debugPrint('[CandidatePortal] Gagal memuat halaman kursus berikutnya: $e');
+      _showErrorSnack(e.toString().replaceAll('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _loadingMoreCourses = false);
+    }
+  }
+
+  Future<void> _loadMoreRoles() async {
+    if (_loadingMoreRoles || _roles.length >= _rolesTotal) return;
+    setState(() => _loadingMoreRoles = true);
+    try {
+      final page = await ApiService.getRolesPage(
+        skip: _roles.length,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      final existingIds = _roles.map((r) => r.id).toSet();
+      final merged = [
+        ..._roles,
+        ...page.items.where((r) => !existingIds.contains(r.id)),
+      ];
+      setState(() {
+        _roles = merged;
+        _rolesTotal = page.items.isEmpty ? merged.length : page.total;
+      });
+    } catch (e) {
+      debugPrint('[CandidatePortal] Gagal memuat halaman jabatan berikutnya: $e');
+      _showErrorSnack(e.toString().replaceAll('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _loadingMoreRoles = false);
+    }
+  }
+
+  Future<void> _loadMoreHistory() async {
+    if (_loadingMoreHistory || _history.length >= _historyTotal) return;
+    setState(() => _loadingMoreHistory = true);
+    try {
+      final page = await ApiService.getHistoryPage(
+        userId: widget.currentUser.id,
+        skip: _history.length,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      final existingIds = _history.map((h) => h.id).toSet();
+      final merged = [
+        ..._history,
+        ...page.items.where((h) => !existingIds.contains(h.id)),
+      ];
+      setState(() {
+        _history = merged;
+        _historyTotal = page.items.isEmpty ? merged.length : page.total;
+      });
+    } catch (e) {
+      debugPrint('[CandidatePortal] Gagal memuat halaman riwayat berikutnya: $e');
+      _showErrorSnack(e.toString().replaceAll('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _loadingMoreHistory = false);
     }
   }
 
@@ -367,7 +473,13 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
                     exploreSubTab: _exploreSubTab,
                     courses: _courses,
                     roles: _roles,
+                    coursesTotal: _coursesTotal,
+                    rolesTotal: _rolesTotal,
                     isLoading: _isInitialLoading,
+                    isLoadingMoreCourses: _loadingMoreCourses,
+                    isLoadingMoreRoles: _loadingMoreRoles,
+                    onLoadMoreCourses: _loadMoreCourses,
+                    onLoadMoreRoles: _loadMoreRoles,
                     catalogSearchCtrl: _catalogSearchCtrl,
                     onRefresh: _loadInitialData,
                     onSubTabChanged: (sub) => setState(() => _exploreSubTab = sub),
@@ -375,7 +487,10 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
                   ),
                   HistoryTab(
                     history: _history,
+                    totalCount: _historyTotal,
                     isLoading: _isInitialLoading,
+                    isLoadingMore: _loadingMoreHistory,
+                    onLoadMore: _loadMoreHistory,
                     onRefresh: _loadInitialData,
                     onDeleteHistory: _confirmDeleteHistory,
                     onRerunHistory: (item) {
