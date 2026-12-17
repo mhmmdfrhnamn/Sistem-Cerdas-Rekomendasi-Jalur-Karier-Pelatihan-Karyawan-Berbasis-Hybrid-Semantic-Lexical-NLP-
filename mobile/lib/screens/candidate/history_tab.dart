@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../models/talenta_models.dart';
+import '../../widgets/dokterian_components.dart';
 
 class HistoryTab extends StatelessWidget {
   final List<AnalysisHistoryModel> history;
@@ -22,7 +23,7 @@ class HistoryTab extends StatelessWidget {
       onRefresh: onRefresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -34,69 +35,164 @@ class HistoryTab extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: TalentaTheme.slateNavy,
+                    color: TalentaTheme.forestDark,
                   ),
                 ),
                 IconButton(
                   onPressed: onRefresh,
-                  icon: const Icon(Icons.refresh_rounded, size: 20),
+                  icon: const Icon(
+                    Icons.refresh_rounded,
+                    size: 20,
+                    color: TalentaTheme.textMuted,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             if (history.isEmpty)
               TalentaTheme.buildCard(
                 padding: const EdgeInsets.all(24),
                 child: const Text(
                   'Belum ada riwayat analisis yang tersimpan. Silakan jalankan analisis CV pada tab Beranda.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: TalentaTheme.slate500),
+                  style: TextStyle(fontSize: 12.5, color: TalentaTheme.textMuted),
                 ),
               )
             else
               ...history.map(
                 (item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: 14),
                   child: TalentaTheme.buildCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                    child: ListTile(
-                      title: Text(
-                        '${item.candidateName} → ${item.topRoleTitle}',
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                      ),
-                      subtitle: Text(
-                        'Skill: ${item.extractedSkills.join(", ")}\nKurang: ${item.missingSkills.isEmpty ? "Zero Gap" : item.missingSkills.join(", ")}',
-                        style: const TextStyle(fontSize: 11, color: TalentaTheme.slate500),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: TalentaTheme.emeraldBg,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '${item.overallMatchScore}%',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12,
-                                color: TalentaTheme.emeraldMatch,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 46,
+                              height: 46,
+                              decoration: const BoxDecoration(
+                                color: TalentaTheme.softTint,
+                                shape: BoxShape.circle,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '${item.overallMatchScore.round()}%',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                  color: TalentaTheme.forestMedium,
+                                ),
                               ),
                             ),
-                          ),
-                          IconButton(
-                            onPressed: () => onDeleteHistory(item),
-                            icon: const Icon(
-                              Icons.delete_outline,
-                              size: 18,
-                              color: TalentaTheme.roseGap,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.topRoleTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                      color: TalentaTheme.forestDark,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    item.candidateName,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: TalentaTheme.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      onTap: () => onRerunHistory(item),
+                            IconButton(
+                              onPressed: () => onDeleteHistory(item),
+                              tooltip: 'Hapus Riwayat',
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                size: 20,
+                                color: TalentaTheme.roseGap,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 14),
+                          child: Divider(height: 1, color: TalentaTheme.dividerSoft),
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.check_circle_outline_rounded,
+                                    size: 15,
+                                    color: TalentaTheme.forestMedium,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      '${item.extractedSkills.length} Skill Terdeteksi',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: TalentaTheme.textMuted,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    item.missingSkills.isEmpty
+                                        ? Icons.verified_rounded
+                                        : Icons.trending_up_rounded,
+                                    size: 15,
+                                    color: item.missingSkills.isEmpty
+                                        ? TalentaTheme.emeraldMatch
+                                        : TalentaTheme.sysOrange,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      item.missingSkills.isEmpty
+                                          ? 'Zero Gap'
+                                          : '${item.missingSkills.length} Skill Gap',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: item.missingSkills.isEmpty
+                                            ? TalentaTheme.emeraldMatch
+                                            : TalentaTheme.sysOrangeDark,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        DokterianSoftPillButton(
+                          label: 'Detail & Analisis Ulang',
+                          onPressed: () => onRerunHistory(item),
+                        ),
+                      ],
                     ),
                   ),
                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
+import '../../widgets/dokterian_components.dart';
 import 'candidate_shared_widgets.dart';
 import 'cv_wizard_cards.dart';
 
@@ -23,6 +24,7 @@ class CvWizardTab extends StatelessWidget {
   final VoidCallback onAddManualSkill;
   final void Function(double value) onAlphaChanged;
   final VoidCallback onRunAnalysis;
+  final void Function(int tabIndex)? onQuickNavigate;
 
   const CvWizardTab({
     super.key,
@@ -45,58 +47,58 @@ class CvWizardTab extends StatelessWidget {
     required this.onAddManualSkill,
     required this.onAlphaChanged,
     required this.onRunAnalysis,
+    this.onQuickNavigate,
   });
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TalentaTheme.buildHeroBanner(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withAlpha(26),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'Hybrid NLP • Privasi PII Terlindungi',
-                    style: TextStyle(
-                      color: TalentaTheme.limeAccent,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Cek Kecocokan CV & Temukan Pelatihan Gratis',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w800,
-                    height: 1.25,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Unggah CV PDF atau gunakan sampel 1-klik di bawah ini.',
-                  style: TextStyle(
-                    color: TalentaTheme.sidebarMuted,
-                    fontSize: 11.5,
-                  ),
-                ),
-              ],
-            ),
+          DokterianFeaturedCard(
+            leadingIcon: Icons.auto_awesome_rounded,
+            title: selectedFileName ?? 'Analisis CV & Karier AI',
+            subtitle: selectedFileName != null
+                ? 'Dokumen siap • ${selectedFileSizeKb ?? 0} KB'
+                : 'Hybrid NLP • Privasi PII Terlindungi',
+            metaLeftIcon: Icons.verified_rounded,
+            metaLeftText: '${editableSkills.length} Skill Terdaftar',
+            metaRightIcon: Icons.tune_rounded,
+            metaRightText: 'Bobot α ${(alphaWeight * 100).round()}%',
+            onTap: isAnalyzing ? null : onPickPdf,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
+          DokterianQuickActionRow(
+            items: [
+              QuickActionItem(
+                icon: Icons.upload_file_rounded,
+                label: 'Unggah CV',
+                onTap: () {
+                  if (!isAnalyzing) onPickPdf();
+                },
+              ),
+              QuickActionItem(
+                icon: Icons.workspace_premium_rounded,
+                label: 'Karier',
+                onTap: () => onQuickNavigate?.call(1),
+              ),
+              QuickActionItem(
+                icon: Icons.menu_book_rounded,
+                label: 'Kursus',
+                onTap: () => onQuickNavigate?.call(2),
+              ),
+              QuickActionItem(
+                icon: Icons.history_rounded,
+                label: 'Riwayat',
+                onTap: () => onQuickNavigate?.call(3),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
           const StepTrackerBanner(activeStep: 2),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
           if (errorMessage != null) ...[
             Container(

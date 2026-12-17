@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../models/talenta_models.dart';
 import '../services/api_service.dart';
+import '../widgets/dokterian_components.dart';
 import '../widgets/profile_settings_sheet.dart';
 import 'admin/courses_crud_tab.dart';
 import 'admin/hrd_analytics_tab.dart';
@@ -166,126 +167,102 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
         : (_selectedIndex > 2 ? 0 : _selectedIndex);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
           children: [
-            const SparkAsteriskWidget(size: 22, color: TalentaTheme.limeAccent),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Panel Manajemen HRD & Admin',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    '${widget.currentUser.fullName} • ${isAdmin ? "Mode Admin Sistem" : "Mode Manajer HRD"}',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: TalentaTheme.limeAccent),
-                  ),
-                ],
+            DokterianGreetingHeader(
+              greeting: 'Halo,',
+              displayName: widget.currentUser.fullName,
+              roleBadge: isAdmin ? 'Admin Sistem' : 'Manajer HRD',
+              onRefreshTap: _refreshAllData,
+              onProfileTap: () => showProfileSettingsSheet(
+                context,
+                currentUser: widget.currentUser,
+                onProfileUpdated: widget.onUserUpdated,
               ),
+              onLogoutTap: () async => widget.onLogout(),
+            ),
+            Expanded(
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : IndexedStack(
+                      index: safeIndex,
+                      children: [
+                        HrdAnalyticsTab(
+                          stats: _stats,
+                          topMissingSkills: _topMissingSkills,
+                          recentEvaluations: _recentEvaluations,
+                          loadError: _loadError,
+                          onRefresh: _refreshAllData,
+                        ),
+                        RolesCrudTab(
+                          roles: _roles,
+                          loadError: _loadError,
+                          onRefresh: _refreshAllData,
+                          onConfirmDelete: _confirmDelete,
+                          onShowSnack: _showSnack,
+                        ),
+                        CoursesCrudTab(
+                          courses: _courses,
+                          loadError: _loadError,
+                          onRefresh: _refreshAllData,
+                          onConfirmDelete: _confirmDelete,
+                          onShowSnack: _showSnack,
+                        ),
+                        if (isAdmin)
+                          TaxonomyCrudTab(
+                            taxonomies: _taxonomies,
+                            loadError: _loadError,
+                            onRefresh: _refreshAllData,
+                            onConfirmDelete: _confirmDelete,
+                            onShowSnack: _showSnack,
+                          ),
+                        if (isAdmin)
+                          UsersCrudTab(
+                            currentUser: widget.currentUser,
+                            users: _users,
+                            loadError: _loadError,
+                            onRefresh: _refreshAllData,
+                            onConfirmDelete: _confirmDelete,
+                            onShowSnack: _showSnack,
+                          ),
+                      ],
+                    ),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            onPressed: () => showProfileSettingsSheet(
-              context,
-              currentUser: widget.currentUser,
-              onProfileUpdated: widget.onUserUpdated,
-            ),
-            tooltip: 'Profil & Ganti Sandi',
-            icon: const Icon(Icons.manage_accounts_rounded, size: 22),
-          ),
-          IconButton(
-            onPressed: _refreshAllData,
-            tooltip: 'Muat Ulang Data',
-            icon: const Icon(Icons.refresh_rounded, size: 20),
-          ),
-          IconButton(
-            onPressed: () async => widget.onLogout(),
-            tooltip: 'Keluar / Ganti Akun',
-            icon: const Icon(Icons.logout_rounded, color: TalentaTheme.limeAccent),
-          ),
-        ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : IndexedStack(
-              index: safeIndex,
-              children: [
-                HrdAnalyticsTab(
-                  stats: _stats,
-                  topMissingSkills: _topMissingSkills,
-                  recentEvaluations: _recentEvaluations,
-                  loadError: _loadError,
-                  onRefresh: _refreshAllData,
-                ),
-                RolesCrudTab(
-                  roles: _roles,
-                  loadError: _loadError,
-                  onRefresh: _refreshAllData,
-                  onConfirmDelete: _confirmDelete,
-                  onShowSnack: _showSnack,
-                ),
-                CoursesCrudTab(
-                  courses: _courses,
-                  loadError: _loadError,
-                  onRefresh: _refreshAllData,
-                  onConfirmDelete: _confirmDelete,
-                  onShowSnack: _showSnack,
-                ),
-                if (isAdmin)
-                  TaxonomyCrudTab(
-                    taxonomies: _taxonomies,
-                    loadError: _loadError,
-                    onRefresh: _refreshAllData,
-                    onConfirmDelete: _confirmDelete,
-                    onShowSnack: _showSnack,
-                  ),
-                if (isAdmin)
-                  UsersCrudTab(
-                    currentUser: widget.currentUser,
-                    users: _users,
-                    loadError: _loadError,
-                    onRefresh: _refreshAllData,
-                    onConfirmDelete: _confirmDelete,
-                    onShowSnack: _showSnack,
-                  ),
-              ],
-            ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: DokterianBottomNavBar(
         selectedIndex: safeIndex,
         onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.bar_chart_outlined),
-            selectedIcon: const Icon(Icons.bar_chart_rounded),
+        items: [
+          DokterianNavItem(
+            icon: Icons.bar_chart_outlined,
+            activeIcon: Icons.bar_chart_rounded,
             label: isAdmin ? 'Analitik' : 'Analitik HRD',
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.work_outline_rounded),
-            selectedIcon: const Icon(Icons.work_rounded),
+          DokterianNavItem(
+            icon: Icons.work_outline_rounded,
+            activeIcon: Icons.work_rounded,
             label: 'Jabatan (${_roles.length})',
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.menu_book_outlined),
-            selectedIcon: const Icon(Icons.menu_book_rounded),
+          DokterianNavItem(
+            icon: Icons.menu_book_outlined,
+            activeIcon: Icons.menu_book_rounded,
             label: 'Kursus (${_courses.length})',
           ),
           if (isAdmin)
-            NavigationDestination(
-              icon: const Icon(Icons.spellcheck_rounded),
-              selectedIcon: const Icon(Icons.spellcheck_rounded),
+            DokterianNavItem(
+              icon: Icons.spellcheck_rounded,
+              activeIcon: Icons.spellcheck_rounded,
               label: 'Kamus (${_taxonomies.length})',
             ),
           if (isAdmin)
-            NavigationDestination(
-              icon: const Icon(Icons.people_outline_rounded),
-              selectedIcon: const Icon(Icons.people_rounded),
+            DokterianNavItem(
+              icon: Icons.people_outline_rounded,
+              activeIcon: Icons.people_rounded,
               label: 'Akun (${_users.length})',
             ),
         ],

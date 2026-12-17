@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../models/talenta_models.dart';
 import '../services/api_service.dart';
+import '../widgets/dokterian_components.dart';
 import '../widgets/profile_settings_sheet.dart';
 import 'candidate/candidate_shared_widgets.dart';
 import 'candidate/career_results_tab.dart';
@@ -287,141 +288,123 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
           children: [
-            const SparkAsteriskWidget(size: 22, color: TalentaTheme.limeAccent),
-            const SizedBox(width: 10),
+            DokterianGreetingHeader(
+              greeting: 'Halo,',
+              displayName: widget.currentUser.fullName,
+              roleBadge: 'Kandidat',
+              onProfileTap: () => showProfileSettingsSheet(
+                context,
+                currentUser: widget.currentUser,
+                onProfileUpdated: widget.onUserUpdated,
+              ),
+              onLogoutTap: () async => widget.onLogout(),
+            ),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: IndexedStack(
+                index: _selectedIndex,
                 children: [
-                  Text(
-                    'Halo, ${widget.currentUser.fullName}',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  CvWizardTab(
+                    candidateName: _candidateName,
+                    selectedFileName: _selectedFileName,
+                    selectedFileSizeKb: _selectedFileSizeKb,
+                    editableSkills: _editableSkills,
+                    alphaWeight: _alphaWeight,
+                    isAnalyzing: _isAnalyzing,
+                    isScannedWarn: _analysisResult?.isScannedPdf == true,
+                    noticeMessage: _noticeMessage,
+                    errorMessage: _errorMessage,
+                    newSkillCtrl: _newSkillCtrl,
+                    demoPresets: kCandidateDemoPresets,
+                    onDismissError: () => setState(() => _errorMessage = null),
+                    onRetryAnalyze: () => _runSkillsAnalysis(jumpToResults: true),
+                    onSelectPreset: (preset) {
+                      setState(() {
+                        _candidateName = preset['name'] as String;
+                        _editableSkills = List<String>.from(preset['skills'] as List);
+                        _selectedFileName = null;
+                      });
+                      _runSkillsAnalysis(jumpToResults: true);
+                    },
+                    onPickPdf: _pickAndUploadPdf,
+                    onRemoveSkill: (skill) => setState(() => _editableSkills.remove(skill)),
+                    onAddManualSkill: _addManualSkill,
+                    onAlphaChanged: (val) => setState(() => _alphaWeight = val),
+                    onRunAnalysis: () => _runSkillsAnalysis(jumpToResults: true),
+                    onQuickNavigate: (tabIdx) => setState(() => _selectedIndex = tabIdx),
                   ),
-                  const Text(
-                    'TALENTA • Portal Kandidat & Analisis CV',
-                    style: TextStyle(fontSize: 11, color: TalentaTheme.limeAccent),
+                  CareerResultsTab(
+                    analysisResult: _analysisResult,
+                    alphaWeight: _alphaWeight,
+                    showAiFormula: _showAiFormula,
+                    onToggleAiFormula: () => setState(() => _showAiFormula = !_showAiFormula),
+                    onGoToWizard: () => setState(() => _selectedIndex = 0),
+                    onLearnMissingSkill: (skill) {
+                      _catalogSearchCtrl.text = skill;
+                      setState(() {
+                        _exploreSubTab = 0;
+                        _selectedIndex = 2;
+                      });
+                    },
+                    onOpenIdpSheet: (res, topRole) => showIdpPlanSheet(
+                      context,
+                      result: res,
+                      topRole: topRole,
+                    ),
+                  ),
+                  ExploreTab(
+                    exploreSubTab: _exploreSubTab,
+                    courses: _courses,
+                    roles: _roles,
+                    catalogSearchCtrl: _catalogSearchCtrl,
+                    onRefresh: _loadInitialData,
+                    onSubTabChanged: (sub) => setState(() => _exploreSubTab = sub),
+                    onSearchChanged: () => setState(() {}),
+                  ),
+                  HistoryTab(
+                    history: _history,
+                    onRefresh: _loadInitialData,
+                    onDeleteHistory: _confirmDeleteHistory,
+                    onRerunHistory: (item) {
+                      setState(() {
+                        _candidateName = item.candidateName;
+                        _editableSkills = List.from(item.extractedSkills);
+                      });
+                      _runSkillsAnalysis(jumpToResults: true);
+                    },
                   ),
                 ],
               ),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            onPressed: () => showProfileSettingsSheet(
-              context,
-              currentUser: widget.currentUser,
-              onProfileUpdated: widget.onUserUpdated,
-            ),
-            tooltip: 'Profil & Ganti Sandi',
-            icon: const Icon(Icons.manage_accounts_rounded, size: 22),
-          ),
-          IconButton(
-            onPressed: () async => widget.onLogout(),
-            tooltip: 'Keluar / Ganti Akun',
-            icon: const Icon(Icons.logout_rounded, color: TalentaTheme.limeAccent),
-          ),
-        ],
       ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: [
-          CvWizardTab(
-            candidateName: _candidateName,
-            selectedFileName: _selectedFileName,
-            selectedFileSizeKb: _selectedFileSizeKb,
-            editableSkills: _editableSkills,
-            alphaWeight: _alphaWeight,
-            isAnalyzing: _isAnalyzing,
-            isScannedWarn: _analysisResult?.isScannedPdf == true,
-            noticeMessage: _noticeMessage,
-            errorMessage: _errorMessage,
-            newSkillCtrl: _newSkillCtrl,
-            demoPresets: kCandidateDemoPresets,
-            onDismissError: () => setState(() => _errorMessage = null),
-            onRetryAnalyze: () => _runSkillsAnalysis(jumpToResults: true),
-            onSelectPreset: (preset) {
-              setState(() {
-                _candidateName = preset['name'] as String;
-                _editableSkills = List<String>.from(preset['skills'] as List);
-                _selectedFileName = null;
-              });
-              _runSkillsAnalysis(jumpToResults: true);
-            },
-            onPickPdf: _pickAndUploadPdf,
-            onRemoveSkill: (skill) => setState(() => _editableSkills.remove(skill)),
-            onAddManualSkill: _addManualSkill,
-            onAlphaChanged: (val) => setState(() => _alphaWeight = val),
-            onRunAnalysis: () => _runSkillsAnalysis(jumpToResults: true),
-          ),
-          CareerResultsTab(
-            analysisResult: _analysisResult,
-            alphaWeight: _alphaWeight,
-            showAiFormula: _showAiFormula,
-            onToggleAiFormula: () => setState(() => _showAiFormula = !_showAiFormula),
-            onGoToWizard: () => setState(() => _selectedIndex = 0),
-            onLearnMissingSkill: (skill) {
-              _catalogSearchCtrl.text = skill;
-              setState(() {
-                _exploreSubTab = 0;
-                _selectedIndex = 2;
-              });
-            },
-            onOpenIdpSheet: (res, topRole) => showIdpPlanSheet(
-              context,
-              result: res,
-              topRole: topRole,
-            ),
-          ),
-          ExploreTab(
-            exploreSubTab: _exploreSubTab,
-            courses: _courses,
-            roles: _roles,
-            catalogSearchCtrl: _catalogSearchCtrl,
-            onRefresh: _loadInitialData,
-            onSubTabChanged: (sub) => setState(() => _exploreSubTab = sub),
-            onSearchChanged: () => setState(() {}),
-          ),
-          HistoryTab(
-            history: _history,
-            onRefresh: _loadInitialData,
-            onDeleteHistory: _confirmDeleteHistory,
-            onRerunHistory: (item) {
-              setState(() {
-                _candidateName = item.candidateName;
-                _editableSkills = List.from(item.extractedSkills);
-              });
-              _runSkillsAnalysis(jumpToResults: true);
-            },
-          ),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: DokterianBottomNavBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.upload_file_outlined),
-            selectedIcon: Icon(Icons.upload_file_rounded),
-            label: 'Beranda & CV',
+        items: const [
+          DokterianNavItem(
+            icon: Icons.home_outlined,
+            activeIcon: Icons.home_rounded,
+            label: 'Beranda',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.workspace_premium_outlined),
-            selectedIcon: Icon(Icons.workspace_premium_rounded),
-            label: 'Hasil Karier',
+          DokterianNavItem(
+            icon: Icons.workspace_premium_outlined,
+            activeIcon: Icons.workspace_premium_rounded,
+            label: 'Karier',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore_rounded),
+          DokterianNavItem(
+            icon: Icons.explore_outlined,
+            activeIcon: Icons.explore_rounded,
             label: 'Eksplorasi',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history_rounded),
+          DokterianNavItem(
+            icon: Icons.history_outlined,
+            activeIcon: Icons.history_rounded,
             label: 'Riwayat',
           ),
         ],

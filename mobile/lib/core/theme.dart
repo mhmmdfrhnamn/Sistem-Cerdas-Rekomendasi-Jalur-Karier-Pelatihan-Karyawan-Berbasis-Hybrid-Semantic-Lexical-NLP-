@@ -14,6 +14,9 @@ class TalentaTheme {
   static const Color limeHover = Color(0xFFC1F824);
   static const Color sagePromo = Color(0xFFE2E8DF);
   static const Color canvasBg = Color(0xFFF4F6F5);
+  static const Color softSurface = Color(0xFFF6F8F7);
+  static const Color softTint = Color(0x16072F1F);
+  static const Color dividerSoft = Color(0xFFF0F4F2);
 
   static const Color textMain = Color(0xFF0B130F);
   static const Color textMuted = Color(0xFF6C7E75);
@@ -76,14 +79,14 @@ class TalentaTheme {
     );
   }
 
-  /// Spark Card Helper (20px-24px radius, crisp #E9EFEF hairline, subtle editorial depth)
+  /// Dokterian-inspired Elevated White Card using TALENTA Forest/Sage palette
   static Widget buildCard({
     required Widget child,
-    EdgeInsetsGeometry padding = const EdgeInsets.all(16),
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
     EdgeInsetsGeometry? margin,
-    Color borderColor = borderLight,
+    Color borderColor = dividerSoft,
     double borderWidth = 1.0,
-    double radius = 20.0,
+    double radius = 14.0,
     Color color = Colors.white,
   }) {
     return Container(
@@ -94,9 +97,9 @@ class TalentaTheme {
         border: Border.all(color: borderColor, width: borderWidth),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0A0B130F),
-            blurRadius: 24,
-            offset: Offset(0, 8),
+            color: Color(0x11051C12),
+            blurRadius: 20,
+            offset: Offset(2, 10),
           ),
         ],
       ),
@@ -107,11 +110,11 @@ class TalentaTheme {
     );
   }
 
-  /// Signature Spark Admin Dark Forest Hero Banner with oversized 6-pointed Lime Asterisk
+  /// Dokterian-inspired Solid Accent Hero Card with TALENTA Forest Green & Lime Asterisk
   static Widget buildHeroBanner({
     required Widget child,
-    EdgeInsetsGeometry padding = const EdgeInsets.all(18),
-    double radius = 22.0,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(20),
+    double radius = 14.0,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -119,8 +122,8 @@ class TalentaTheme {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x26051C12),
-            blurRadius: 22,
+            color: Color(0x24072F1F),
+            blurRadius: 20,
             offset: Offset(0, 10),
           ),
         ],
@@ -129,11 +132,11 @@ class TalentaTheme {
       child: Stack(
         children: [
           const Positioned(
-            right: -24,
-            bottom: -24,
+            right: -28,
+            bottom: -28,
             child: Opacity(
-              opacity: 0.92,
-              child: SparkAsteriskWidget(size: 112, color: limeAccent),
+              opacity: 0.16,
+              child: SparkAsteriskWidget(size: 118, color: limeAccent),
             ),
           ),
           Padding(
@@ -148,7 +151,7 @@ class TalentaTheme {
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
-      scaffoldBackgroundColor: canvasBg,
+      scaffoldBackgroundColor: Colors.white,
       colorScheme: ColorScheme.fromSeed(
         seedColor: forestMedium,
         primary: forestMedium,
@@ -156,34 +159,35 @@ class TalentaTheme {
         surface: Colors.white,
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: forestDark,
-        foregroundColor: Colors.white,
+        backgroundColor: Colors.white,
+        foregroundColor: forestDark,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: forestDark,
-        indicatorColor: limeAccent,
+        backgroundColor: Colors.white,
+        indicatorColor: softTint,
         surfaceTintColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return const TextStyle(
-              color: limeAccent,
-              fontSize: 11,
+              color: forestMedium,
+              fontSize: 11.5,
               fontWeight: FontWeight.w800,
             );
           }
           return const TextStyle(
-            color: sidebarMuted,
+            color: textMuted,
             fontSize: 11,
             fontWeight: FontWeight.w600,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: forestDark, size: 22);
+            return const IconThemeData(color: forestMedium, size: 22);
           }
-          return const IconThemeData(color: sidebarMuted, size: 22);
+          return const IconThemeData(color: textMuted, size: 22);
         }),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -191,9 +195,9 @@ class TalentaTheme {
           backgroundColor: forestMedium,
           foregroundColor: Colors.white,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(100),
           ),
           textStyle: const TextStyle(
             fontWeight: FontWeight.w700,
@@ -204,28 +208,28 @@ class TalentaTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: forestMedium,
-          side: const BorderSide(color: forestMedium),
+          side: const BorderSide(color: borderLight),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(100),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: canvasBg,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        fillColor: softSurface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: borderLight),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: borderLight),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: forestMedium, width: 1.6),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: forestMedium, width: 1.4),
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme.dart';
 import '../../models/talenta_models.dart';
+import '../../widgets/dokterian_components.dart';
 
 /// Preset sampel profil 1-klik untuk simulasi cepat di portal kandidat.
 const List<Map<String, dynamic>> kCandidateDemoPresets = [
@@ -39,13 +40,10 @@ class StepTrackerBanner extends StatelessWidget {
     final isDoneOrActive = num <= activeStep;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
         decoration: BoxDecoration(
-          color: isDoneOrActive ? TalentaTheme.skyLight : Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isDoneOrActive ? TalentaTheme.skyPrimary : TalentaTheme.slate200,
-          ),
+          color: isDoneOrActive ? TalentaTheme.softTint : TalentaTheme.softSurface,
+          borderRadius: BorderRadius.circular(100),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -53,7 +51,7 @@ class StepTrackerBanner extends StatelessWidget {
             CircleAvatar(
               radius: 9,
               backgroundColor:
-                  isDoneOrActive ? TalentaTheme.skyPrimary : TalentaTheme.slate400,
+                  isDoneOrActive ? TalentaTheme.forestMedium : TalentaTheme.sidebarMuted,
               child: Text(
                 '$num',
                 style: const TextStyle(
@@ -71,7 +69,7 @@ class StepTrackerBanner extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
-                  color: isDoneOrActive ? TalentaTheme.slateNavy : TalentaTheme.slate500,
+                  color: isDoneOrActive ? TalentaTheme.forestMedium : TalentaTheme.textMuted,
                 ),
               ),
             ),
@@ -95,7 +93,7 @@ class StepTrackerBanner extends StatelessWidget {
   }
 }
 
-/// Kartu modul kursus pelatihan (digunakan bersama di Hasil Karier & Eksplorasi).
+/// Kartu modul kursus pelatihan bergaya Dokterian (Schedule Card).
 class CourseCardTile extends StatelessWidget {
   final CourseModel course;
 
@@ -103,71 +101,120 @@ class CourseCardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: TalentaTheme.alabasterBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: TalentaTheme.slate200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: TalentaTheme.skyLight,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'Fokus: ${course.targetSkill}',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: TalentaTheme.skyPrimary,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TalentaTheme.buildCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: const BoxDecoration(
+                    color: TalentaTheme.softSurface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.school_rounded,
+                    color: TalentaTheme.forestMedium,
+                    size: 22,
                   ),
                 ),
-              ),
-              Text(
-                '${course.platform} • ${course.durationHours} Jam',
-                style: const TextStyle(fontSize: 10.5, color: TalentaTheme.slate500),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            course.title,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 12.5,
-              color: TalentaTheme.slateNavy,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        course.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
+                          color: TalentaTheme.forestDark,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${course.platform} • ${course.level}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: TalentaTheme.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: InkWell(
-              onTap: () async {
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Divider(height: 1, color: TalentaTheme.dividerSoft),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome_outlined,
+                        size: 15,
+                        color: TalentaTheme.forestMedium,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Fokus: ${course.targetSkill}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: TalentaTheme.textMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.schedule_rounded,
+                      size: 15,
+                      color: TalentaTheme.sysOrange,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${course.durationHours} Jam',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: TalentaTheme.sysOrangeDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            DokterianSoftPillButton(
+              label: 'Mulai Belajar Gratis',
+              icon: Icons.open_in_new_rounded,
+              onPressed: () async {
                 final uri = Uri.tryParse(course.courseUrl);
                 if (uri != null) {
                   await launchUrl(uri, mode: LaunchMode.externalApplication);
                 }
               },
-              child: const Text(
-                'Mulai Belajar Gratis ↗',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: TalentaTheme.skyPrimary,
-                ),
-              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
