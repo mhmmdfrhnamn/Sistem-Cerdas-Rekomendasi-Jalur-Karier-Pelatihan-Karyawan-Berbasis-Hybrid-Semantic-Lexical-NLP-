@@ -8,6 +8,7 @@ class ExploreTab extends StatelessWidget {
   final int exploreSubTab;
   final List<CourseModel> courses;
   final List<JobRoleModel> roles;
+  final bool isLoading;
   final TextEditingController catalogSearchCtrl;
   final Future<void> Function() onRefresh;
   final void Function(int subTab) onSubTabChanged;
@@ -18,6 +19,7 @@ class ExploreTab extends StatelessWidget {
     required this.exploreSubTab,
     required this.courses,
     required this.roles,
+    this.isLoading = false,
     required this.catalogSearchCtrl,
     required this.onRefresh,
     required this.onSubTabChanged,
@@ -86,7 +88,9 @@ class ExploreTab extends StatelessWidget {
             ),
             const SizedBox(height: 18),
 
-            if (exploreSubTab == 0)
+            if (isLoading && courses.isEmpty && roles.isEmpty)
+              ...List.generate(3, (_) => const DokterianSkeletonCard())
+            else if (exploreSubTab == 0)
               ...filteredCourses.map((c) => CourseCardTile(course: c))
             else
               ...filteredRoles.map(

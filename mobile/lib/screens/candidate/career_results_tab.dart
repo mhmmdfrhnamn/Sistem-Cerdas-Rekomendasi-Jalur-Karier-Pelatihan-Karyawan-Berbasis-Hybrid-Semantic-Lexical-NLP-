@@ -31,28 +31,28 @@ class CareerResultsTab extends StatelessWidget {
     final result = analysisResult;
     if (result == null) {
       return SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const StepTrackerBanner(activeStep: 1),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             TalentaTheme.buildCard(
-              radius: 24,
+              radius: 16,
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
               child: Column(
                 children: [
                   Container(
                     width: 64,
                     height: 64,
-                    decoration: BoxDecoration(
-                      color: TalentaTheme.forestDark,
-                      borderRadius: BorderRadius.circular(20),
+                    decoration: const BoxDecoration(
+                      color: TalentaTheme.softTint,
+                      shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.workspace_premium_outlined,
-                      color: TalentaTheme.limeAccent,
-                      size: 32,
+                      color: TalentaTheme.forestMedium,
+                      size: 30,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -104,7 +104,7 @@ class CareerResultsTab extends StatelessWidget {
     final pii = result.piiRedactedStats;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

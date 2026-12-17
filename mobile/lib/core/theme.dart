@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Unified Spark Admin v1.0.0 Design System for TALENTA Mobile Flutter
 /// 100% Synchronized with Web React (Forest Green #051C12, Forest Mid #072F1F,
@@ -149,7 +150,7 @@ class TalentaTheme {
   }
 
   static ThemeData get lightTheme {
-    return ThemeData(
+    final baseTheme = ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: Colors.white,
       colorScheme: ColorScheme.fromSeed(
@@ -158,6 +159,10 @@ class TalentaTheme {
         secondary: limeAccent,
         surface: Colors.white,
       ),
+    );
+    return baseTheme.copyWith(
+      textTheme: GoogleFonts.poppinsTextTheme(baseTheme.textTheme),
+      primaryTextTheme: GoogleFonts.poppinsTextTheme(baseTheme.primaryTextTheme),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
         foregroundColor: forestDark,

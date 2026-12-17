@@ -5,6 +5,7 @@ import '../../widgets/dokterian_components.dart';
 
 class HistoryTab extends StatelessWidget {
   final List<AnalysisHistoryModel> history;
+  final bool isLoading;
   final Future<void> Function() onRefresh;
   final void Function(AnalysisHistoryModel item) onDeleteHistory;
   final void Function(AnalysisHistoryModel item) onRerunHistory;
@@ -12,6 +13,7 @@ class HistoryTab extends StatelessWidget {
   const HistoryTab({
     super.key,
     required this.history,
+    this.isLoading = false,
     required this.onRefresh,
     required this.onDeleteHistory,
     required this.onRerunHistory,
@@ -27,29 +29,21 @@ class HistoryTab extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Riwayat Analisis Karier Saya',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: TalentaTheme.forestDark,
-                  ),
+            DokterianSectionHeader(
+              title: 'Riwayat Analisis Karier Saya',
+              trailing: IconButton(
+                onPressed: onRefresh,
+                icon: const Icon(
+                  Icons.refresh_rounded,
+                  size: 20,
+                  color: TalentaTheme.textMuted,
                 ),
-                IconButton(
-                  onPressed: onRefresh,
-                  icon: const Icon(
-                    Icons.refresh_rounded,
-                    size: 20,
-                    color: TalentaTheme.textMuted,
-                  ),
-                ),
-              ],
+              ),
             ),
             const SizedBox(height: 10),
-            if (history.isEmpty)
+            if (isLoading && history.isEmpty)
+              ...List.generate(3, (_) => const DokterianSkeletonCard())
+            else if (history.isEmpty)
               TalentaTheme.buildCard(
                 padding: const EdgeInsets.all(24),
                 child: const Text(

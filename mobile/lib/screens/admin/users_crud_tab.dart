@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../models/talenta_models.dart';
 import '../../services/api_service.dart';
+import '../../widgets/dokterian_components.dart';
 
 class UsersCrudTab extends StatefulWidget {
   final UserProfile currentUser;
@@ -188,38 +189,18 @@ class _UsersCrudTabState extends State<UsersCrudTab> {
       onRefresh: widget.onRefresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Manajemen Pengguna (${widget.users.length})',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: TalentaTheme.slateNavy,
-                        ),
-                      ),
-                      const Text(
-                        'Buat akun HRD/Admin resmi & atur peran RBAC',
-                        style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
-                      ),
-                    ],
-                  ),
-                ),
-                ElevatedButton.icon(
-                  onPressed: _showCreateUserDialog,
-                  icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
-                  label: const Text('Tambah'),
-                ),
-              ],
+            DokterianSectionHeader(
+              title: 'Manajemen Pengguna (${widget.users.length})',
+              subtitle: 'Buat akun HRD/Admin resmi & atur peran RBAC',
+              trailing: ElevatedButton.icon(
+                onPressed: _showCreateUserDialog,
+                icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
+                label: const Text('Tambah'),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(

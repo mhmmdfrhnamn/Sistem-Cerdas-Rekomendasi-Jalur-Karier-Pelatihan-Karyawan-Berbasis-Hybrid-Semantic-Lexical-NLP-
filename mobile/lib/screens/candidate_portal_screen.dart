@@ -41,6 +41,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
   List<String> _editableSkills = [];
   double _alphaWeight = 0.6;
   bool _isAnalyzing = false;
+  bool _isInitialLoading = true;
   bool _showAiFormula = false;
   String? _noticeMessage;
   String? _errorMessage;
@@ -118,6 +119,10 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
       }
     } catch (e) {
       debugPrint('[CandidatePortal] Gagal memuat data awal: $e');
+    } finally {
+      if (mounted && _isInitialLoading) {
+        setState(() => _isInitialLoading = false);
+      }
     }
   }
 
@@ -362,6 +367,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
                     exploreSubTab: _exploreSubTab,
                     courses: _courses,
                     roles: _roles,
+                    isLoading: _isInitialLoading,
                     catalogSearchCtrl: _catalogSearchCtrl,
                     onRefresh: _loadInitialData,
                     onSubTabChanged: (sub) => setState(() => _exploreSubTab = sub),
@@ -369,6 +375,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
                   ),
                   HistoryTab(
                     history: _history,
+                    isLoading: _isInitialLoading,
                     onRefresh: _loadInitialData,
                     onDeleteHistory: _confirmDeleteHistory,
                     onRerunHistory: (item) {

@@ -184,9 +184,15 @@ class _AdminHrdPortalScreenState extends State<AdminHrdPortalScreen> {
               ),
               onLogoutTap: () async => widget.onLogout(),
             ),
+            if (_isLoading)
+              const LinearProgressIndicator(
+                minHeight: 2.5,
+                backgroundColor: TalentaTheme.softSurface,
+                valueColor: AlwaysStoppedAnimation<Color>(TalentaTheme.forestMedium),
+              ),
             Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
+              child: (_isLoading && _roles.isEmpty && _courses.isEmpty && _recentEvaluations.isEmpty)
+                  ? const DokterianLoadingList(itemCount: 4)
                   : IndexedStack(
                       index: safeIndex,
                       children: [

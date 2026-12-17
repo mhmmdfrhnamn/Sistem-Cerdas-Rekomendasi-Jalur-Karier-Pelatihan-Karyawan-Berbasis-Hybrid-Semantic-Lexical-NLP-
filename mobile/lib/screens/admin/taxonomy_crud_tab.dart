@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../models/talenta_models.dart';
 import '../../services/api_service.dart';
+import '../../widgets/dokterian_components.dart';
 
 class TaxonomyCrudTab extends StatefulWidget {
   final List<SkillTaxonomyModel> taxonomies;
@@ -183,38 +184,18 @@ class _TaxonomyCrudTabState extends State<TaxonomyCrudTab> {
       onRefresh: widget.onRefresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Kamus Kata Kunci & Sinonim (${widget.taxonomies.length})',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: TalentaTheme.slateNavy,
-                        ),
-                      ),
-                      const Text(
-                        'AI mengenali variasi singkatan skill di CV tanpa rumus rumit',
-                        style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
-                      ),
-                    ],
-                  ),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () => _showTaxonomyFormDialog(),
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Tambah'),
-                ),
-              ],
+            DokterianSectionHeader(
+              title: 'Kamus Kata Kunci & Sinonim (${widget.taxonomies.length})',
+              subtitle: 'AI mengenali variasi singkatan skill di CV tanpa rumus rumit',
+              trailing: ElevatedButton.icon(
+                onPressed: () => _showTaxonomyFormDialog(),
+                icon: const Icon(Icons.add, size: 16),
+                label: const Text('Tambah'),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(

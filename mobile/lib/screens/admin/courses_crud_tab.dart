@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../models/talenta_models.dart';
 import '../../services/api_service.dart';
+import '../../widgets/dokterian_components.dart';
 
 class CoursesCrudTab extends StatefulWidget {
   final List<CourseModel> courses;
@@ -206,38 +207,18 @@ class _CoursesCrudTabState extends State<CoursesCrudTab> {
       onRefresh: widget.onRefresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Kelola Katalog Kursus (${widget.courses.length})',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: TalentaTheme.slateNavy,
-                        ),
-                      ),
-                      const Text(
-                        'Tambah, edit, atau hapus modul pelatihan gratis penutup gap',
-                        style: TextStyle(fontSize: 11, color: TalentaTheme.slate500),
-                      ),
-                    ],
-                  ),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () => _showCourseFormDialog(),
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Tambah'),
-                ),
-              ],
+            DokterianSectionHeader(
+              title: 'Kelola Katalog Kursus (${widget.courses.length})',
+              subtitle: 'Tambah, edit, atau hapus modul pelatihan gratis penutup gap',
+              trailing: ElevatedButton.icon(
+                onPressed: () => _showCourseFormDialog(),
+                icon: const Icon(Icons.add, size: 16),
+                label: const Text('Tambah'),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(

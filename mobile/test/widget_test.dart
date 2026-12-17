@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:talenta_mobile/main.dart';
 import 'package:talenta_mobile/models/talenta_models.dart';
 import 'package:talenta_mobile/screens/admin/hrd_analytics_tab.dart';
@@ -10,8 +11,13 @@ import 'package:talenta_mobile/screens/candidate/career_results_tab.dart';
 import 'package:talenta_mobile/screens/candidate/cv_wizard_tab.dart';
 import 'package:talenta_mobile/screens/candidate/explore_tab.dart';
 import 'package:talenta_mobile/screens/candidate/history_tab.dart';
+import 'package:talenta_mobile/widgets/dokterian_components.dart';
 
 void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
   testWidgets('TALENTA v2.0 AuthScreen renders clean manual login & register without demo buttons',
       (WidgetTester tester) async {
     await tester.pumpWidget(
@@ -288,5 +294,83 @@ void main() {
       ),
     );
     expect(deleteBtn.onPressed, isNull);
+  });
+
+  testWidgets('M2 narrow viewport (360x740) renders Dokterian components & skeleton without overflow',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          backgroundColor: Colors.white,
+          body: SafeArea(
+            child: Column(
+              children: [
+                DokterianGreetingHeader(
+                  displayName: 'Andi Pratama Putra',
+                  roleBadge: 'Kandidat',
+                  onProfileTap: () {},
+                  onLogoutTap: () {},
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    children: [
+                      DokterianFeaturedCard(
+                        leadingIcon: Icons.auto_awesome_rounded,
+                        title: 'Analisis CV & Karier AI',
+                        subtitle: 'Hybrid NLP • Privasi PII Terlindungi',
+                        metaLeftIcon: Icons.verified_rounded,
+                        metaLeftText: '6 Skill Terdaftar',
+                        metaRightIcon: Icons.tune_rounded,
+                        metaRightText: 'Bobot α 60%',
+                        onTap: () {},
+                      ),
+                      const SizedBox(height: 16),
+                      DokterianQuickActionRow(
+                        items: [
+                          QuickActionItem(icon: Icons.upload_file_rounded, label: 'Unggah CV', onTap: () {}),
+                          QuickActionItem(icon: Icons.workspace_premium_rounded, label: 'Karier', onTap: () {}),
+                          QuickActionItem(icon: Icons.menu_book_rounded, label: 'Kursus', onTap: () {}),
+                          QuickActionItem(icon: Icons.history_rounded, label: 'Riwayat', onTap: () {}),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const DokterianSectionHeader(
+                        title: 'Daftar Rekomendasi Karier',
+                        subtitle: 'Diproses secara real-time oleh engine Hybrid NLP',
+                      ),
+                      const SizedBox(height: 12),
+                      const DokterianSkeletonCard(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          bottomNavigationBar: DokterianBottomNavBar(
+            selectedIndex: 0,
+            onDestinationSelected: (_) {},
+            items: const [
+              DokterianNavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Beranda'),
+              DokterianNavItem(icon: Icons.workspace_premium_outlined, activeIcon: Icons.workspace_premium_rounded, label: 'Karier'),
+              DokterianNavItem(icon: Icons.explore_outlined, activeIcon: Icons.explore_rounded, label: 'Eksplorasi'),
+              DokterianNavItem(icon: Icons.history_outlined, activeIcon: Icons.history_rounded, label: 'Riwayat'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hi Andi Pratama Putra'), findsOneWidget);
+    expect(find.text('Daftar Rekomendasi Karier'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

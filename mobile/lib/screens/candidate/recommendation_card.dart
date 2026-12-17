@@ -59,63 +59,79 @@ class RecommendationCard extends StatelessWidget {
     final isTop = index == 0;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 14),
       child: TalentaTheme.buildCard(
-        borderColor: isTop ? TalentaTheme.skyPrimary : TalentaTheme.slate200,
-        borderWidth: isTop ? 1.5 : 1.0,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        borderColor: isTop ? TalentaTheme.forestMedium.withAlpha(70) : TalentaTheme.dividerSoft,
+        borderWidth: isTop ? 1.4 : 1.0,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
-                    color: isTop ? TalentaTheme.emeraldMatch : TalentaTheme.slateNavy,
-                    borderRadius: BorderRadius.circular(8),
+                    color: isTop ? TalentaTheme.forestMedium : TalentaTheme.softTint,
+                    shape: BoxShape.circle,
                   ),
+                  alignment: Alignment.center,
                   child: Text(
-                    '#${index + 1} ${isTop ? "Paling Cocok" : "Alternatif"}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: TalentaTheme.emeraldBg,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: TalentaTheme.emeraldBorder),
-                  ),
-                  child: Text(
-                    '${rec.overallMatchPercentage}% Cocok',
-                    style: const TextStyle(
-                      color: TalentaTheme.emeraldMatch,
+                    '${rec.overallMatchPercentage.round()}%',
+                    style: TextStyle(
+                      color: isTop ? TalentaTheme.limeAccent : TalentaTheme.forestMedium,
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,
                     ),
                   ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        rec.roleTitle,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          color: TalentaTheme.forestDark,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${rec.careerLevel} • ${rec.division}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: TalentaTheme.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: isTop ? TalentaTheme.emeraldBg : TalentaTheme.softSurface,
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                  child: Text(
+                    '#${index + 1} ${isTop ? "Terbaik" : "Opsi"}',
+                    style: TextStyle(
+                      color: isTop ? TalentaTheme.emeraldMatch : TalentaTheme.textMuted,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              rec.roleTitle,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: TalentaTheme.slateNavy,
-              ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Divider(height: 1, color: TalentaTheme.dividerSoft),
             ),
-            Text(
-              '${rec.careerLevel} • ${rec.division}',
-              style: const TextStyle(fontSize: 11.5, color: TalentaTheme.slate500),
-            ),
-            const SizedBox(height: 8),
             Text(
               rec.description,
               style: const TextStyle(

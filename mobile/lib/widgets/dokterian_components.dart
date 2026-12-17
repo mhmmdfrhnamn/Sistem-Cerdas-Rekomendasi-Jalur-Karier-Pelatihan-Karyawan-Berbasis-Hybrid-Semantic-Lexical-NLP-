@@ -557,3 +557,148 @@ class DokterianBottomNavBar extends StatelessWidget {
     );
   }
 }
+
+/// Dokterian-style Section Header (Title + optional subtitle + optional trailing action/badge)
+class DokterianSectionHeader extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  const DokterianSectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  color: TalentaTheme.forestDark,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: TalentaTheme.textMuted,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (trailing != null) ...[
+          const SizedBox(width: 10),
+          trailing!,
+        ],
+      ],
+    );
+  }
+}
+
+/// Dokterian-style Skeleton Card Placeholder untuk loading state yang halus
+class DokterianSkeletonCard extends StatelessWidget {
+  final bool showButton;
+
+  const DokterianSkeletonCard({super.key, this.showButton = true});
+
+  Widget _bar({double? width, double height = 12, double radius = 8}) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: TalentaTheme.softSurface,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TalentaTheme.buildCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: const BoxDecoration(
+                    color: TalentaTheme.softSurface,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _bar(width: 160, height: 14),
+                      const SizedBox(height: 8),
+                      _bar(width: 110, height: 11),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Divider(height: 1, color: TalentaTheme.dividerSoft),
+            ),
+            Row(
+              children: [
+                Expanded(child: _bar(height: 11)),
+                const SizedBox(width: 16),
+                Expanded(child: _bar(height: 11)),
+              ],
+            ),
+            if (showButton) ...[
+              const SizedBox(height: 14),
+              _bar(width: double.infinity, height: 38, radius: 100),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Daftar Skeleton Placeholder (pengganti CircularProgressIndicator layar penuh)
+class DokterianLoadingList extends StatelessWidget {
+  final int itemCount;
+
+  const DokterianLoadingList({super.key, this.itemCount = 3});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+      itemCount: itemCount,
+      itemBuilder: (_, __) => const DokterianSkeletonCard(),
+    );
+  }
+}
