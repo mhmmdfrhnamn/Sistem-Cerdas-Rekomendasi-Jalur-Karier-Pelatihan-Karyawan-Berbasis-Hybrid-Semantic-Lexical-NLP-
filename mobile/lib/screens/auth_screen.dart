@@ -217,7 +217,14 @@ class _AuthScreenState extends State<AuthScreen> {
             ElevatedButton(
               onPressed: () async {
                 final newUrl = ctrl.text.trim();
-                if (newUrl.isEmpty) return;
+                final err = ApiService.validateBaseUrl(newUrl);
+                if (err != null) {
+                  setDialogState(() {
+                    pingOk = false;
+                    pingMessage = err;
+                  });
+                  return;
+                }
                 ApiService.setBaseUrl(newUrl);
                 await SessionStorage.saveBaseUrl(ApiService.baseUrl);
                 if (!ctx.mounted) return;

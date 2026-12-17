@@ -46,11 +46,42 @@ class ApiService {
     throw UnauthorizedException(msg);
   }
 
-  static void setBaseUrl(String url) {
-    final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
-    if (cleaned.isNotEmpty) {
-      baseUrl = cleaned;
+  /// Memvalidasi URL Server FastAPI agar wajib memakai skema http/https dengan host valid.
+  /// Mengembalikan null jika valid, atau pesan error berbahasa Indonesia jika tidak valid.
+  static String? validateBaseUrl(String rawUrl) {
+    final cleaned = rawUrl.trim();
+    if (cleaned.isEmpty) {
+      return 'URL Server API tidak boleh kosong.';
     }
+    if (RegExp(r'\s').hasMatch(cleaned)) {
+      return 'URL Server API tidak boleh mengandung spasi.';
+    }
+    final uri = Uri.tryParse(cleaned);
+    if (uri == null || !uri.hasScheme || !uri.hasAuthority || uri.host.trim().isEmpty) {
+      return 'Format URL tidak valid. Contoh: http://127.0.0.1:8000/api';
+    }
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme != 'http' && scheme != 'https') {
+      return 'URL Server wajib menggunakan skema http:// atau https://.';
+    }
+    if (uri.userInfo.isNotEmpty) {
+      return 'URL Server tidak boleh mengandung kredensial (user:pass@).';
+    }
+    if (uri.hasQuery || uri.hasFragment) {
+      return 'Base URL Server tidak boleh mengandung query (?) atau fragment (#).';
+    }
+    if (uri.hasPort && (uri.port < 1 || uri.port > 65535)) {
+      return 'Nomor port pada URL Server tidak valid (1–65535).';
+    }
+    return null;
+  }
+
+  static void setBaseUrl(String url) {
+    final err = validateBaseUrl(url);
+    if (err != null) {
+      throw ArgumentError(err);
+    }
+    baseUrl = url.trim().replaceAll(RegExp(r'/+$'), '');
   }
 
   static Map<String, String> get _headers {
@@ -85,13 +116,20 @@ class ApiService {
           }
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[ApiService] Respons error bukan JSON valid (HTTP ${res.statusCode}): $e');
+    }
     return '$fallback (HTTP ${res.statusCode})';
   }
 
   /// Mengetes koneksi langsung ke root FastAPI (GET /)
   static Future<Map<String, dynamic>> pingServer([String? customApiUrl]) async {
-    final targetApi = (customApiUrl ?? baseUrl).trim().replaceAll(RegExp(r'/+$'), '');
+    final rawTarget = (customApiUrl ?? baseUrl).trim();
+    final validationError = validateBaseUrl(rawTarget);
+    if (validationError != null) {
+      return {'ok': false, 'message': validationError};
+    }
+    final targetApi = rawTarget.replaceAll(RegExp(r'/+$'), '');
     final rootUrl = targetApi.endsWith('/api')
         ? targetApi.substring(0, targetApi.length - 4)
         : targetApi;
@@ -312,7 +350,9 @@ class ApiService {
           final parsed = jsonDecode(res.body) as Map<String, dynamic>;
           final msg = parsed['message']?.toString();
           if (msg != null && msg.isNotEmpty) return msg;
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('[ApiService] Gagal parse pesan delete user: $e');
+        }
       }
       return 'Akun pengguna berhasil dihapus.';
     }
@@ -505,7 +545,9 @@ class ApiService {
           final parsed = jsonDecode(res.body) as Map<String, dynamic>;
           final msg = parsed['message']?.toString();
           if (msg != null && msg.isNotEmpty) return msg;
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('[ApiService] Gagal parse pesan delete role: $e');
+        }
       }
       return 'Posisi jabatan telah dihapus.';
     }

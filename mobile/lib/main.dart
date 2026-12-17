@@ -61,7 +61,7 @@ class _TalentaArchitectMobileAppState extends State<TalentaArchitectMobileApp> {
   Future<void> _restoreSavedSession() async {
     try {
       final savedUrl = await SessionStorage.loadBaseUrl();
-      if (savedUrl != null) {
+      if (savedUrl != null && ApiService.validateBaseUrl(savedUrl) == null) {
         ApiService.setBaseUrl(savedUrl);
       }
 

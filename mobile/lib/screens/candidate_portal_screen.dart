@@ -116,7 +116,9 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
           }
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[CandidatePortal] Gagal memuat data awal: $e');
+    }
   }
 
   Future<void> _pickAndUploadPdf() async {
