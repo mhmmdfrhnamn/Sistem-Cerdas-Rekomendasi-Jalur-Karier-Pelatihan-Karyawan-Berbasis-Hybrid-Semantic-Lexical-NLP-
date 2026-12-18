@@ -154,8 +154,12 @@ export const apiService = {
   },
 
   // === MANAJEMEN PENGGUNA (KHUSUS ADMIN) ===
-  async getUsers(): Promise<UserProfile[]> {
-    const response = await apiClient.get<UserProfile[]>('/auth/users');
+  async getUsers(q?: string, skip?: number, limit?: number): Promise<UserProfile[]> {
+    const params: Record<string, string | number> = {};
+    if (q && q.trim()) params.q = q.trim();
+    if (skip !== undefined) params.skip = skip;
+    if (limit !== undefined) params.limit = limit;
+    const response = await apiClient.get<UserProfile[]>('/auth/users', { params });
     return response.data;
   },
 
@@ -223,7 +227,7 @@ export const apiService = {
   },
 
   async getAnalysisHistory(userId?: string, limit: number = 30): Promise<AnalysisHistoryItem[]> {
-    const params: Record<string, any> = { limit };
+    const params: Record<string, string | number> = { limit };
     if (userId) params.user_id = userId;
     const response = await apiClient.get<AnalysisHistoryItem[]>('/analyze/history', { params });
     return response.data;
@@ -234,10 +238,19 @@ export const apiService = {
   },
 
   // === MASTER POSISI JABATAN (CRUD) ===
-  async getRoles(includeInactive: boolean = false): Promise<JobRole[]> {
-    const response = await apiClient.get<JobRole[]>('/roles', {
-      params: { include_inactive: includeInactive },
-    });
+  async getRoles(
+    includeInactive: boolean = false,
+    q?: string,
+    skip?: number,
+    limit?: number
+  ): Promise<JobRole[]> {
+    const params: Record<string, string | number | boolean> = {
+      include_inactive: includeInactive,
+    };
+    if (q && q.trim()) params.q = q.trim();
+    if (skip !== undefined) params.skip = skip;
+    if (limit !== undefined) params.limit = limit;
+    const response = await apiClient.get<JobRole[]>('/roles', { params });
     return response.data;
   },
 
@@ -264,10 +277,19 @@ export const apiService = {
   },
 
   // === KATALOG KURSUS PELATIHAN (CRUD) ===
-  async getCourses(skill?: string, platform?: string): Promise<Course[]> {
-    const params: Record<string, string> = {};
+  async getCourses(
+    skill?: string,
+    platform?: string,
+    q?: string,
+    skip?: number,
+    limit?: number
+  ): Promise<Course[]> {
+    const params: Record<string, string | number> = {};
     if (skill) params.skill = skill;
     if (platform) params.platform = platform;
+    if (q && q.trim()) params.q = q.trim();
+    if (skip !== undefined) params.skip = skip;
+    if (limit !== undefined) params.limit = limit;
     const response = await apiClient.get<Course[]>('/courses', { params });
     return response.data;
   },
@@ -287,10 +309,17 @@ export const apiService = {
   },
 
   // === KAMUS KATA KUNCI & SINONIM SKILL (CRUD) ===
-  async getTaxonomies(category?: string, search?: string): Promise<SkillTaxonomy[]> {
-    const params: Record<string, string> = {};
+  async getTaxonomies(
+    category?: string,
+    q?: string,
+    skip?: number,
+    limit?: number
+  ): Promise<SkillTaxonomy[]> {
+    const params: Record<string, string | number> = {};
     if (category) params.category = category;
-    if (search) params.search = search;
+    if (q && q.trim()) params.q = q.trim();
+    if (skip !== undefined) params.skip = skip;
+    if (limit !== undefined) params.limit = limit;
     const response = await apiClient.get<SkillTaxonomy[]>('/taxonomies', { params });
     return response.data;
   },

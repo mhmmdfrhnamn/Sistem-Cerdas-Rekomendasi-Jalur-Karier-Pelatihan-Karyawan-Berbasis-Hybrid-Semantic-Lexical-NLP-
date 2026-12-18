@@ -343,3 +343,30 @@ def test_audit_trail_records_crud_and_admin_rbac(client: TestClient):
     assert "X-Total-Count" in r_aud.headers
     actions = {row["action"] for row in r_aud.json() if row["entity_id"] == crs_id}
     assert {"CREATE", "DELETE"}.issubset(actions)
+
+
+
+def test_server_side_search_q_and_filtered_total_count(client: TestClient):
+    """Memverifikasi pencarian server-side (?q=) pada roles, courses, taxonomies, dan users beserta X-Total-Count."""
+    r_roles = client.get("/api/roles?q=Backend&skip=0&limit=5")
+    assert r_roles.status_code == 200
+    roles_data = r_roles.json()
+    assert int(r_roles.headers["X-Total-Count"]) >= len(roles_data) >= 1
+    assert any("backend" in r["title"].lower() for r in roles_data)
+
+    r_courses = client.get("/api/courses?q=Python&skip=0&limit=5")
+    assert r_courses.status_code == 200
+    courses_data = r_courses.json()
+    assert int(r_courses.headers["X-Total-Count"]) >= len(courses_data) >= 1
+
+    r_tax = client.get("/api/taxonomies?q=python&skip=0&limit=5")
+    assert r_tax.status_code == 200
+    tax_data = r_tax.json()
+    assert int(r_tax.headers["X-Total-Count"]) >= len(tax_data) >= 1
+
+    admin_headers = _demo_headers(client, "admin")
+    r_users = client.get("/api/auth/users?q=hrd@talenta.ai&skip=0&limit=5", headers=admin_headers)
+    assert r_users.status_code == 200
+    users_data = r_users.json()
+    assert int(r_users.headers["X-Total-Count"]) == len(users_data) == 1
+    assert users_data[0]["email"] == "hrd@talenta.ai"

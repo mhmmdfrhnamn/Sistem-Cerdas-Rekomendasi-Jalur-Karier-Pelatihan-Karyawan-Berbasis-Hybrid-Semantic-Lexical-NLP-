@@ -1,5 +1,6 @@
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import String, cast, or_
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -15,13 +16,14 @@ router = APIRouter(prefix="/roles", tags=["Master Posisi Jabatan"])
 @router.get("", response_model=List[JobRoleResponse])
 def get_all_roles(
     include_inactive: bool = Query(False, description="Tampilkan juga jabatan non-aktif (Khusus Admin/HRD)"),
+    q: Optional[str] = Query(None, max_length=100, description="Pencarian jabatan, divisi, level, atau skill"),
     skip: int = Query(0, ge=0, description="Jumlah data yang dilewati (offset pagination)"),
     limit: Optional[int] = Query(None, ge=1, le=200, description="Batas jumlah data per halaman (maks 200)"),
     response: Response = None,
     current_user: Optional[User] = Depends(get_optional_current_user),
     db: Session = Depends(get_db)
 ):
-    """Mengambil daftar posisi jabatan dengan dukungan pagination opsional (skip/limit)"""
+    """Mengambil daftar posisi jabatan dengan pencarian server-side (?q=) & pagination opsional"""
     if include_inactive:
         if current_user is None or current_user.role not in ("admin", "hrd"):
             raise HTTPException(
@@ -31,6 +33,19 @@ def get_all_roles(
     query = db.query(JobRole)
     if not include_inactive:
         query = query.filter(JobRole.is_active == True)
+
+    q_val = q.strip() if isinstance(q, str) else ""
+    if q_val:
+        pattern = f"%{q_val}%"
+        query = query.filter(
+            or_(
+                JobRole.title.ilike(pattern),
+                JobRole.division.ilike(pattern),
+                JobRole.career_level.ilike(pattern),
+                JobRole.description.ilike(pattern),
+                cast(JobRole.required_skills, String).ilike(pattern),
+            )
+        )
 
     total_count = query.count()
     if response is not None:

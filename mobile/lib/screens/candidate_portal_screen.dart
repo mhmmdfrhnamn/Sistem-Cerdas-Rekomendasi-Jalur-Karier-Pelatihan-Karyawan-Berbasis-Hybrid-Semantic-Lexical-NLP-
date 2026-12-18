@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +49,8 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
 
   final _newSkillCtrl = TextEditingController();
   final _catalogSearchCtrl = TextEditingController();
+  Timer? _searchDebounce;
+  String _activeCatalogQuery = '';
 
   // Fetched Data & Pagination State
   static const int _pageSize = 20;
@@ -92,9 +95,39 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _newSkillCtrl.dispose();
     _catalogSearchCtrl.dispose();
     super.dispose();
+  }
+
+  void _onCatalogSearchChanged() {
+    setState(() {});
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 320), () {
+      _searchCatalogOnServer(_catalogSearchCtrl.text.trim());
+    });
+  }
+
+  Future<void> _searchCatalogOnServer(String q) async {
+    _activeCatalogQuery = q;
+    try {
+      final results = await Future.wait([
+        ApiService.getCoursesPage(query: q, skip: 0, limit: _pageSize),
+        ApiService.getRolesPage(query: q, skip: 0, limit: _pageSize),
+      ]);
+      if (!mounted || _activeCatalogQuery != q) return;
+      final coursesPage = results[0] as PaginatedResult<CourseModel>;
+      final rolesPage = results[1] as PaginatedResult<JobRoleModel>;
+      setState(() {
+        _courses = coursesPage.items;
+        _coursesTotal = coursesPage.total;
+        _roles = rolesPage.items;
+        _rolesTotal = rolesPage.total;
+      });
+    } catch (e) {
+      debugPrint('[CandidatePortal] Gagal pencarian server-side katalog: $e');
+    }
   }
 
   Future<void> _loadInitialData() async {
@@ -158,6 +191,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
     setState(() => _loadingMoreCourses = true);
     try {
       final page = await ApiService.getCoursesPage(
+        query: _activeCatalogQuery,
         skip: _courses.length,
         limit: _pageSize,
       );
@@ -184,6 +218,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
     setState(() => _loadingMoreRoles = true);
     try {
       final page = await ApiService.getRolesPage(
+        query: _activeCatalogQuery,
         skip: _roles.length,
         limit: _pageSize,
       );
@@ -462,6 +497,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
                         _exploreSubTab = 0;
                         _selectedIndex = 2;
                       });
+                      _searchCatalogOnServer(skill);
                     },
                     onOpenIdpSheet: (res, topRole) => showIdpPlanSheet(
                       context,
@@ -483,7 +519,7 @@ class _CandidatePortalScreenState extends State<CandidatePortalScreen> {
                     catalogSearchCtrl: _catalogSearchCtrl,
                     onRefresh: _loadInitialData,
                     onSubTabChanged: (sub) => setState(() => _exploreSubTab = sub),
-                    onSearchChanged: () => setState(() {}),
+                    onSearchChanged: _onCatalogSearchChanged,
                   ),
                   HistoryTab(
                     history: _history,

@@ -85,10 +85,11 @@ void main() {
       );
     });
 
-    test('getUsersPage sends skip/limit & parses X-Total-Count header', () async {
+    test('getUsersPage sends q, skip, limit & parses X-Total-Count header', () async {
       ApiService.accessToken = 'admin_jwt';
       ApiService.httpClient = MockClient((req) async {
         expect(req.headers['Authorization'], 'Bearer admin_jwt');
+        expect(req.url.queryParameters['q'], 'hrd2');
         expect(req.url.queryParameters['skip'], '25');
         expect(req.url.queryParameters['limit'], '25');
         return http.Response(
@@ -109,7 +110,7 @@ void main() {
         );
       });
 
-      final page = await ApiService.getUsersPage(skip: 25, limit: 25);
+      final page = await ApiService.getUsersPage(query: 'hrd2', skip: 25, limit: 25);
       expect(page.items.length, 1);
       expect(page.total, 40);
       expect(page.hasMore, isTrue);

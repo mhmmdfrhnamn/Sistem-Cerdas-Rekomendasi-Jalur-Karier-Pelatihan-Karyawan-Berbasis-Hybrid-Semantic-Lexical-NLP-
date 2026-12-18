@@ -10,6 +10,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from typing import Deque, Dict, List, Optional, Tuple
 from fastapi import APIRouter, Depends, HTTPException, Header, Query, Request, Response, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.config import SECRET_KEY, is_demo_auth_enabled
@@ -462,14 +463,26 @@ def change_current_user_password(
 
 @router.get("/users", response_model=List[UserResponse])
 def get_all_users(
+    q: Optional[str] = Query(None, max_length=100, description="Pencarian nama, email, peran, atau jabatan pengguna"),
     skip: int = Query(0, ge=0, description="Jumlah data yang dilewati (offset pagination)"),
     limit: Optional[int] = Query(None, ge=1, le=200, description="Batas jumlah pengguna per halaman (maks 200)"),
     response: Response = None,
     db: Session = Depends(get_db),
     _admin: User = Depends(require_roles(["admin"]))
 ):
-    """Daftar seluruh akun pengguna terdaftar dengan pagination opsional (Khusus Admin Sistem)"""
+    """Daftar seluruh akun pengguna terdaftar dengan pencarian (?q=) & pagination opsional (Khusus Admin Sistem)"""
     query = db.query(User)
+    q_val = q.strip() if isinstance(q, str) else ""
+    if q_val:
+        pattern = f"%{q_val}%"
+        query = query.filter(
+            or_(
+                User.full_name.ilike(pattern),
+                User.email.ilike(pattern),
+                User.role.ilike(pattern),
+                User.current_title.ilike(pattern),
+            )
+        )
     total_count = query.count()
     if response is not None:
         response.headers["X-Total-Count"] = str(total_count)

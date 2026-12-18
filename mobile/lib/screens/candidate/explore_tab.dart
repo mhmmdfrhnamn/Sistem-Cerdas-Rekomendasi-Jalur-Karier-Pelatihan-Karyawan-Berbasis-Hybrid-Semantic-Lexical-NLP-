@@ -104,8 +104,7 @@ class ExploreTab extends StatelessWidget {
               ...List.generate(3, (_) => const DokterianSkeletonCard())
             else if (exploreSubTab == 0) ...[
               ...filteredCourses.map((c) => CourseCardTile(course: c)),
-              if (q.isEmpty &&
-                  onLoadMoreCourses != null &&
+              if (onLoadMoreCourses != null &&
                   courses.length < (coursesTotal ?? courses.length))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -229,8 +228,7 @@ class ExploreTab extends StatelessWidget {
                   ),
                 ),
               ),
-              if (q.isEmpty &&
-                  onLoadMoreRoles != null &&
+              if (onLoadMoreRoles != null &&
                   roles.length < (rolesTotal ?? roles.length))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),

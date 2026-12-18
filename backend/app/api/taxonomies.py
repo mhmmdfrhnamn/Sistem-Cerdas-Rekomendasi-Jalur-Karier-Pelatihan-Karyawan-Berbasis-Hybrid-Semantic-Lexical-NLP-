@@ -19,29 +19,31 @@ router = APIRouter(prefix="/taxonomies", tags=["Kamus Kata Kunci & Sinonim Skill
 @router.get("", response_model=List[SkillTaxonomyResponse])
 def get_all_taxonomies(
     category: Optional[str] = Query(None, description="Filter kategori keahlian"),
-    search: Optional[str] = Query(None, description="Cari nama keahlian atau sinonim"),
+    search: Optional[str] = Query(None, description="Cari nama keahlian atau sinonim (alias legacy dari q)"),
+    q: Optional[str] = Query(None, max_length=100, description="Pencarian nama keahlian, kategori, atau sinonim"),
     skip: int = Query(0, ge=0, description="Jumlah data yang dilewati (offset pagination)"),
     limit: Optional[int] = Query(None, ge=1, le=500, description="Batas jumlah data per halaman (maks 500)"),
     response: Response = None,
     db: Session = Depends(get_db)
 ):
-    """Mengambil daftar kamus kata kunci keahlian & sinonimnya dengan pagination opsional"""
+    """Mengambil daftar kamus kata kunci keahlian & sinonimnya dengan pencarian (?q=) & pagination opsional"""
     query = db.query(SkillTaxonomy)
-    if category:
-        query = query.filter(SkillTaxonomy.category.ilike(f"%{category}%"))
+    if isinstance(category, str) and category.strip():
+        query = query.filter(SkillTaxonomy.category.ilike(f"%{category.strip()}%"))
 
     skip_val = skip if isinstance(skip, int) and skip > 0 else 0
     limit_val = limit if isinstance(limit, int) else None
 
-    if search:
+    raw_q = q if isinstance(q, str) and q.strip() else (search if isinstance(search, str) and search.strip() else "")
+    if raw_q:
         items = query.order_by(SkillTaxonomy.canonical_name.asc()).all()
-        q = search.lower().strip()
+        q_lower = raw_q.lower().strip()
         filtered = [
             item
             for item in items
-            if q in item.canonical_name.lower()
-            or q in item.category.lower()
-            or any(q in a.lower() for a in (item.aliases or []))
+            if q_lower in item.canonical_name.lower()
+            or q_lower in item.category.lower()
+            or any(q_lower in a.lower() for a in (item.aliases or []))
         ]
         if response is not None:
             response.headers["X-Total-Count"] = str(len(filtered))

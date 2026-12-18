@@ -311,10 +311,16 @@ class ApiService {
   // 1B. MANAJEMEN PENGGUNA (KHUSUS ADMIN)
   // ===========================================================================
   static Future<PaginatedResult<UserProfile>> getUsersPage({
+    String? query,
     int? skip,
     int? limit,
   }) async {
-    final uri = _buildPaginatedUri('/auth/users', skip: skip, limit: limit);
+    final uri = _buildPaginatedUri(
+      '/auth/users',
+      skip: skip,
+      limit: limit,
+      extraQuery: (query != null && query.trim().isNotEmpty) ? {'q': query.trim()} : null,
+    );
     final res = await httpClient
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
@@ -532,10 +538,16 @@ class ApiService {
   // 3. MASTER POSISI JABATAN (FULL CRUD)
   // ===========================================================================
   static Future<PaginatedResult<JobRoleModel>> getRolesPage({
+    String? query,
     int? skip,
     int? limit,
   }) async {
-    final uri = _buildPaginatedUri('/roles', skip: skip, limit: limit);
+    final uri = _buildPaginatedUri(
+      '/roles',
+      skip: skip,
+      limit: limit,
+      extraQuery: (query != null && query.trim().isNotEmpty) ? {'q': query.trim()} : null,
+    );
     final res = await httpClient
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
@@ -642,10 +654,16 @@ class ApiService {
   // 4. KATALOG KURSUS PELATIHAN (FULL CRUD)
   // ===========================================================================
   static Future<PaginatedResult<CourseModel>> getCoursesPage({
+    String? query,
     int? skip,
     int? limit,
   }) async {
-    final uri = _buildPaginatedUri('/courses', skip: skip, limit: limit);
+    final uri = _buildPaginatedUri(
+      '/courses',
+      skip: skip,
+      limit: limit,
+      extraQuery: (query != null && query.trim().isNotEmpty) ? {'q': query.trim()} : null,
+    );
     final res = await httpClient
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));
@@ -747,10 +765,16 @@ class ApiService {
   // 5. KAMUS KATA KUNCI & SINONIM SKILL (FULL CRUD)
   // ===========================================================================
   static Future<PaginatedResult<SkillTaxonomyModel>> getTaxonomiesPage({
+    String? query,
     int? skip,
     int? limit,
   }) async {
-    final uri = _buildPaginatedUri('/taxonomies', skip: skip, limit: limit);
+    final uri = _buildPaginatedUri(
+      '/taxonomies',
+      skip: skip,
+      limit: limit,
+      extraQuery: (query != null && query.trim().isNotEmpty) ? {'q': query.trim()} : null,
+    );
     final res = await httpClient
         .get(uri, headers: _headers)
         .timeout(const Duration(seconds: 8));

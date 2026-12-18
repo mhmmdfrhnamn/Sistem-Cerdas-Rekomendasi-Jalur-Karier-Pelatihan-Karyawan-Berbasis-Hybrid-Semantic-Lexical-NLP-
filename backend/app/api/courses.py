@@ -1,5 +1,6 @@
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -15,17 +16,29 @@ router = APIRouter(prefix="/courses", tags=["Katalog Pelatihan Terkurasi"])
 def get_all_courses(
     skill: Optional[str] = Query(None, description="Filter berdasarkan target keahlian"),
     platform: Optional[str] = Query(None, description="Filter berdasarkan platform penyedia"),
+    q: Optional[str] = Query(None, max_length=100, description="Pencarian judul kursus, skill, platform, atau level"),
     skip: int = Query(0, ge=0, description="Jumlah data yang dilewati (offset pagination)"),
     limit: Optional[int] = Query(None, ge=1, le=200, description="Batas jumlah data per halaman (maks 200)"),
     response: Response = None,
     db: Session = Depends(get_db)
 ):
-    """Mengambil katalog modul pelatihan dengan filter & pagination opsional (skip/limit)"""
+    """Mengambil katalog modul pelatihan dengan filter, pencarian server-side (?q=) & pagination opsional"""
     query = db.query(Course)
-    if skill:
-        query = query.filter(Course.target_skill.ilike(f"%{skill}%"))
-    if platform:
-        query = query.filter(Course.platform.ilike(f"%{platform}%"))
+    if isinstance(skill, str) and skill.strip():
+        query = query.filter(Course.target_skill.ilike(f"%{skill.strip()}%"))
+    if isinstance(platform, str) and platform.strip():
+        query = query.filter(Course.platform.ilike(f"%{platform.strip()}%"))
+    q_val = q.strip() if isinstance(q, str) else ""
+    if q_val:
+        pattern = f"%{q_val}%"
+        query = query.filter(
+            or_(
+                Course.title.ilike(pattern),
+                Course.target_skill.ilike(pattern),
+                Course.platform.ilike(pattern),
+                Course.level.ilike(pattern),
+            )
+        )
 
     total_count = query.count()
     if response is not None:
