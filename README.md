@@ -1,36 +1,47 @@
 # TALENTA ARCHITECT (v2.0 — Production-Hardened Omnichannel Edition)
-## Sistem Cerdas Rekomendasi Jalur Karier & Pelatihan Karyawan Berbasis *Hybrid Semantic-Lexical NLP* (Web React + Mobile Flutter + FastAPI)
 
-> **Mata Kuliah**: Sistem Cerdas (Semester 7 — Tugas Besar & Evaluasi Sistem)  
-> **Ekosistem Platform**: **Web Application (React 18 + TypeScript + Tailwind CSS)**, **Mobile Application (Flutter 3 Android/iOS)**, dan **Backend REST API (FastAPI + SQLAlchemy/Alembic + Hybrid NLP Engine)**  
-> **Keamanan & Observabilitas**: Salted **PBKDF2-HMAC-SHA256 (100.000 Iterasi)**, RBAC server-side ketat, rate limiting (`429`), rotasi & pencabutan token (`pwd_fp`), *Zero-Retention PII Redaction*, Structured JSON Logging (`X-Request-ID`), dan Persistent Audit Trail (`audit_logs`)
+## Sistem Cerdas Rekomendasi Jalur Karier & Pelatihan Karyawan Berbasis _Hybrid Semantic-Lexical NLP_ (Web React + Mobile Flutter + FastAPI)
+
+> **Mata Kuliah**: Sistem Cerdas (Semester 7 — Tugas Besar & Evaluasi Sistem)
+> **Ekosistem Platform**: **Web Application (React 18 + TypeScript + Tailwind CSS)**, **Mobile Application (Flutter 3 Android/iOS)**, dan **Backend REST API (FastAPI + SQLAlchemy/Alembic + Hybrid NLP Engine)**
+> **Keamanan & Observabilitas**: Salted **PBKDF2-HMAC-SHA256 (100.000 Iterasi)**, RBAC server-side ketat, rate limiting (`429`), rotasi & pencabutan token (`pwd_fp`), _Zero-Retention PII Redaction_, Structured JSON Logging (`X-Request-ID`), dan Persistent Audit Trail (`audit_logs`)
 
 ---
 
 ## 1. Ikhtisar Ekosistem Sistem
-**TALENTA Architect v2.0** adalah sistem pendukung keputusan (*Decision Support System*) berbasis *Hybrid Semantic-Lexical NLP* yang dirancang untuk:
-1. Mengekstrak keahlian kandidat secara otomatis dari resume PDF (`pdfplumber` / `pypdf`) dengan validasi *magic bytes* `%PDF-`, batas ukuran 5 MB, dan sensor data pribadi (**Email, Nomor HP, NIK 16 digit**) di memori tanpa menyimpan berkas mentah.
-2. Menghitung kecocokan karier secara objektif melalui penggabungan **Skor Leksikal (Case-Insensitive Set Overlap)** dan **Skor Semantik (*Cosine Similarity*)** dengan dukungan **In-Memory Thread-Safe Role Vector Cache + TaxonomyMatcher Cache** (berbasis TTL & auto-invalidation hook pada mutasi master data).
+
+**TALENTA Architect v2.0** adalah sistem pendukung keputusan (_Decision Support System_) berbasis _Hybrid Semantic-Lexical NLP_ yang dirancang untuk:
+
+1. Mengekstrak keahlian kandidat secara otomatis dari resume PDF (`pdfplumber` / `pypdf`) dengan validasi _magic bytes_ `%PDF-`, batas ukuran 5 MB, dan sensor data pribadi (**Email, Nomor HP, NIK 16 digit**) di memori tanpa menyimpan berkas mentah.
+2. Menghitung kecocokan karier secara objektif melalui penggabungan **Skor Leksikal (Case-Insensitive Set Overlap)** dan **Skor Semantik (_Cosine Similarity_)** dengan dukungan **In-Memory Thread-Safe Role Vector Cache + TaxonomyMatcher Cache** (berbasis TTL & auto-invalidation hook pada mutasi master data).
    - Mendukung **Neural Sentence-Transformers (`all-MiniLM-L6-v2`)** melalui `ENABLE_NEURAL_EMBEDDINGS=auto|true|false` dengan fallback **TF-IDF N-Gram Cached (Bilingual Stopwords ID+EN)** untuk lingkungan ringan/offline.
-3. Memvisualisasikan **Top-3 Career Matches**, **Grafik Radar Kompetensi 6 Sumbu**, *Matched vs Missing Skills*, **Rencana Belajar Individu (IDP)**, dan tautan **Kursus Pelatihan Gratis** penutup celah kompetensi.
+3. Memvisualisasikan **Top-3 Career Matches**, **Grafik Radar Kompetensi 6 Sumbu**, _Matched vs Missing Skills_, **Rencana Belajar Individu (IDP)**, dan tautan **Kursus Pelatihan Gratis** penutup celah kompetensi.
 4. Menyediakan **Portal Multi-Peran (RBAC)** penuh di Web React dan Mobile Flutter:
    - **Kandidat / Karyawan (`employee`)**: Upload CV PDF, edit skill interaktif, hasil karier, eksplorasi kursus/karier, riwayat pribadi (anti-IDOR), serta edit profil & ganti kata sandi.
-   - **Manajer HRD (`hrd`)**: Analitik kesiapan tim *real-time*, skill-gap organisasi, riwayat evaluasi kandidat, dan CRUD Master Jabatan & Katalog Kursus.
+   - **Manajer HRD (`hrd`)**: Analitik kesiapan tim _real-time_, skill-gap organisasi, riwayat evaluasi kandidat, dan CRUD Master Jabatan & Katalog Kursus.
    - **Administrator Sistem (`admin`)**: Seluruh kapabilitas HRD + CRUD Kamus Sinonim Skill, Manajemen Pengguna & Peran RBAC (`/api/auth/users`), pemantauan status mesin NLP/cache, dan Audit Trail (`/api/audit-logs`).
 
 ---
 
-## 2. Formulasi Matematis *Hybrid Semantic-Lexical Matching*
+## 2. Formulasi Matematis _Hybrid Semantic-Lexical Matching_
 
-1. **Normalisasi Kamus Taksonomi (`skill_taxonomies`)**: Pencocokan regex berbatas kata (`\b`) dan lookup alias *case-insensitive* terhadap 51+ istilah kanonikal (mis. `py` → `Python`, `k8s` → `Kubernetes`, `postgres` → `PostgreSQL`) untuk menghasilkan himpunan keahlian kandidat $S_{\text{user}}$.
+1. **Normalisasi Kamus Taksonomi (`skill_taxonomies`)**: Pencocokan regex berbatas kata (`\b`) dan lookup alias _case-insensitive_ terhadap 51+ istilah kanonikal (mis. `py` → `Python`, `k8s` → `Kubernetes`, `postgres` → `PostgreSQL`) untuk menghasilkan himpunan keahlian kandidat $S_{\text{user}}$.
 2. **Skor Leksikal ($S_{\text{lexical}}$)**:
-   $$S_{\text{lexical}} = \frac{|S_{\text{user}} \cap S_{\text{job}}|}{|S_{\text{job}}|}$$
-3. **Skor Semantik ($S_{\text{semantic}}$)** menggunakan *Cosine Similarity* vektor (Neural SBERT atau TF-IDF N-Gram):
-   $$S_{\text{semantic}} = \max\left(0, \frac{\mathbf{v}_{\text{user}} \cdot \mathbf{v}_{\text{job}}}{\|\mathbf{v}_{\text{user}}\|_2 \|\mathbf{v}_{\text{job}}\|_2}\right)$$
+   $$
+   S_{\text{lexical}} = \frac{|S_{\text{user}} \cap S_{\text{job}}|}{|S_{\text{job}}|}
+   $$
+3. **Skor Semantik ($S_{\text{semantic}}$)** menggunakan _Cosine Similarity_ vektor (Neural SBERT atau TF-IDF N-Gram):
+   $$
+   S_{\text{semantic}} = \max\left(0, \frac{\mathbf{v}_{\text{user}} \cdot \mathbf{v}_{\text{job}}}{\|\mathbf{v}_{\text{user}}\|_2 \|\mathbf{v}_{\text{job}}\|_2}\right)
+   $$
 4. **Skor Akhir Hibrida ($S_{\text{final}}$)**:
-   $$S_{\text{final}} = (\alpha \times S_{\text{lexical}}) + ((1 - \alpha) \times S_{\text{semantic}})$$
-5. **Deteksi Celah Keahlian (*Skill-Gap*)**:
-   $$\text{MissingSkills} = S_{\text{job}} \setminus S_{\text{user}}$$
+   $$
+   S_{\text{final}} = (\alpha \times S_{\text{lexical}}) + ((1 - \alpha) \times S_{\text{semantic}})
+   $$
+5. **Deteksi Celah Keahlian (_Skill-Gap_)**:
+   $$
+   \text{MissingSkills} = S_{\text{job}} \setminus S_{\text{user}}
+   $$
 
 ---
 
@@ -94,22 +105,24 @@ Sistem_Cerdas_Rekomendasi_karir_berbasisNLP/
 
 Setelah menjalankan `python backend/seed.py`, tersedia 3 akun demo bawaan (kata sandi default: **`talenta123`**). Endpoint `POST /api/auth/demo` otomatis dinonaktifkan ketika `APP_ENV=production` kecuali `ENABLE_DEMO_AUTH=true`.
 
-| Peran (*Role*) | Email Login | Kata Sandi | Akses Utama |
-| :--- | :--- | :---: | :--- |
-| **Kandidat / Karyawan** (`employee`) | `karyawan@talenta.ai` | `talenta123` | Cek CV PDF, Edit Skill, Top-3 Karier, Radar, IDP, Riwayat Pribadi |
-| **Manajer HRD & L&D** (`hrd`) | `hrd@talenta.ai` | `talenta123` | Analitik Kesiapan Tim, Skill-Gap, Evaluasi Kandidat, CRUD Jabatan & Kursus |
-| **Administrator Sistem** (`admin`) | `admin@talenta.ai` | `talenta123` | Seluruh Akses HRD + CRUD Kamus Skill, Manajemen Akun RBAC, Audit Trail |
+| Peran (_Role_)                       | Email Login           |  Kata Sandi  | Akses Utama                                                                |
+| :----------------------------------- | :-------------------- | :----------: | :------------------------------------------------------------------------- |
+| **Kandidat / Karyawan** (`employee`) | `karyawan@talenta.ai` | `talenta123` | Cek CV PDF, Edit Skill, Top-3 Karier, Radar, IDP, Riwayat Pribadi          |
+| **Manajer HRD & L&D** (`hrd`)        | `hrd@talenta.ai`      | `talenta123` | Analitik Kesiapan Tim, Skill-Gap, Evaluasi Kandidat, CRUD Jabatan & Kursus |
+| **Administrator Sistem** (`admin`)   | `admin@talenta.ai`    | `talenta123` | Seluruh Akses HRD + CRUD Kamus Skill, Manajemen Akun RBAC, Audit Trail     |
 
 ---
 
 ## 5. Panduan Menjalankan Ekosistem
 
 ### Opsi A — Satu Perintah dengan Docker Compose (Disarankan untuk Deployment)
+
 ```bash
 cp .env.example .env
 # Edit .env (wajib ganti TALENTA_SECRET_KEY jika APP_ENV=production)
 docker compose up --build
 ```
+
 - Web Frontend (Nginx Reverse Proxy): `http://localhost:8080`
 - Backend FastAPI & Swagger UI: `http://localhost:8000/docs`
 - Healthcheck Produksi: `http://localhost:8000/api/health`
@@ -119,6 +132,7 @@ docker compose up --build
 ### Opsi B — Menjalankan Secara Lokal (Development)
 
 #### 1. Backend FastAPI (`backend/`)
+
 ```bash
 cd backend
 python -m alembic upgrade head
@@ -127,14 +141,17 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 #### 2. Web Frontend React (`frontend/`)
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
+
 Buka di browser: `http://localhost:5173` (proxy otomatis `/api` ke `http://127.0.0.1:8000`).
 
 #### 3. Mobile Flutter (`mobile/`)
+
 ```bash
 cd mobile
 flutter pub get

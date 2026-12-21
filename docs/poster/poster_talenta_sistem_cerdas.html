@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tata Cara Penggunaan Aplikasi — TALENTA Architect v2.0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    @page {
+      size: 420mm 594mm;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    :root {
+      --forest-dark: #051C12;
+      --forest-mid: #072F1F;
+      --forest-light: #154A35;
+      --lime: #B4F105;
+      --lime-soft: #DCF98E;
+      --bg-top: #EDF4F0;
+      --bg-bottom: #DAE6DF;
+      --white: #FFFFFF;
+      --text-main: #0B130F;
+      --text-muted: #465A50;
+      --border: #CBE0D4;
+      --emerald: #15803D;
+      --emerald-bg: #DCFCE7;
+      --orange: #C2410C;
+      --orange-bg: #FFEDD5;
+    }
+
+    html, body {
+      width: 1588px;
+      height: 2245px;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+      color: var(--text-main);
+    }
+
+    .poster {
+      width: 1588px;
+      height: 2245px;
+      background: linear-gradient(180deg, var(--bg-top) 0%, #E5EFE9 52%, var(--bg-bottom) 100%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Subtle decorative background shapes */
+    .bg-circle-1 {
+      position: absolute;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(180, 241, 5, 0.22) 0%, rgba(180, 241, 5, 0) 70%);
+      top: -120px;
+      left: -80px;
+      pointer-events: none;
+    }
+
+    .bg-circle-2 {
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(7, 47, 31, 0.08) 0%, rgba(7, 47, 31, 0) 70%);
+      bottom: 80px;
+      right: -120px;
+      pointer-events: none;
+    }
+
+    /* ==================== TOP IDENTITY & TITLE ==================== */
+    .top-bar {
+      flex-shrink: 0;
+      padding: 34px 56px 10px 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .brand-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--forest-dark);
+      color: var(--white);
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 6px 16px rgba(5, 28, 18, 0.14);
+    }
+
+    .brand-chip span.lime {
+      color: var(--lime);
+    }
+
+    .course-sub {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--forest-mid);
+      text-transform: uppercase;
+    }
+
+    /* Hero Title Row (matching PORJO reference: left highlight oval + title, right hero mockup) */
+    .hero-header {
+      flex-shrink: 0;
+      padding: 12px 56px 18px 56px;
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      align-items: center;
+      gap: 32px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-title-wrap {
+      position: relative;
+      padding: 20px 30px 22px 30px;
+    }
+
+    .hero-blob {
+      position: absolute;
+      left: 0;
+      top: 4px;
+      width: 660px;
+      height: 185px;
+      background: linear-gradient(135deg, var(--lime-soft) 0%, #C6F545 100%);
+      border-radius: 999px;
+      opacity: 0.78;
+      z-index: 0;
+    }
+
+    .hero-kicker {
+      position: relative;
+      z-index: 1;
+      font-family: 'Poppins', sans-serif;
+      font-size: 56px;
+      font-weight: 800;
+      color: var(--forest-dark);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-kicker em {
+      font-style: italic;
+      color: var(--forest-mid);
+    }
+
+    .hero-main {
+      position: relative;
+      z-index: 1;
+      font-family: 'Poppins', sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--forest-dark);
+      line-height: 1.25;
+      margin-top: 6px;
+    }
+
+    .hero-desc {
+      position: relative;
+      z-index: 1;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* Hero Laptop Frame (Right side) */
+    .hero-laptop {
+      background: var(--forest-dark);
+      border-radius: 20px;
+      padding: 10px 10px 14px 10px;
+      box-shadow: 0 18px 34px rgba(5, 28, 18, 0.22);
+      border: 3px solid var(--forest-mid);
+    }
+
+    .laptop-screen {
+      background: var(--white);
+      border-radius: 12px;
+      overflow: hidden;
+      height: 176px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .laptop-nav {
+      background: var(--forest-mid);
+      color: var(--white);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .laptop-content {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex: 1;
+      background: #F4F6F5;
+    }
+
+    .laptop-card {
+      background: var(--white);
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .laptop-card.dark {
+      background: var(--forest-dark);
+      color: var(--white);
+      border-color: var(--forest-mid);
+    }
+
+    /* ==================== STEPS BODY (3 ROWS x 3 STEPS = 9 STEPS) ==================== */
+    .steps-wrapper {
+      flex: 1;
+      padding: 10px 52px 18px 52px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .step-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 34px;
+      position: relative;
+      align-items: start;
+    }
+
+    /* Dotted horizontal connector line across each row (signature of reference poster) */
+    .row-dots {
+      position: absolute;
+      top: 128px;
+      left: 42px;
+      right: 42px;
+      border-top: 6px dotted var(--forest-mid);
+      opacity: 0.45;
+      z-index: 0;
+    }
+
+    .step-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .step-visual-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      width: 100%;
+      margin-bottom: 14px;
+    }
+
+    /* Big Number Circle (like yellow circles in reference, using TALENTA Lime + Forest border) */
+    .num-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--lime);
+      border: 4px solid var(--forest-dark);
+      color: var(--forest-dark);
+      font-family: 'Poppins', sans-serif;
+      font-size: 30px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 18px rgba(5, 28, 18, 0.16);
+    }
+
+    /* Crisp Web Screen Frame for each step */
+    .screen-frame {
+      flex: 1;
+      height: 258px;
+      background: var(--white);
+      border: 3px solid var(--forest-dark);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 24px rgba(5, 28, 18, 0.12);
+    }
+
+    .sf-bar {
+      background: var(--forest-dark);
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--white);
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .sf-dots {
+      display: flex;
+      gap: 4px;
+    }
+
+    .sf-dots i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.35);
+      display: block;
+    }
+
+    .sf-dots i:first-child {
+      background: var(--lime);
+    }
+
+    .sf-body {
+      flex: 1;
+      padding: 11px 12px;
+      background: #F5F8F6;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .step-title {
+      font-size: 20.5px;
+      font-weight: 800;
+      color: var(--forest-dark);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .step-caption {
+      font-size: 16.5px;
+      font-weight: 600;
+      color: #1F3229;
+      text-align: center;
+      line-height: 1.44;
+      padding: 0 8px;
+    }
+
+    .step-caption strong {
+      color: var(--forest-dark);
+      font-weight: 800;
+    }
+
+    /* Mini UI building blocks inside screen-frame */
+    .ui-card {
+      background: var(--white);
+      border: 1px solid #D8E5DE;
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .ui-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: #EAF1ED;
+      padding: 3px;
+      border-radius: 8px;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .ui-tab-active {
+      background: var(--forest-mid);
+      color: var(--white);
+      padding: 5px 4px;
+      border-radius: 6px;
+    }
+
+    .ui-tab-idle {
+      color: var(--text-muted);
+      padding: 5px 4px;
+    }
+
+    .ui-input {
+      background: #F4F7F5;
+      border: 1px solid #D5E2DB;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .ui-btn {
+      background: var(--forest-mid);
+      color: var(--white);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .ui-btn.lime {
+      background: var(--lime);
+      color: var(--forest-dark);
+    }
+
+    .ui-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .ui-pill {
+      font-size: 9.8px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--emerald-bg);
+      color: var(--emerald);
+    }
+
+    .ui-pill.gap {
+      background: var(--orange-bg);
+      color: var(--orange);
+    }
+
+    .ui-pill.dark {
+      background: var(--forest-dark);
+      color: var(--lime);
+    }
+
+    .ui-menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .ui-menu-item {
+      background: var(--white);
+      border: 1px solid #D5E2DB;
+      border-radius: 9px;
+      padding: 8px 8px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--forest-dark);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ui-menu-item.active {
+      background: var(--forest-mid);
+      color: var(--white);
+      border-color: var(--forest-dark);
+    }
+
+    .ui-dropzone {
+      border: 2px dashed var(--forest-mid);
+      background: #EAF4EE;
+      border-radius: 10px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .ui-slider-track {
+      height: 8px;
+      background: #DCE7E1;
+      border-radius: 999px;
+      position: relative;
+      margin: 6px 0;
+    }
+
+    .ui-slider-fill {
+      width: 60%;
+      height: 100%;
+      background: var(--forest-mid);
+      border-radius: 999px;
+    }
+
+    .ui-slider-thumb {
+      position: absolute;
+      left: 58%;
+      top: -4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--lime);
+      border: 2.5px solid var(--forest-dark);
+    }
+
+    .ui-bar-track {
+      height: 6px;
+      background: #E4ECE7;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .ui-bar-fill {
+      height: 100%;
+      background: var(--forest-mid);
+      border-radius: 999px;
+    }
+
+    /* ==================== FOOTER ==================== */
+    .footer {
+      flex-shrink: 0;
+      background: var(--forest-dark);
+      color: var(--white);
+      padding: 20px 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      border-top: 6px solid var(--lime);
+      position: relative;
+      z-index: 2;
+    }
+
+    .footer-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .footer-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--lime);
+    }
+
+    .footer-meta {
+      font-size: 14.5px;
+      color: #D2E3DA;
+      font-weight: 600;
+    }
+
+    .footer-badges {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .f-badge {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--white);
+    }
+
+    .footer-qr {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(180, 241, 5, 0.5);
+      border-radius: 14px;
+      padding: 8px 16px 8px 10px;
+    }
+
+    .qr-white {
+      background: var(--white);
+      padding: 5px;
+      border-radius: 8px;
+      width: 84px;
+      height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-white img {
+      width: 74px;
+      height: 74px;
+      display: block;
+    }
+
+    .qr-label {
+      font-size: 13px;
+      line-height: 1.38;
+      color: #D2E3DA;
+      max-width: 210px;
+    }
+
+    .qr-label strong {
+      display: block;
+      color: var(--lime);
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="poster">
+    <div class="bg-circle-1"></div>
+    <div class="bg-circle-2"></div>
+
+    <!-- ==================== TOP BAR ==================== -->
+    <div class="top-bar">
+      <div class="badge-row">
+        <div class="brand-chip">
+          <svg width="22" height="22" viewBox="0 0 100 100" fill="none">
+            <g transform="translate(50,50)" fill="#B4F105">
+              <rect x="-8" y="-42" width="16" height="84" rx="8" />
+              <rect x="-8" y="-42" width="16" height="84" rx="8" transform="rotate(60)" />
+              <rect x="-8" y="-42" width="16" height="84" rx="8" transform="rotate(120)" />
+            </g>
+          </svg>
+          <span>TALENTA <span class="lime">v2.0</span></span>
+        </div>
+        <div class="course-sub">TUGAS BESAR MATA KULIAH SISTEM CERDAS • SEMESTER 7</div>
+      </div>
+    </div>
+
+    <!-- ==================== HERO HEADER ==================== -->
+    <header class="hero-header">
+      <div class="hero-title-wrap">
+        <div class="hero-blob"></div>
+        <div class="hero-kicker"><em>Tata Cara</em></div>
+        <div class="hero-main">
+          Penggunaan Aplikasi Web “TALENTA”<br />
+          (Sistem Cerdas Rekomendasi Karier &amp; Pelatihan NLP)
+        </div>
+        <div class="hero-desc">
+          Panduan lengkap alur penggunaan dari pendaftaran akun, unggah CV PDF, hingga hasil rekomendasi AI &amp; analitik HRD.
+        </div>
+      </div>
+
+      <!-- Right Hero Web Preview -->
+      <div class="hero-laptop">
+        <div class="laptop-screen">
+          <div class="laptop-nav">
+            <span>✦ TALENTA v2.0</span>
+            <span style="color: #B4F105;">Hybrid NLP • SBERT 384-d</span>
+          </div>
+          <div class="laptop-content">
+            <div class="laptop-card dark">
+              <div style="font-size: 10px; color: #B4F105; font-weight: 800;">AKURASI AI (MACRO F1)</div>
+              <div style="font-size: 28px; font-weight: 800; color: #FFFFFF; margin: 2px 0;">98,63%</div>
+              <div style="font-size: 10px; color: #C7DBD0;">45/45 System Test Lulus</div>
+            </div>
+            <div class="laptop-card">
+              <div style="font-size: 10px; color: #586B61; font-weight: 800;">PRIVASI CV AMAN</div>
+              <div style="font-size: 13px; font-weight: 800; color: #051C12; margin: 4px 0;">Sensor PII Otomatis</div>
+              <div class="ui-pill-row">
+                <span class="ui-pill">Email ✓</span>
+                <span class="ui-pill">HP ✓</span>
+                <span class="ui-pill">NIK ✓</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 9-STEP VISUAL GUIDE ==================== -->
+    <main class="steps-wrapper">
+      <!-- ROW 1: LANGKAH 1 - 3 -->
+      <section class="step-row">
+        <div class="row-dots"></div>
+
+        <!-- STEP 1 -->
+        <div class="step-block">
+          <div class="step-visual-row">
+            <div class="num-circle">1</div>
+            <div class="screen-frame">
+              <div class="sf-bar">
+                <div class="sf-dots"><i></i><i></i><i></i></div>
+                <span>http://localhost:8080</span>
+              </div>
+              <div class="sf-body">
+                <div style="text-align:center; font-size:14px; font-weight:800; color:#051C12;">✦ TALENTA <span style="background:#B4F105; padding:1px 6px; border-radius:99px; font-size:9px;">v2.0</span></div>
+                <div class="ui-card">
+                  <div class="ui-tabs">
+                    <div class="ui-tab-active">Masuk Akun</div>
+                    <div class="ui-tab-idle">Daftar Baru</div>
+                  </div>
+                  <div style="height:6px;"></div>
+                  <div class="ui-input">nama@perusahaan.com</div>
+                  <div style="height:5px;"></div>
+                  <div class="ui-input">••••••••••••</div>
+                  <div style="height:7px;"></div>
+                  <div class="ui-btn">Masuk ke Portal →</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="step-title">Buka Portal Web TALENTA</div>
+          <p class="step-caption">
+            Buka aplikasi web TALENTA melalui browser. Pada halaman awal tersedia 2 pilihan menu, yaitu <strong>Masuk Akun</strong> dan <strong>Daftar Baru</strong>.
+          </p>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="step-block">
+          <div class="step-visual-row">
+            <div class="num-circle">2</div>
+            <div class="screen-frame">
+              <div class="sf-bar">
+                <div class="sf-dots"><i></i><i></i><i></i></div>
+                <span>Daftar Akun Kandidat</span>
+              </div>
+              <div class="sf-body">
+                <div class="ui-card" style="display:flex; flex-direction:column; gap:5px;">
+                  <div class="ui-tabs">
+                    <div class="ui-tab-idle">Masuk Akun</div>
+                    <div class="ui-tab-active">Daftar Baru</div>
+                  </div>
+                  <div class="ui-input">Nama: Andi Pratama</div>
+                  <div class="ui-input">Profesi: Junior Developer</div>
+                  <div class="ui-input">Email: andi@email.com</div>
+                  <div class="ui-input">Sandi: min. 8 karakter</div>
+                  <div class="ui-btn">Daftar &amp; Masuk →</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="step-title">Registrasi Pengguna Baru</div>
+          <p class="step-caption">
+            Bagi pengguna baru, klik tab <strong>Daftar Baru</strong>, lengkapi Nama, Profesi, Email, dan Kata Sandi (minimal 8 karakter), lalu klik <strong>Daftar &amp; Masuk</strong>.
+          </p>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="step-block">
+          <div class="step-visual-row">
+            <div class="num-circle">3</div>
+            <div class="screen-frame">
+              <div class="sf-bar">
+                <div class="sf-dots"><i></i><i></i><i></i></div>
+                <span>Autentikasi RBAC (JWT)</span>
+              </div>
+              <div class="sf-body">
+                <div class="ui-card" style="display:flex; flex-direction:column; gap:6px;">
+                  <div style="font-size:11px; font-weight:800; color:#072F1F;">Login Sesuai Hak Akses (RBAC)</div>
+                  <div class="ui-input">karyawan@talenta.ai</div>
+                  <div class="ui-input">••••••••</div>
+                  <div class="ui-btn">Masuk ke Portal →</div>
+                </div>
+                <div class="ui-pill-row" style="justify-content:center;">
+                  <span class="ui-pill dark">Kandidat</span>
+                  <span class="ui-pill">Manajer HRD</span>
+                  <span class="ui-pill">Admin Sistem</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="step-title">Masuk Akun Sesuai Peran</div>
+          <p class="step-caption">
+            Masukkan Email dan Kata Sandi terdaftar pada tab <strong>Masuk Akun</strong>. Sistem otomatis menampilkan fitur sesuai peran: <strong>Kandidat</strong>, <strong>HRD</strong>, atau <strong>Admin</strong>.
+          </p>
+        </div>
+      </section>
+
+      <!-- ROW 2: LANGKAH 4 - 6 -->
+      <section class="step-row">
+        <div class="row-dots"></div>
+
+        <!-- STEP 4 -->
+        <div class="step-block">
+          <div class="step-visual-row">
+            <div class="num-circle">4</div>
+            <div class="screen-frame">
+              <div class="sf-bar">
+                <div class="sf-dots"><i></i><i></i><i></i></div>
+                <span>Beranda Portal Kandidat</span>
+              </div>
+              <div class="sf-body">
+                <div class="ui-card" style="background:#072F1F; color:#FFF; border:none;">
+                  <div style="font-size:10px; color:#B4F105; font-weight:800;">SELAMAT DATANG</div>
+                  <div style="font-size:13px; font-weight:800;">Halo, Andi Pratama</div>
+                </div>
+                <div class="ui-menu-grid">
+                  <div class="ui-menu-item active">📄 Cek CV</div>
+                  <div class="ui-menu-item">🎯 Jalur Karier</div>
+                  <div class="ui-menu-item">📚 Kursus</div>
+                  <div class="ui-menu-item">🕘 Riwayat</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="step-title">Pilih Menu di Halaman Utama</div>
+          <p class="step-caption">
+            Pada halaman utama terdapat 4 menu inti: <strong>Cek CV</strong>, <strong>Jalur Karier</strong>, <strong>Katalog Kursus</strong>, dan <strong>Riwayat</strong>. Klik <strong>Cek CV</strong> untuk mulai evaluasi.
+          </p>
+        </div>
+
+        <!-- STEP 5 -->
+        <div class="step-block">
+          <div class="step-visual-row">
+            <div class="num-circle">5</div>
+            <div class="screen-frame">
+              <div class="sf-bar">
+                <div class="sf-dots"><i></i><i></i><i></i></div>
+                <span>Unggah CV PDF &amp; Sensor PII</span>
+              </div>
+              <div class="sf-body">
+                <div class="ui-dropzone">
+                  <div style="font-size:12px; font-weight:800; color:#051C12;">📄 CV_Andi_Pratama.pdf</div>
+                  <div style="font-size:10px; color:#465A50; margin-top:2px;">Format PDF • Maks. 5 MB</div>
+                </div>
+                <div class="ui-card" style="padding:7px 9px;">
+                  <div style="font-size:10px; font-weight:800; color:#15803D; margin-bottom:4px;">🛡 Privasi PII Disensor Otomatis (Email, HP, NIK)</div>
+                  <div class="ui-pill-row">
+                    <span class="ui-pill">Python</span>
+                    <span class="ui-pill">FastAPI</span>
+                    <span class="ui-pill">PostgreSQL</span>
+                    <span class="ui-pill">Docker</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="step-title">Unggah CV PDF / Tambah Skill</div>
+          <p class="step-caption">
+            Unggah file <strong>CV PDF</strong> atau ketik keahlian secara manual. Backend otomatis membaca teks, <strong>menyensor data pribadi (PII)</strong>, dan mengekstrak skill Anda.
+          </p>
+        </div>
+
+        <!-- STEP 6 -->
+        <div class="step-block">
+          <div class="step-visual-row">
+            <div class="num-circle">6</div>
+            <div class="screen-frame">
+              <div class="sf-bar">
+                <div class="sf-dots"><i></i><i></i><i></i></div>
+                <span>Konfigurasi Bobot Hybrid NLP</span>
+              </div>
+              <div class="sf-body">
+                <div class="ui-card">
+                  <div style="display:flex; justify-content:space-between; font-size:10.5px; font-weight:800; color:#051C12;">
+                    <span>Bobot Pencocokan (α)</span>
+                    <span style="color:#15803D;">60% / 40%</span>
+                  </div>
+                  <div class="ui-slider-track">
+                    <div class="ui-slider-fill"></div>
+                    <div class="ui-slider-thumb"></div>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; font-size:9.5px; color:#586B61; font-weight:700;">
+                    <span>Lexical Skill</span>
+                    <span>Semantik SBERT</span>
+                  </div>
+                </div>
+                <div class="ui-btn lime">✦ Analisis Karier Sekarang →</div>
+              </div>
+            </div>
+          </div>
+          <div class="step-title">Atur Bobot α &amp; Jalankan AI</div>
+          <p class="step-caption">
+            Sesuaikan bobot keseimbangan <strong>Skill Teknis (α)</strong> vs <strong>Konteks Semantik SBERT</strong>, lalu klik <strong>Analisis Karier Sekarang</strong> untuk memulai pencocokan AI.
+          </p>
+        </div>
+      </section>
+
+      <!-- ROW 3: LANGKAH 7 - 9 -->
+      <section class="step-row">
+        <div class="row-dots"></div>
+
+        <!-- STEP 7 -->
+        <div class="step-block">
+          <div class="step-visual-row">
+            <div class="num-circle">7</div>
+            <div class="screen-frame">
+              <div class="sf-bar">
+                <div class="sf-dots"><i></i><i></i><i></i></div>
+                <span>Hasil Top-3 Karier &amp; Gap</span>
+              </div>
+              <div class="sf-body">
+                <div class="ui-card">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                      <div style="font-size:12.5px; font-weight:800; color:#051C12;">#1 Backend Developer</div>
+                      <div style="font-size:9.5px; color:#586B61;">Engineering • Mid-Senior</div>
+                    </div>
+                    <span class="ui-pill dark" style="font-size:11px;">86,5%</span>
+                  </div>
+                  <div style="margin-top:6px; font-size:9.5px; font-weight:700; color:#586B61;">Lexical 85,7% • Semantik 87,6%</div>
+                  <div class="ui-bar-track"><div class="ui-bar-fill" style="width:86%;"></div></div>
+                  <div class="ui-pill-row" style="margin-top:7px;">
+                    <span class="ui-pill">✓ Python</span>
+                    <span class="ui-pill">✓ FastAPI</span>
+                    <span class="ui-pill gap">! Gap: Redis</span>
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:10px; font-weight:700; color:#072F1F; padding:0 4px;">
+                  <span>#2 Cloud DevOps (74%)</span>
+                  <span>#3 Data Engineer (68%)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="step-title">Lihat Top-3 Karier &amp; Skill Gap</div>
+          <p class="step-caption">
+            Sistem menampilkan <strong>Top-3 jabatan paling cocok</strong> lengkap dengan skor kecocokan, radar kompetensi, serta daftar <strong>Skill Gap</strong> yang perlu ditingkatkan.
+          </p>
+        </div>
+
+        <!-- STEP 8 -->
+        <div class="step-block">
+          <div class="step-visual-row">
+            <div class="num-circle">8</div>
+            <div class="screen-frame">
+              <div class="sf-bar">
+                <div class="sf-dots"><i></i><i></i><i></i></div>
+                <span>Rencana Belajar (IDP) &amp; Kursus</span>
+              </div>
+              <div class="sf-body">
+                <div class="ui-card">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="ui-pill">Fokus: Redis</span>
+                    <span style="font-size:10px; font-weight:800; color:#15803D;">Gratis • 12 Jam</span>
+                  </div>
+                  <div style="font-size:12px; font-weight:800; color:#051C12; margin-top:5px;">Mastering Redis &amp; Caching</div>
+                  <div style="font-size:10px; color:#586B61; margin-bottom:6px;">Platform: Dicoding • Intermediate</div>
+                  <div class="ui-btn">Mulai Belajar &amp; Cetak IDP ↗</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="step-title">Akses Kursus &amp; Cetak IDP</div>
+          <p class="step-caption">
+            Klik keahlian yang kurang untuk melihat <strong>katalog kursus terkurasi</strong> penutup gap, atau klik <strong>Cetak Rencana Belajar (IDP)</strong> sebagai panduan upskilling.
+          </p>
+        </div>
+
+        <!-- STEP 9 -->
+        <div class="step-block">
+          <div class="step-visual-row">
+            <div class="num-circle">9</div>
+            <div class="screen-frame">
+              <div class="sf-bar">
+                <div class="sf-dots"><i></i><i></i><i></i></div>
+                <span>Riwayat &amp; Dasbor HRD / Admin</span>
+              </div>
+              <div class="sf-body">
+                <div class="ui-menu-grid">
+                  <div class="ui-card" style="padding:7px 8px;">
+                    <div style="font-size:9px; color:#586B61; font-weight:700;">SIAP PROMOSI</div>
+                    <div style="font-size:16px; font-weight:800; color:#15803D;">41,2%</div>
+                  </div>
+                  <div class="ui-card" style="padding:7px 8px;">
+                    <div style="font-size:9px; color:#586B61; font-weight:700;">ENGINE NLP</div>
+                    <div style="font-size:12.5px; font-weight:800; color:#051C12;">SBERT 384d</div>
+                  </div>
+                </div>
+                <div class="ui-card" style="background:#051C12; color:#FFF; padding:7px 9px;">
+                  <div style="font-size:10px; color:#B4F105; font-weight:800;">PANEL MANAJEMEN HRD &amp; ADMIN</div>
+                  <div style="font-size:10px; color:#D2E3DA; margin-top:2px;">Analitik Tim • CRUD Jabatan, Kursus, Kamus Skill &amp; Audit Log</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="step-title">Pantau Riwayat &amp; Analitik HRD</div>
+          <p class="step-caption">
+            Kandidat dapat melihat ulang <strong>Riwayat Analisis</strong>. Khusus <strong>HRD &amp; Admin</strong>, tersedia dasbor kesiapan tim, kelola master data, dan monitor kesehatan AI.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="footer">
+      <div class="footer-info">
+        <div class="footer-title">TALENTA Architect v2.0 — Sistem Cerdas Rekomendasi Karier &amp; Pelatihan</div>
+        <div class="footer-meta">Penyusun: Muhammad • Program Studi Teknik Informatika (Semester 7) • Mata Kuliah Sistem Cerdas</div>
+        <div class="footer-badges">
+          <span class="f-badge">React 18 + TypeScript</span>
+          <span class="f-badge">FastAPI + SQLAlchemy 3NF</span>
+          <span class="f-badge">Hybrid NLP (SBERT 384-d)</span>
+          <span class="f-badge">Docker Compose + Nginx</span>
+          <span class="f-badge">CI/CD 100% Passed</span>
+        </div>
+      </div>
+
+      <div class="footer-qr">
+        <div class="qr-white">
+          <img src="github_qr.svg" alt="QR Code GitHub TALENTA v2.0" />
+        </div>
+        <div class="qr-label">
+          <strong>Pindai QR GitHub</strong>
+          Akses source code, panduan Docker, dan laporan pengujian sistem lengkap.
+        </div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
