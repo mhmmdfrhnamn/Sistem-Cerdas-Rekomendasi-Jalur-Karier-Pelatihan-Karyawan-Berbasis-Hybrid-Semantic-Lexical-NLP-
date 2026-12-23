@@ -1,10 +1,30 @@
 import importlib
 import logging
+import math
+import re
 import threading
-import numpy as np
+from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple, Union
-from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
+
+try:
+    import numpy as np
+except ImportError:
+    np = None  # type: ignore
+
+try:
+    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
+    _HAS_SKLEARN = True
+except ImportError:
+    ENGLISH_STOP_WORDS = frozenset({
+        "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "has", "he",
+        "in", "is", "it", "its", "of", "on", "that", "the", "to", "was", "were",
+        "will", "with", "this", "their", "they", "or", "we", "you", "your", "our",
+    })
+    TfidfVectorizer = Any  # type: ignore
+    cosine_similarity = None  # type: ignore
+    _HAS_SKLEARN = False
+
 from app.config import SENTENCE_MODEL_NAME, get_neural_embeddings_setting
 
 logger = logging.getLogger("talenta.nlp")
@@ -26,10 +46,64 @@ _INDONESIAN_STOP_WORDS = {
 }
 
 BILINGUAL_STOP_WORDS: List[str] = sorted(ENGLISH_STOP_WORDS | _INDONESIAN_STOP_WORDS)
+_BILINGUAL_STOP_SET = frozenset(BILINGUAL_STOP_WORDS)
 _TFIDF_TOKEN_PATTERN = r"(?u)[a-zA-Z0-9][a-zA-Z0-9\+\#\.\-]*"
+_PURE_TOKEN_RE = re.compile(_TFIDF_TOKEN_PATTERN)
 
 
-def _create_tfidf_vectorizer() -> TfidfVectorizer:
+def _pure_tokenize(text: str) -> List[str]:
+    unigrams = [
+        t.lower()
+        for t in _PURE_TOKEN_RE.findall(text or "")
+        if t.lower() not in _BILINGUAL_STOP_SET
+    ]
+    bigrams = [f"{unigrams[i]} {unigrams[i + 1]}" for i in range(len(unigrams) - 1)]
+    return unigrams + bigrams
+
+
+class _PurePythonTfidfIndex:
+    """Zero-dependency bilingual N-gram TF-IDF index untuk lingkungan serverless ringan (mis. Vercel)."""
+
+    def __init__(self, corpus_texts: List[str]):
+        n_docs = len(corpus_texts)
+        df: Counter = Counter()
+        doc_tfs: List[Counter] = []
+        for doc in corpus_texts:
+            tf = Counter(_pure_tokenize(doc))
+            doc_tfs.append(tf)
+            for term in tf:
+                df[term] += 1
+
+        self.idf: Dict[str, float] = {
+            term: math.log((n_docs + 1.0) / (freq + 1.0)) + 1.0
+            for term, freq in df.items()
+        }
+        self.doc_vecs: List[Dict[str, float]] = []
+        for tf in doc_tfs:
+            vec = {term: (1.0 + math.log(cnt)) * self.idf[term] for term, cnt in tf.items()}
+            norm = math.sqrt(sum(v * v for v in vec.values())) or 1.0
+            self.doc_vecs.append({k: v / norm for k, v in vec.items()})
+
+    def score(self, query_text: str) -> List[float]:
+        q_tf = Counter(_pure_tokenize(query_text))
+        q_vec = {
+            term: (1.0 + math.log(cnt)) * self.idf[term]
+            for term, cnt in q_tf.items()
+            if term in self.idf
+        }
+        if not q_vec:
+            return [0.0] * len(self.doc_vecs)
+        q_norm = math.sqrt(sum(v * v for v in q_vec.values())) or 1.0
+        q_vec = {k: v / q_norm for k, v in q_vec.items()}
+
+        scores: List[float] = []
+        for d_vec in self.doc_vecs:
+            dot = sum(val * d_vec.get(term, 0.0) for term, val in q_vec.items())
+            scores.append(max(0.0, min(1.0, float(dot))))
+        return scores
+
+
+def _create_tfidf_vectorizer() -> Any:
     """Membuat instance TfidfVectorizer lokal (stateless & thread-safe) dengan stopwords bilingual."""
     return TfidfVectorizer(
         ngram_range=(1, 2),
@@ -173,13 +247,15 @@ class EmbeddingEngine:
             return np.zeros((len(texts), 1), dtype=np.float32)
 
     @staticmethod
-    def build_tfidf_index(corpus_texts: List[str]) -> Tuple[Optional[TfidfVectorizer], Any]:
+    def build_tfidf_index(corpus_texts: List[str]) -> Tuple[Optional[Any], Any]:
         """
         Membangun indeks TF-IDF (vectorizer + matriks dokumen ter-fit) satu kali
         untuk disimpan di RoleVectorCache sehingga inferensi berikutnya tidak perlu fit ulang.
         """
         if not corpus_texts:
             return None, None
+        if not _HAS_SKLEARN:
+            return _PurePythonTfidfIndex(corpus_texts), True
         vectorizer = _create_tfidf_vectorizer()
         try:
             corpus_matrix = vectorizer.fit_transform(corpus_texts)
@@ -190,7 +266,7 @@ class EmbeddingEngine:
     @staticmethod
     def score_with_tfidf_index(
         query_text: str,
-        vectorizer: Optional[TfidfVectorizer],
+        vectorizer: Optional[Any],
         corpus_matrix: Any,
         corpus_size: int,
     ) -> List[float]:
@@ -199,6 +275,8 @@ class EmbeddingEngine:
             return []
         if not query_text or not query_text.strip() or vectorizer is None or corpus_matrix is None:
             return [0.0] * corpus_size
+        if isinstance(vectorizer, _PurePythonTfidfIndex):
+            return vectorizer.score(query_text)
         query_vec = vectorizer.transform([query_text])
         if query_vec.nnz == 0:
             return [0.0] * corpus_size
@@ -215,12 +293,15 @@ class EmbeddingEngine:
         if not query_text or not query_text.strip():
             return [0.0] * len(corpus_texts)
 
-        if self.is_neural:
+        if self.is_neural and _HAS_SKLEARN:
             vectors = self.encode([query_text] + corpus_texts)
             query_vec = vectors[0:1]
             corpus_vecs = vectors[1:]
             sims = cosine_similarity(query_vec, corpus_vecs)[0]
             return [float(np.clip(s, 0.0, 1.0)) for s in sims]
+
+        if not _HAS_SKLEARN:
+            return _PurePythonTfidfIndex(corpus_texts).score(query_text)
 
         vectorizer = _create_tfidf_vectorizer()
         try:

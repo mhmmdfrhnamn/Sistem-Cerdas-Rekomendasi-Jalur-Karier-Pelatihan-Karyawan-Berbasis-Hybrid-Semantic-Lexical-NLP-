@@ -2,7 +2,10 @@ import threading
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    np = None  # type: ignore
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.models import JobRole, Course
@@ -22,7 +25,7 @@ class _RoleVectorCache:
     def __init__(self):
         self._lock = threading.RLock()
         self._entries: Optional[List[Dict[str, Any]]] = None
-        self._neural_matrix: Optional[np.ndarray] = None
+        self._neural_matrix: Optional[Any] = None
         self._tfidf_vectorizer = None
         self._tfidf_matrix = None
         self._engine_signature: Optional[Tuple[bool, str]] = None
