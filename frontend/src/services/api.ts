@@ -5,6 +5,8 @@ import {
   AuthResponse,
   JobRole,
   Course,
+  CourseProgressItem,
+  CourseProgressStatus,
   SkillTaxonomy,
   UserProfile,
   UserRole,
@@ -306,6 +308,26 @@ export const apiService = {
 
   async deleteCourse(courseId: string): Promise<void> {
     await apiClient.delete(`/courses/${courseId}`);
+  },
+
+  async getMyCourseProgress(): Promise<{
+    items: CourseProgressItem[];
+    summary: { in_progress: number; completed: number };
+  }> {
+    const response = await apiClient.get('/courses/progress/me');
+    return response.data;
+  },
+
+  async updateCourseProgress(
+    courseId: string,
+    status: CourseProgressStatus,
+    certificateUrl?: string
+  ): Promise<CourseProgressItem> {
+    const response = await apiClient.put<CourseProgressItem>(
+      `/courses/${courseId}/progress`,
+      { status, certificate_url: certificateUrl || null }
+    );
+    return response.data;
   },
 
   // === KAMUS KATA KUNCI & SINONIM SKILL (CRUD) ===

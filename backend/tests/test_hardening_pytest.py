@@ -410,3 +410,44 @@ def test_docx_resume_upload_extended_pii_and_experience(client: TestClient):
     exp = body["experience_summary"]
     assert exp["estimated_years"] == 4
     assert exp["inferred_level"] == "Mid-Level"
+
+
+def test_user_course_progress_lifecycle(client: TestClient):
+    """Memverifikasi penyimpanan & pembaruan progres belajar kursus per pengguna (Fase 3)."""
+    emp_headers = _demo_headers(client, "employee")
+    r_courses = client.get("/api/courses?limit=1")
+    assert r_courses.status_code == 200
+    course_id = r_courses.json()[0]["id"]
+
+    # Update ke in_progress
+    r_put1 = client.put(
+        f"/api/courses/{course_id}/progress",
+        json={"status": "in_progress"},
+        headers=emp_headers,
+    )
+    assert r_put1.status_code == 200, r_put1.text
+    assert r_put1.json()["status"] == "in_progress"
+
+    # Update ke completed + valid certificate_url
+    r_put2 = client.put(
+        f"/api/courses/{course_id}/progress",
+        json={"status": "completed", "certificate_url": "https://example.com/cert/123"},
+        headers=emp_headers,
+    )
+    assert r_put2.status_code == 200, r_put2.text
+    assert r_put2.json()["status"] == "completed"
+
+    # Cek ringkasan GET /api/courses/progress/me
+    r_me = client.get("/api/courses/progress/me", headers=emp_headers)
+    assert r_me.status_code == 200
+    data = r_me.json()
+    assert data["summary"]["completed"] >= 1
+    assert any(i["course_id"] == course_id and i["status"] == "completed" for i in data["items"])
+
+    # Tolak URL berbahaya (javascript:)
+    r_bad = client.put(
+        f"/api/courses/{course_id}/progress",
+        json={"status": "completed", "certificate_url": "javascript:alert(1)"},
+        headers=emp_headers,
+    )
+    assert r_bad.status_code == 422

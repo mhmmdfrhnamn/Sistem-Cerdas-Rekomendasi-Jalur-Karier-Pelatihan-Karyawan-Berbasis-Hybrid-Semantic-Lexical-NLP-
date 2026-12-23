@@ -27,6 +27,7 @@ interface EmployeeDashboardPageProps {
   totalTaxCount: number;
   historyCount: number;
   latestHistory?: AnalysisHistoryItem | null;
+  learningProgress?: { in_progress: number; completed: number };
   defaultPreset: DemoPresetItem;
   onNavigateTab: (tab: string) => void;
   onRunPreset: (preset: DemoPresetItem) => void;
@@ -40,6 +41,7 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
   totalTaxCount,
   historyCount,
   latestHistory,
+  learningProgress = { in_progress: 0, completed: 0 },
   defaultPreset,
   onNavigateTab,
   onRunPreset,
@@ -215,19 +217,23 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
-                Kursus Gratis Tersedia
+                Progres Belajar Anda
               </span>
               <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
                 <GraduationCap className="w-4 h-4" />
               </div>
             </div>
             <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2">
-              {totalCoursesCount}{' '}
-              <span className="text-sm font-bold text-[#6C7E75]">Materi</span>
+              {learningProgress.completed}{' '}
+              <span className="text-sm font-bold text-[#6C7E75]">Selesai</span>
             </div>
             <div className="inline-flex items-center gap-1 text-xs font-bold text-[#072F1F]">
               <ArrowUpRight className="w-3.5 h-3.5 text-[#22C55E]" />
-              <span>Dicoding, Coursera, freeCodeCamp &amp; Kaggle</span>
+              <span>
+                {learningProgress.in_progress > 0
+                  ? `${learningProgress.in_progress} sedang dipelajari • ${totalCoursesCount} total materi`
+                  : `Pilih dari ${totalCoursesCount} kursus gratis`}
+              </span>
             </div>
           </div>
           <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">

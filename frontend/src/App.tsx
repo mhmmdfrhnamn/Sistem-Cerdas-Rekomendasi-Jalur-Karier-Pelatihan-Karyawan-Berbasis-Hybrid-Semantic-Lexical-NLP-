@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { AppLayout } from './components/layout/AppLayout';
 import {
   Course,
+  CourseProgressStatus,
   JobRole,
   AnalysisResult,
   AnalysisHistoryItem,
@@ -181,6 +182,11 @@ export const App: React.FC = () => {
   const [courses, setCourses] = useState<Course[]>([]);
   const [taxonomies, setTaxonomies] = useState<SkillTaxonomy[]>([]);
   const [historyItems, setHistoryItems] = useState<AnalysisHistoryItem[]>([]);
+  const [courseProgressMap, setCourseProgressMap] = useState<Record<string, CourseProgressStatus>>({});
+  const [learningProgressSummary, setLearningProgressSummary] = useState<{
+    in_progress: number;
+    completed: number;
+  }>({ in_progress: 0, completed: 0 });
   const [topMissingSkills, setTopMissingSkills] = useState<Array<{ skill: string; count: number }>>(
     []
   );
@@ -220,7 +226,7 @@ export const App: React.FC = () => {
     const isPrivileged = currentRole === 'hrd' || currentRole === 'admin';
     const historyUserId = currentRole === 'employee' ? currentUser.id : undefined;
 
-    const [rolesData, coursesData, taxData, summaryData, historyData] = await Promise.all([
+    const [rolesData, coursesData, taxData, summaryData, historyData, progressData] = await Promise.all([
       apiService.getRoles().catch((err) => {
         captureErr(err);
         return null as JobRole[] | null;
@@ -246,12 +252,21 @@ export const App: React.FC = () => {
         captureErr(err);
         return null as AnalysisHistoryItem[] | null;
       }),
+      apiService.getMyCourseProgress().catch(() => null),
     ]);
 
     if (rolesData !== null) setRoles(rolesData);
     if (coursesData !== null) setCourses(coursesData);
     if (taxData !== null) setTaxonomies(taxData);
     if (historyData !== null) setHistoryItems(historyData);
+    if (progressData !== null) {
+      const map: Record<string, CourseProgressStatus> = {};
+      for (const item of progressData.items || []) {
+        map[item.course_id] = item.status;
+      }
+      setCourseProgressMap(map);
+      setLearningProgressSummary(progressData.summary || { in_progress: 0, completed: 0 });
+    }
     if (summaryData) {
       if (summaryData.stats) {
         setAnalyticsStats({ ...INITIAL_ANALYTICS_STATS, ...summaryData.stats });
@@ -290,6 +305,8 @@ export const App: React.FC = () => {
     setInspectorNotice(null);
     setAnalysisError(null);
     setHistoryItems([]);
+    setCourseProgressMap({});
+    setLearningProgressSummary({ in_progress: 0, completed: 0 });
     setEditableSkills([]);
     setTopMissingSkills([]);
     setRecentEvaluations([]);
@@ -363,6 +380,8 @@ export const App: React.FC = () => {
     setInspectorNotice(null);
     setAnalysisError(null);
     setHistoryItems([]);
+    setCourseProgressMap({});
+    setLearningProgressSummary({ in_progress: 0, completed: 0 });
     setEditableSkills(
       user.id === 'usr_karyawan_01'
         ? ['Python', 'FastAPI', 'PostgreSQL', 'Docker', 'Git', 'REST API']
@@ -632,6 +651,7 @@ export const App: React.FC = () => {
                   totalTaxCount={totalTaxCount}
                   historyCount={historyItems.length}
                   latestHistory={historyItems[0] || null}
+                  learningProgress={learningProgressSummary}
                   defaultPreset={DEMO_PRESETS[0]}
                   onNavigateTab={handleSafeTabChange}
                   onRunPreset={handleLoadPreset}
@@ -681,6 +701,29 @@ export const App: React.FC = () => {
               currentRole={currentRole}
               initialFilter={courseFilter}
               externalSearch={globalSearch}
+              courseProgressMap={courseProgressMap}
+              onUpdateCourseProgress={async (courseId, nextStatus) => {
+                try {
+                  await apiService.updateCourseProgress(courseId, nextStatus);
+                  setCourseProgressMap((prev) => {
+                    const updated = { ...prev, [courseId]: nextStatus };
+                    const vals = Object.values(updated);
+                    setLearningProgressSummary({
+                      in_progress: vals.filter((s) => s === 'in_progress').length,
+                      completed: vals.filter((s) => s === 'completed').length,
+                    });
+                    return updated;
+                  });
+                  const labels: Record<CourseProgressStatus, string> = {
+                    not_started: 'Belum Mulai',
+                    in_progress: 'Sedang Belajar',
+                    completed: 'Selesai',
+                  };
+                  showToast(`Status belajar diperbarui ke "${labels[nextStatus]}".`, 'success');
+                } catch (err) {
+                  showToast(extractApiError(err, 'Gagal memperbarui status belajar.'), 'error');
+                }
+              }}
               onRefresh={loadInitialData}
             />
           )}

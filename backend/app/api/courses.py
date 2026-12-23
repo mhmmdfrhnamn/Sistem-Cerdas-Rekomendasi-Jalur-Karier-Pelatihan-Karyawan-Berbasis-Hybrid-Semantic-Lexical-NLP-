@@ -4,11 +4,41 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
+from pydantic import BaseModel, field_validator
 from app.database import get_db
-from app.models import Course, User
+from app.models import Course, User, UserCourseProgress
 from app.schemas.course import CourseResponse, CourseCreate, CourseUpdate
-from app.api.auth import require_roles
+from app.api.auth import get_current_user, require_roles
 from app.services.audit import record_audit_log
+
+VALID_PROGRESS_STATUSES = {"not_started", "in_progress", "completed"}
+
+
+class CourseProgressUpdateRequest(BaseModel):
+    status: str
+    certificate_url: Optional[str] = None
+
+    @field_validator("status")
+    @classmethod
+    def validate_status(cls, v: str) -> str:
+        val = (v or "").strip().lower()
+        if val not in VALID_PROGRESS_STATUSES:
+            raise ValueError("Status belajar harus berupa not_started, in_progress, atau completed.")
+        return val
+
+    @field_validator("certificate_url")
+    @classmethod
+    def validate_cert_url(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            return None
+        if not (cleaned.startswith("https://") or cleaned.startswith("http://")):
+            raise ValueError("Tautan sertifikat harus diawali dengan https:// atau http://.")
+        if len(cleaned) > 300:
+            raise ValueError("Tautan sertifikat maksimal 300 karakter.")
+        return cleaned
 
 router = APIRouter(prefix="/courses", tags=["Katalog Pelatihan Terkurasi"])
 
@@ -156,3 +186,79 @@ def delete_course(
         details={"title": title},
     )
     return {"status": "deleted", "id": course_id, "title": title}
+
+
+@router.get("/progress/me")
+def get_my_course_progress(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mengambil daftar progres belajar kursus milik pengguna yang sedang masuk."""
+    rows = (
+        db.query(UserCourseProgress)
+        .filter(UserCourseProgress.user_id == current_user.id)
+        .all()
+    )
+    items = [
+        {
+            "course_id": r.course_id,
+            "status": r.status,
+            "certificate_url": r.certificate_url,
+            "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+        }
+        for r in rows
+    ]
+    in_progress = sum(1 for i in items if i["status"] == "in_progress")
+    completed = sum(1 for i in items if i["status"] == "completed")
+    return {
+        "items": items,
+        "summary": {
+            "in_progress": in_progress,
+            "completed": completed,
+        },
+    }
+
+
+@router.put("/{course_id}/progress")
+def upsert_course_progress(
+    course_id: str,
+    payload: CourseProgressUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mencatat atau memperbarui status belajar pengguna pada suatu kursus."""
+    course = db.query(Course).filter(Course.id == course_id).first()
+    if not course:
+        raise HTTPException(status_code=404, detail="Kursus tidak ditemukan.")
+
+    existing = (
+        db.query(UserCourseProgress)
+        .filter(
+            UserCourseProgress.user_id == current_user.id,
+            UserCourseProgress.course_id == course_id,
+        )
+        .first()
+    )
+    if existing:
+        existing.status = payload.status
+        if payload.certificate_url is not None:
+            existing.certificate_url = payload.certificate_url
+        record = existing
+    else:
+        record = UserCourseProgress(
+            id=f"prg_{uuid.uuid4().hex[:10]}",
+            user_id=current_user.id,
+            course_id=course_id,
+            status=payload.status,
+            certificate_url=payload.certificate_url,
+        )
+        db.add(record)
+
+    db.commit()
+    db.refresh(record)
+    return {
+        "course_id": record.course_id,
+        "status": record.status,
+        "certificate_url": record.certificate_url,
+        "updated_at": record.updated_at.isoformat() if record.updated_at else None,
+    }

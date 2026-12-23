@@ -71,6 +71,15 @@ export interface AnalysisHistoryItem {
   created_at?: string;
 }
 
+export type CourseProgressStatus = 'not_started' | 'in_progress' | 'completed';
+
+export interface CourseProgressItem {
+  course_id: string;
+  status: CourseProgressStatus;
+  certificate_url?: string | null;
+  updated_at?: string | null;
+}
+
 export interface AnalysisResult {
   record_id?: string;
   candidate_name: string;

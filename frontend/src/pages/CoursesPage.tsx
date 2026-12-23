@@ -8,7 +8,7 @@ import {
   X,
   AlertCircle,
 } from 'lucide-react';
-import { Course, UserRole } from '../types';
+import { Course, CourseProgressStatus, UserRole } from '../types';
 import { apiService, extractApiError } from '../services/api';
 import { useToast } from '../components/common/ToastProvider';
 
@@ -17,6 +17,8 @@ interface CoursesPageProps {
   currentRole: UserRole;
   initialFilter?: string;
   externalSearch?: string;
+  courseProgressMap?: Record<string, CourseProgressStatus>;
+  onUpdateCourseProgress?: (courseId: string, status: CourseProgressStatus) => void;
   onRefresh: () => void;
 }
 
@@ -25,6 +27,8 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
   currentRole,
   initialFilter = '',
   externalSearch = '',
+  courseProgressMap = {},
+  onUpdateCourseProgress,
   onRefresh,
 }) => {
   const { showToast, confirmAction } = useToast();
@@ -192,40 +196,66 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({
               </p>
             </div>
 
-            <div className="mt-4 pt-3.5 border-t border-[#E9EFEF] flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#6C7E75]">
-                {crs.duration_hours} Jam
-              </span>
-              <div className="flex items-center gap-1.5">
-                {canManage && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(crs)}
-                      title="Edit Kursus"
-                      className="spark-icon-action !w-7 !h-7"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteCourse(crs)}
-                      title="Hapus Kursus"
-                      className="spark-icon-action spark-icon-action-danger !w-7 !h-7"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </>
-                )}
-                <a
-                  href={crs.course_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 ml-1 text-xs font-extrabold text-[#072F1F] hover:underline"
-                >
-                  <span>Buka</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+            <div className="mt-4 pt-3.5 border-t border-[#E9EFEF] space-y-2.5">
+              {onUpdateCourseProgress && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-[#6C7E75]">Status Belajar:</span>
+                  <select
+                    aria-label={`Status belajar ${crs.title}`}
+                    value={courseProgressMap[crs.id] || 'not_started'}
+                    onChange={(e) =>
+                      onUpdateCourseProgress(crs.id, e.target.value as CourseProgressStatus)
+                    }
+                    className={`text-[11px] font-bold rounded-full px-2.5 py-1 border outline-none cursor-pointer transition-colors ${
+                      courseProgressMap[crs.id] === 'completed'
+                        ? 'bg-[#DCFCE7] border-[#86EFAC] text-[#15803D]'
+                        : courseProgressMap[crs.id] === 'in_progress'
+                          ? 'bg-[#FEF3C7] border-[#FDE047] text-[#B45309]'
+                          : 'bg-white border-[#DCE5E0] text-[#6C7E75]'
+                    }`}
+                  >
+                    <option value="not_started">Belum Mulai</option>
+                    <option value="in_progress">Sedang Belajar</option>
+                    <option value="completed">Selesai ✓</option>
+                  </select>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#6C7E75]">
+                  {crs.duration_hours} Jam
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {canManage && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(crs)}
+                        title="Edit Kursus"
+                        className="spark-icon-action !w-7 !h-7"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCourse(crs)}
+                        title="Hapus Kursus"
+                        className="spark-icon-action spark-icon-action-danger !w-7 !h-7"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  )}
+                  <a
+                    href={crs.course_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 ml-1 text-xs font-extrabold text-[#072F1F] hover:underline"
+                  >
+                    <span>Buka</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
               </div>
             </div>
           </div>
