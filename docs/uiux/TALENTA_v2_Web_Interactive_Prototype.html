@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TALENTA v2.0 — Interactive Web UI/UX Prototype</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --canvas: #F4F6F5;
+      --forest-dark: #051C12;
+      --forest: #072F1F;
+      --forest-light: #1A3E30;
+      --lime: #B4F105;
+      --lime-hover: #C1F824;
+      --sage: #E2E8DF;
+      --ink: #0B130F;
+      --muted: #6C7E75;
+      --border: #E9EFEF;
+    }
+    html, body {
+      height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      letter-spacing: -0.01em;
+    }
+
+    /* Prototype Floating Control Bar (Figma-like Reviewer Bar) */
+    .proto-bar {
+      height: 44px;
+      background: #051C12;
+      color: #FFFFFF;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(180,241,5,0.25);
+      font-size: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .proto-left { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .proto-pill {
+      background: rgba(180,241,5,0.16); color: var(--lime); border: 1px solid rgba(180,241,5,0.4);
+      padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 800;
+    }
+    .proto-controls { display: flex; align-items: center; gap: 8px; }
+    .proto-btn {
+      background: rgba(255,255,255,0.08); color: #D1DDD7; border: 1px solid rgba(255,255,255,0.14);
+      padding: 5px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .proto-btn:hover { background: rgba(255,255,255,0.16); color: #FFFFFF; }
+    .proto-btn.active { background: var(--lime); color: var(--forest); border-color: var(--lime); }
+
+    /* Auth Screen */
+    .auth-wrap {
+      min-height: calc(100vh - 44px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 28px;
+    }
+    .auth-grid {
+      width: 100%; max-width: 960px;
+      display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px;
+    }
+    .spark-card {
+      background: #FFFFFF; border-radius: 24px; border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(11,19,15,0.04); padding: 24px;
+    }
+    .spark-hero {
+      background: var(--forest); color: #FFFFFF; border-radius: 24px;
+      box-shadow: 0 12px 32px rgba(5,28,18,0.18); padding: 28px;
+    }
+    .spark-sage {
+      background: var(--sage); color: var(--forest-dark); border-radius: 24px; padding: 24px;
+    }
+
+    /* App Shell */
+    .app-shell { display: flex; min-height: calc(100vh - 44px); }
+    .sidebar {
+      width: 256px; background: var(--forest); color: #FFFFFF;
+      padding: 20px 14px; display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .sb-brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 8px 18px 8px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 16px;
+    }
+    .sb-logo {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--forest-light);
+      color: var(--lime); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px;
+    }
+    .sb-grp {
+      font-size: 10.5px; font-weight: 800; color: #879A91; letter-spacing: 0.08em;
+      padding: 10px 10px 6px 10px; text-transform: uppercase;
+    }
+    .sb-item {
+      width: 100%; border: none; background: transparent; color: #D1DDD7;
+      padding: 10px 12px; border-radius: 12px; margin-bottom: 4px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; text-align: left;
+    }
+    .sb-item:hover { background: rgba(255,255,255,0.08); color: #FFFFFF; }
+    .sb-item.active { background: var(--lime); color: var(--forest); font-weight: 800; }
+    .sb-badge {
+      font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+      background: rgba(255,255,255,0.12);
+    }
+    .sb-item.active .sb-badge { background: rgba(7,47,31,0.16); color: var(--forest); }
+    .sb-foot {
+      margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .main-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      height: 68px; background: #FFFFFF; border-bottom: 1px solid var(--border);
+      padding: 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .search-box {
+      flex: 1; max-width: 420px; display: flex; align-items: center; gap: 8px;
+      background: var(--canvas); border: 1px solid #DCE5E0; border-radius: 99px; padding: 8px 16px;
+    }
+    .search-box input {
+      border: none; background: transparent; outline: none; width: 100%;
+      font-size: 13px; color: var(--ink); font-family: inherit;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .content { padding: 26px 28px; max-width: 1240px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+    /* Reusable Controls */
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--forest); color: #FFFFFF; border: 1px solid var(--forest);
+      border-radius: 14px; padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--forest-dark); }
+    .btn-lime {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--lime); color: var(--forest); border: 1px solid var(--lime);
+      border-radius: 14px; padding: 10px 18px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .btn-lime:hover { background: var(--lime-hover); }
+    .btn-light {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: #F8FAF9; color: var(--forest-dark); border: 1px solid rgba(11,19,15,0.12);
+      border-radius: 12px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn-light:hover { background: #EEF2F0; }
+    .spark-input {
+      width: 100%; background: #FFFFFF; border: 1px solid rgba(11,19,15,0.14);
+      border-radius: 14px; padding: 10px 14px; font-size: 13.5px; color: var(--ink); outline: none; font-family: inherit;
+    }
+    .spark-input:focus { border-color: var(--forest); box-shadow: 0 0 0 3px rgba(7,47,31,0.08); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
+    }
+    .b-ok { background: rgba(34,197,94,0.13); color: #15803D; }
+    .b-warn { background: rgba(249,115,22,0.13); color: #C2410C; }
+    .b-err { background: rgba(239,68,68,0.13); color: #DC2626; }
+    .b-forest { background: rgba(7,47,31,0.09); color: var(--forest); }
+
+    table.dt {
+      width: 100%; border-collapse: collapse; background: #FFFFFF;
+      border-radius: 18px; overflow: hidden; border: 1px solid var(--border); font-size: 13px;
+    }
+    table.dt th {
+      background: #F8FAF9; color: var(--muted); font-size: 11px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.05em; text-align: left;
+      padding: 13px 16px; border-bottom: 1px solid var(--border);
+    }
+    table.dt td { padding: 13px 16px; border-bottom: 1px solid #F1F5F3; vertical-align: middle; }
+    table.dt tr:last-child td { border-bottom: none; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .hidden { display: none !important; }
+
+    /* Modal & Toast */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(5,28,18,0.6); z-index: 200;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 300;
+      background: var(--forest); color: #FFFFFF; border: 1px solid rgba(180,241,5,0.4);
+      padding: 12px 18px; border-radius: 14px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 12px 28px rgba(5,28,18,0.28); display: flex; align-items: center; gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- PROTOTYPE REVIEWER BAR -->
+<div class="proto-bar">
+  <div class="proto-left">
+    <span class="proto-pill">INTERACTIVE PROTOTYPE</span>
+    <span>TALENTA Architect v2.0 — Web UI/UX (12 Layar Sinkron Kode)</span>
+  </div>
+  <div class="proto-controls">
+    <span style="color:#879A91;font-size:11px;">Mode Pratinjau:</span>
+    <button class="proto-btn" id="pb-auth" onclick="goAuth()">Login / Daftar</button>
+    <button class="proto-btn active" id="pb-employee" onclick="switchRole('employee')">Karyawan</button>
+    <button class="proto-btn" id="pb-hrd" onclick="switchRole('hrd')">Manajer HRD</button>
+    <button class="proto-btn" id="pb-admin" onclick="switchRole('admin')">Admin Sistem</button>
+    <button class="proto-btn" onclick="openProfileModal()">Profil Modal</button>
+  </div>
+</div>
+
+<!-- SCREEN 1: AUTH VIEW -->
+<div id="view-auth" class="auth-wrap hidden">
+  <div class="auth-grid">
+    <div class="spark-hero" style="display:flex;flex-direction:column;justify-content:space-between;min-height:460px;">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
+          <div class="sb-logo">✳</div>
+          <strong style="font-size:22px;">TALENTA</strong>
+          <span style="background:var(--lime);color:var(--forest);font-size:11px;font-weight:900;padding:3px 10px;border-radius:99px;">v2.0</span>
+        </div>
+        <h1 style="font-size:26px;line-height:1.22;margin-bottom:14px;">Sistem Cerdas Pemetaan Karier &amp; Pelatihan Berbasis Hybrid NLP</h1>
+        <p style="font-size:13.5px;color:#A7F3D0;line-height:1.55;">Analisis CV PDF/DOCX dengan Sentence-BERT (all-MiniLM-L6-v2, 384d), sensor privasi PII otomatis, serta rekomendasi kursus terpersonalisasi.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);padding:11px 14px;border-radius:14px;font-size:12.5px;">✓ <strong>Hybrid Matcher:</strong> 60% Lexical Hard-Skills + 40% Semantik SBERT</div>
+        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);padding:11px 14px;border-radius:14px;font-size:12.5px;">✓ <strong>Privasi Terjaga:</strong> Email, Nomor HP &amp; NIK otomatis disensor</div>
+      </div>
+    </div>
+
+    <div class="spark-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div style="background:var(--canvas);padding:5px;border-radius:14px;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:22px;">
+          <button id="tab-login" class="btn-primary" style="padding:9px;" onclick="toggleAuthMode('login')">Masuk Akun</button>
+          <button id="tab-reg" class="btn-light" style="border:none;background:transparent;" onclick="toggleAuthMode('register')">Daftar Baru</button>
+        </div>
+
+        <div id="reg-name-wrap" class="hidden" style="margin-bottom:14px;">
+          <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">Nama Lengkap</label>
+          <input class="spark-input" value="Andi Pratama" />
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">Alamat Email</label>
+          <input class="spark-input" id="auth-email" value="karyawan@talenta.ai" />
+        </div>
+        <div style="margin-bottom:20px;">
+          <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">Kata Sandi</label>
+          <input class="spark-input" type="password" value="talenta123" />
+        </div>
+        <button class="btn-primary" style="width:100%;padding:12px;" onclick="doLogin()">Masuk ke Portal →</button>
+      </div>
+
+      <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:14px;padding:12px 14px;font-size:12px;color:var(--forest);margin-top:20px;">
+        <strong>🛡 Privasi Terlindungi:</strong> Nomor HP, Email &amp; NIK pada dokumen CV otomatis disensor sebelum diproses mesin AI.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN PORTAL SHELL -->
+<div id="view-portal" class="app-shell">
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <div class="sb-logo">✳</div>
+      <div>
+        <div style="font-size:16px;font-weight:900;letter-spacing:-0.02em;">TALENTA <span style="background:var(--lime);color:var(--forest);font-size:10px;padding:2px 7px;border-radius:99px;">v2.0</span></div>
+        <div style="font-size:10.5px;color:#879A91;">Hybrid NLP Career AI</div>
+      </div>
+    </div>
+    <div id="sb-menu"></div>
+    <div class="sb-foot">
+      <div style="font-size:11.5px;color:#A7F3D0;padding:0 6px;" id="sb-role-label">Karyawan / Kandidat</div>
+      <button class="sb-item" style="color:#FCA5A5;" onclick="goAuth()"><span>↪ Keluar (Logout)</span></button>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="search-box">
+        <span>🔍</span>
+        <input id="global-search" placeholder="Cari posisi jabatan, keahlian, atau kursus..." oninput="renderMain()" />
+      </div>
+      <div class="topbar-right">
+        <button class="btn-lime" style="padding:8px 14px;font-size:12px;" id="quick-cta" onclick="handleQuickCta()">+ Cek CV AI</button>
+        <button class="btn-light" onclick="openProfileModal()" id="hdr-user-pill">AP • Andi Pratama ▾</button>
+      </div>
+    </header>
+    <main class="content" id="main-content"></main>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div id="profile-modal" class="modal-bg hidden" onclick="if(event.target===this) closeProfileModal()">
+  <div class="spark-card" style="width:100%;max-width:480px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:16px;">
+      <div>
+        <h3 style="font-size:16px;">Pengaturan Profil Akun</h3>
+        <p style="font-size:12px;color:var(--muted);" id="pm-sub">karyawan@talenta.ai • Role: employee</p>
+      </div>
+      <button class="btn-light" style="padding:4px 10px;" onclick="closeProfileModal()">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:18px;">
+      <div><label style="font-size:12px;font-weight:700;display:block;margin-bottom:5px;">Nama Lengkap</label><input class="spark-input" id="pm-name" value="Andi Pratama" /></div>
+      <div><label style="font-size:12px;font-weight:700;display:block;margin-bottom:5px;">Kata Sandi Baru (Opsional)</label><input class="spark-input" type="password" placeholder="Kosongkan jika tidak ingin mengubah" /></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button class="btn-light" onclick="closeProfileModal()">Batal</button>
+      <button class="btn-primary" onclick="closeProfileModal();showToast('Profil akun berhasil diperbarui.')">Simpan Perubahan</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast hidden">
+  <span style="color:var(--lime);">✓</span>
+  <span id="toast-msg">Aksi berhasil</span>
+</div>
+
+<script>
+const PRESETS = {
+  andi: {
+    name: 'Andi Pratama', cv: 'CV_Andi_Pratama.pdf',
+    skills: ['Python', 'FastAPI', 'PostgreSQL', 'Git', 'REST API'],
+    top1: { title: 'Backend Software Engineer', score: 88.4, lex: 90.0, sem: 86.0, matched: ['Python','FastAPI','PostgreSQL','Git','REST API'], gap: ['Docker','Kubernetes'] },
+    top2: { title: 'Data Engineer', score: 79.2 },
+    top3: { title: 'ML Engineer', score: 72.0 },
+    courses: [
+      { title: 'Docker & Containers Mastery', platform: 'Coursera', skill: 'Docker', dur: '12 Jam' },
+      { title: 'Kubernetes for Developers', platform: 'Udemy', skill: 'Kubernetes', dur: '15 Jam' }
+    ]
+  },
+  salsabila: {
+    name: 'Salsabila Putri', cv: 'CV_Salsabila_Putri.pdf',
+    skills: ['Python', 'SQL', 'Tableau', 'Pandas', 'Statistics'],
+    top1: { title: 'Data Analyst', score: 91.2, lex: 92.0, sem: 90.0, matched: ['Python','SQL','Tableau','Pandas','Statistics'], gap: ['Power BI','Apache Airflow'] },
+    top2: { title: 'Data Scientist', score: 82.6 },
+    top3: { title: 'BI Specialist', score: 77.5 },
+    courses: [
+      { title: 'Power BI Enterprise Analytics', platform: 'Dicoding', skill: 'Power BI', dur: '10 Jam' },
+      { title: 'Data Pipelines with Airflow', platform: 'Coursera', skill: 'Apache Airflow', dur: '14 Jam' }
+    ]
+  },
+  kevin: {
+    name: 'Kevin Sanjaya', cv: 'CV_Kevin_Sanjaya.pdf',
+    skills: ['UI/UX Design', 'Figma', 'User Research', 'Agile Scrum'],
+    top1: { title: 'UI/UX Product Designer', score: 86.8, lex: 88.0, sem: 85.0, matched: ['UI/UX Design','Figma','User Research'], gap: ['Design System','Usability Testing'] },
+    top2: { title: 'Product Manager', score: 74.0 },
+    top3: { title: 'Frontend Designer', score: 69.5 },
+    courses: [
+      { title: 'Scalable Design Systems in Figma', platform: 'Udemy', skill: 'Design System', dur: '9 Jam' },
+      { title: 'Quantitative Usability Testing', platform: 'Coursera', skill: 'Usability Testing', dur: '8 Jam' }
+    ]
+  }
+};
+
+const ROLES_DATA = [
+  { title: 'Backend Software Engineer', div: 'Engineering', lvl: 'Mid-Level', skills: ['Python','FastAPI','PostgreSQL','Docker','REST API'] },
+  { title: 'Data Scientist', div: 'Data & AI', lvl: 'Senior', skills: ['Python','NLP','Pandas','SQL','Scikit-Learn'] },
+  { title: 'UI/UX Product Designer', div: 'Product', lvl: 'Mid-Level', skills: ['Figma','User Research','Design System','Prototyping'] },
+  { title: 'DevOps Cloud Engineer', div: 'Engineering', lvl: 'Mid-Level', skills: ['Docker','Kubernetes','CI/CD','Linux','Terraform'] },
+  { title: 'Data Analyst', div: 'Data & AI', lvl: 'Junior', skills: ['SQL','Tableau','Python','Statistics','Excel'] },
+  { title: 'Mobile Flutter Developer', div: 'Engineering', lvl: 'Mid-Level', skills: ['Flutter','Dart','REST API','State Management'] }
+];
+
+const COURSES_DATA = [
+  { title: 'Docker & Containers Mastery', platform: 'Coursera', skill: 'Docker', dur: '12 Jam' },
+  { title: 'FastAPI & Async Python Production', platform: 'Dicoding', skill: 'FastAPI', dur: '18 Jam' },
+  { title: 'Kubernetes for Developers', platform: 'Udemy', skill: 'Kubernetes', dur: '15 Jam' },
+  { title: 'Applied NLP with Sentence-BERT', platform: 'Coursera', skill: 'NLP', dur: '16 Jam' },
+  { title: 'Scalable Design Systems in Figma', platform: 'Udemy', skill: 'Figma', dur: '9 Jam' },
+  { title: 'SQL Performance & Indexing', platform: 'Dicoding', skill: 'SQL', dur: '11 Jam' }
+];
+
+let state = { role: 'employee', tab: 'dashboard', preset: 'andi', divFilter: 'Semua' };
+
+const MENUS = {
+  employee: [
+    { grp: 'MENU KARIER', items: [
+      { id: 'dashboard', lbl: '▣ Dashboard' },
+      { id: 'analysis', lbl: '📄 Cek Kecocokan CV', badge: 'AI' },
+      { id: 'career-path', lbl: '🧭 Jalur Karier', badge: '16' },
+      { id: 'courses', lbl: '🎓 Katalog Kursus', badge: '36' },
+      { id: 'history', lbl: '🕒 Riwayat Analisis' }
+    ]}
+  ],
+  hrd: [
+    { grp: 'ANALITIK HRD', items: [
+      { id: 'dashboard', lbl: '▣ Dashboard HRD' },
+      { id: 'history', lbl: '🕒 Riwayat Evaluasi' },
+      { id: 'career-path', lbl: '🧭 Jalur Karier', badge: '16' }
+    ]},
+    { grp: 'KELOLA DATA HRD', items: [
+      { id: 'roles', lbl: '💼 Master Jabatan', badge: 'CRUD' },
+      { id: 'courses', lbl: '🎓 Katalog Kursus', badge: 'CRUD' }
+    ]}
+  ],
+  admin: [
+    { grp: 'PUSAT KENDALI', items: [
+      { id: 'dashboard', lbl: '▣ Dashboard Admin' },
+      { id: 'history', lbl: '🕒 Riwayat Evaluasi' }
+    ]},
+    { grp: 'MASTER DATA ADMIN', items: [
+      { id: 'roles', lbl: '💼 Master Jabatan', badge: 'CRUD' },
+      { id: 'taxonomy', lbl: '⚙ Kamus Skill', badge: '51' },
+      { id: 'courses', lbl: '🎓 Katalog Kursus', badge: '36' },
+      { id: 'users', lbl: '👥 Kelola Pengguna', badge: 'Admin' }
+    ]}
+  ]
+};
+
+const USER_META = {
+  employee: { initials: 'AP', name: 'Andi Pratama', email: 'karyawan@talenta.ai', roleLbl: 'Karyawan / Kandidat', cta: '+ Cek CV AI' },
+  hrd: { initials: 'SR', name: 'Siti Rahmawati', email: 'hrd@talenta.ai', roleLbl: 'Manajer HRD', cta: '+ Tambah Jabatan' },
+  admin: { initials: 'MF', name: 'M. Farhan Amien', email: 'admin@talenta.ai', roleLbl: 'Admin Sistem', cta: '+ Tambah Master' }
+};
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+}
+
+function goAuth() {
+  document.getElementById('view-portal').classList.add('hidden');
+  document.getElementById('view-auth').classList.remove('hidden');
+  document.querySelectorAll('.proto-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('pb-auth').classList.add('active');
+}
+
+function toggleAuthMode(mode) {
+  const isReg = mode === 'register';
+  document.getElementById('reg-name-wrap').classList.toggle('hidden', !isReg);
+  document.getElementById('tab-login').className = isReg ? 'btn-light' : 'btn-primary';
+  document.getElementById('tab-reg').className = isReg ? 'btn-primary' : 'btn-light';
+}
+
+function doLogin() {
+  const email = document.getElementById('auth-email').value.toLowerCase();
+  const role = email.includes('admin') ? 'admin' : email.includes('hrd') ? 'hrd' : 'employee';
+  switchRole(role);
+  showToast('Login JWT berhasil sebagai ' + USER_META[role].roleLbl);
+}
+
+function switchRole(role) {
+  state.role = role;
+  state.tab = 'dashboard';
+  document.getElementById('view-auth').classList.add('hidden');
+  document.getElementById('view-portal').classList.remove('hidden');
+  document.querySelectorAll('.proto-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('pb-' + role).classList.add('active');
+  renderSidebar();
+  renderMain();
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  renderSidebar();
+  renderMain();
+}
+
+function handleQuickCta() {
+  if (state.role === 'employee') setTab('analysis');
+  else setTab('roles');
+}
+
+function openProfileModal() {
+  const u = USER_META[state.role];
+  document.getElementById('pm-name').value = u.name;
+  document.getElementById('pm-sub').textContent = `${u.email} • Role: ${state.role}`;
+  document.getElementById('profile-modal').classList.remove('hidden');
+}
+function closeProfileModal() { document.getElementById('profile-modal').classList.add('hidden'); }
+
+function renderSidebar() {
+  const u = USER_META[state.role];
+  document.getElementById('sb-role-label').textContent = u.roleLbl;
+  document.getElementById('hdr-user-pill').textContent = `${u.initials} • ${u.name} ▾`;
+  document.getElementById('quick-cta').textContent = u.cta;
+  const html = MENUS[state.role].map(g => `
+    <div class="sb-grp">${g.grp}</div>
+    ${g.items.map(it => `
+      <button class="sb-item ${state.tab === it.id ? 'active' : ''}" onclick="setTab('${it.id}')">
+        <span>${it.lbl}</span>
+        ${it.badge ? `<span class="sb-badge">${it.badge}</span>` : ''}
+      </button>
+    `).join('')}
+  `).join('');
+  document.getElementById('sb-menu').innerHTML = html;
+}
+
+function runPreset(key) {
+  state.preset = key;
+  state.tab = 'analysis';
+  renderSidebar();
+  renderMain();
+  showToast('Simulasi Hybrid NLP dijalankan untuk ' + PRESETS[key].name);
+}
+
+function renderMain() {
+  const q = (document.getElementById('global-search')?.value || '').toLowerCase();
+  const el = document.getElementById('main-content');
+
+  if (state.tab === 'dashboard' && state.role === 'employee') {
+    el.innerHTML = `
+      <div><h1 style="font-size:24px;">Dashboard Karier</h1><p style="font-size:13px;color:var(--muted);">Cara mudah memetakan kecocokan CV, kekuatan skill, dan jalur pelatihan Anda.</p></div>
+      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:18px;">
+        <div class="spark-hero" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <span style="font-size:11px;font-weight:800;color:var(--lime);letter-spacing:0.06em;">HYBRID SEMANTIC–LEXICAL NLP</span>
+            <h2 style="font-size:22px;margin:8px 0;">Pemetaan Karier Cerdas dari CV Anda</h2>
+            <p style="font-size:13px;color:#D1FAE5;line-height:1.5;margin-bottom:18px;">Unggah CV PDF/DOCX dengan sensor PII otomatis untuk melihat Top-3 posisi karier dan rekomendasi kursus.</p>
+          </div>
+          <div><button class="btn-lime" onclick="setTab('analysis')">⚡ Mulai Cek Kecocokan CV →</button></div>
+        </div>
+        <div class="spark-sage" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+          <h3 style="font-size:15px;">Simulasi Cepat Profil</h3>
+          <button class="btn-light" style="justify-content:space-between;" onclick="runPreset('andi')"><span>▶ Andi (Backend Dev)</span><span class="badge b-ok">88.4%</span></button>
+          <button class="btn-light" style="justify-content:space-between;" onclick="runPreset('salsabila')"><span>▶ Salsabila (Data Analyst)</span><span class="badge b-ok">91.2%</span></button>
+          <button class="btn-light" style="justify-content:space-between;" onclick="runPreset('kevin')"><span>▶ Kevin (UI/UX Designer)</span><span class="badge b-ok">86.8%</span></button>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="spark-card"><div style="font-size:11.5px;color:var(--muted);font-weight:700;">STANDAR POSISI</div><div style="font-size:26px;font-weight:800;margin:6px 0;">16 Jabatan</div><span class="badge b-ok">RoleVectorCache Aktif</span></div>
+        <div class="spark-card"><div style="font-size:11.5px;color:var(--muted);font-weight:700;">KATALOG PELATIHAN</div><div style="font-size:26px;font-weight:800;margin:6px 0;">36 Kursus</div><span class="badge b-forest">Terpetakan ke 51+ Skill</span></div>
+        <div class="spark-card"><div style="font-size:11.5px;color:var(--muted);font-weight:700;">MESIN AI AKTIF</div><div style="font-size:22px;font-weight:800;color:#15803D;margin:8px 0;">● SBERT 384d</div><span style="font-size:12px;color:var(--muted);">all-MiniLM-L6-v2 + PII Guard</span></div>
+      </div>`;
+    return;
+  }
+
+  if (state.tab === 'analysis') {
+    const p = PRESETS[state.preset];
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div><h1 style="font-size:24px;">Cek Kecocokan CV &amp; Skill</h1><p style="font-size:13px;color:var(--muted);">Analisis Hybrid NLP (60% Lexical + 40% Semantik SBERT) dengan sensor PII otomatis.</p></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-light" onclick="runPreset('andi')">Preset: Andi</button>
+          <button class="btn-light" onclick="runPreset('salsabila')">Preset: Salsabila</button>
+          <button class="btn-light" onclick="runPreset('kevin')">Preset: Kevin</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1.55fr;gap:18px;">
+        <div class="spark-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+          <div>
+            <h3 style="font-size:15px;margin-bottom:10px;">1. Input CV / Profil Keahlian</h3>
+            <div style="border:2px dashed #059669;background:#ECFDF5;border-radius:16px;padding:18px;text-align:center;margin-bottom:14px;">
+              <div style="font-size:14px;font-weight:800;color:var(--forest);">📄 ${p.cv}</div>
+              <div style="font-size:12px;color:#047857;margin-top:4px;">✓ Sensor PII Aktif (Email, HP &amp; NIK disensor)</div>
+            </div>
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">Skill Terdeteksi (${p.skills.length}):</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">${p.skills.map(s => `<span class="badge b-ok">✓ ${s}</span>`).join('')}</div>
+          </div>
+          <button class="btn-primary" style="width:100%;" onclick="showToast('Analisis Hybrid NLP diperbarui (POST /api/analyze)')">Jalankan Analisis Ulang →</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="spark-card" style="border-left:5px solid #059669;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div><span class="badge b-ok">#1 TOP MATCH</span><h3 style="font-size:18px;margin-top:6px;">${p.top1.title}</h3></div>
+              <div style="font-size:28px;font-weight:900;color:#047857;">${p.top1.score}%</div>
+            </div>
+            <div style="display:flex;gap:18px;margin-top:10px;font-size:12.5px;color:#334155;">
+              <span><strong>Lexical (60%):</strong> ${p.top1.lex}%</span>
+              <span><strong>Semantik SBERT (40%):</strong> ${p.top1.sem}%</span>
+            </div>
+            <div style="display:flex;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
+              <span>#2 <strong>${p.top2.title}</strong> (${p.top2.score}%)</span>
+              <span>•</span>
+              <span>#3 <strong>${p.top3.title}</strong> (${p.top3.score}%)</span>
+            </div>
+          </div>
+          <div class="spark-card">
+            <h3 style="font-size:14px;margin-bottom:10px;">Competency Matrix &amp; Skill Gap</h3>
+            <div style="margin-bottom:8px;font-size:12.5px;"><strong>Cocok:</strong> ${p.top1.matched.map(s => `<span class="badge b-ok" style="margin:2px;">${s}</span>`).join('')}</div>
+            <div style="font-size:12.5px;"><strong>Gap Prioritas:</strong> ${p.top1.gap.map(s => `<span class="badge b-warn" style="margin:2px;">${s}</span>`).join('')}</div>
+          </div>
+          <div class="spark-card" style="background:#F8FAF9;">
+            <h3 style="font-size:14px;margin-bottom:10px;">Rekomendasi Kursus (IDP Panel)</h3>
+            <div class="grid-2">${p.courses.map(c => `
+              <div style="background:#FFFFFF;border:1px solid var(--border);border-radius:14px;padding:12px;">
+                <span class="badge b-ok" style="font-size:10.5px;">${c.platform} • ${c.dur}</span>
+                <div style="font-weight:800;font-size:13.5px;margin:6px 0 3px 0;">${c.title}</div>
+                <div style="font-size:11.5px;color:#059669;">Tutup Gap: ${c.skill}</div>
+              </div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (state.tab === 'career-path') {
+    const list = ROLES_DATA.filter(r => (state.divFilter === 'Semua' || r.div === state.divFilter) && (!q || r.title.toLowerCase().includes(q) || r.skills.join(' ').toLowerCase().includes(q)));
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div><h1 style="font-size:24px;">Eksplorasi Jalur Karier</h1><p style="font-size:13px;color:var(--muted);">Standar posisi industri beserta daftar kompetensi wajib per divisi.</p></div>
+        <div style="display:flex;gap:6px;">${['Semua','Engineering','Data & AI','Product'].map(d => `<button class="${state.divFilter===d?'btn-primary':'btn-light'}" onclick="state.divFilter='${d}';renderMain()">${d}</button>`).join('')}</div>
+      </div>
+      <div class="grid-3">${list.map(r => `
+        <div class="spark-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+          <div>
+            <span class="badge b-ok">${r.div} • ${r.lvl}</span>
+            <h3 style="font-size:16px;margin:10px 0 8px 0;">${r.title}</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;">${r.skills.map(s => `<span class="badge b-forest">${s}</span>`).join('')}</div>
+          </div>
+          <button class="btn-primary" style="width:100%;" onclick="setTab('analysis')">Simulasikan Kecocokan →</button>
+        </div>`).join('')}
+      </div>`;
+    return;
+  }
+
+  if (state.tab === 'courses') {
+    const list = COURSES_DATA.filter(c => !q || c.title.toLowerCase().includes(q) || c.skill.toLowerCase().includes(q));
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><h1 style="font-size:24px;">Katalog Kursus Pelatihan</h1><p style="font-size:13px;color:var(--muted);">Server-side pagination aktif (X-Total-Count: 36).</p></div>
+        ${state.role !== 'employee' ? `<button class="btn-lime" onclick="showToast('Form tambah kursus dibuka (POST /api/courses)')">+ Tambah Kursus</button>` : `<span class="badge b-forest">X-Total-Count: 36</span>`}
+      </div>
+      <div class="grid-3">${list.map(c => `
+        <div class="spark-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;"><span class="badge b-ok">${c.platform}</span><span style="font-size:12px;color:var(--muted);">${c.dur}</span></div>
+            <h3 style="font-size:15px;margin:10px 0 4px 0;">${c.title}</h3>
+            <div style="font-size:12px;color:var(--muted);">Target Skill: <strong>${c.skill}</strong></div>
+          </div>
+          <button class="btn-lime" style="width:100%;" onclick="showToast('Membuka materi ${c.title}')">Buka Materi ↗</button>
+        </div>`).join('')}
+      </div>`;
+    return;
+  }
+
+  if (state.tab === 'history') {
+    el.innerHTML = `
+      <div><h1 style="font-size:24px;">Riwayat Analisis Karier</h1><p style="font-size:13px;color:var(--muted);">Daftar evaluasi tersimpan di database (GET /api/analyze/history).</p></div>
+      <table class="dt">
+        <thead><tr><th>Waktu</th><th>Kandidat</th><th>Sumber Input</th><th>Top-1 Rekomendasi</th><th>Skor</th><th>Aksi</th></tr></thead>
+        <tbody>
+          <tr><td>23 Des 13:40</td><td><strong>Andi Pratama</strong></td><td><span class="badge b-ok">CV PDF (PII Masked)</span></td><td>Backend Software Engineer</td><td><span class="badge b-ok">88.4%</span></td><td><button class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="runPreset('andi')">Muat Ulang</button></td></tr>
+          <tr><td>21 Des 10:15</td><td><strong>Salsabila Putri</strong></td><td><span class="badge b-ok">CV PDF (PII Masked)</span></td><td>Data Analyst</td><td><span class="badge b-ok">91.2%</span></td><td><button class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="runPreset('salsabila')">Muat Ulang</button></td></tr>
+          <tr><td>18 Des 09:05</td><td><strong>Kevin Sanjaya</strong></td><td><span class="badge b-forest">Input Manual</span></td><td>UI/UX Product Designer</td><td><span class="badge b-ok">86.8%</span></td><td><button class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="runPreset('kevin')">Muat Ulang</button></td></tr>
+        </tbody>
+      </table>`;
+    return;
+  }
+
+  if (state.tab === 'dashboard' && state.role === 'hrd') {
+    el.innerHTML = `
+      <div><h1 style="font-size:24px;">Dashboard Manajer HRD</h1><p style="font-size:13px;color:var(--muted);">Pantau kesiapan kompetensi tim dan prioritas pelatihan berbasis data real-time.</p></div>
+      <div class="grid-4">
+        <div class="spark-card"><div style="font-size:11px;color:var(--muted);font-weight:700;">TOTAL EVALUASI</div><div style="font-size:26px;font-weight:800;margin-top:4px;">48</div></div>
+        <div class="spark-card"><div style="font-size:11px;color:var(--muted);font-weight:700;">RATA-RATA GAP</div><div style="font-size:26px;font-weight:800;color:#C2410C;margin-top:4px;">2.4 Skill</div></div>
+        <div class="spark-card"><div style="font-size:11px;color:var(--muted);font-weight:700;">KANDIDAT SIAP</div><div style="font-size:26px;font-weight:800;color:#15803D;margin-top:4px;">76.5%</div></div>
+        <div class="spark-hero" style="padding:20px;"><div style="font-size:11px;color:var(--lime);font-weight:800;">TARGET AKURASI AI</div><div style="font-size:26px;font-weight:800;margin-top:4px;">88.5%</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="spark-card">
+          <h3 style="font-size:15px;margin-bottom:14px;">Top Missing Skills Organisasi</h3>
+          ${[['Kubernetes',85,'19 kandidat'],['Docker',68,'15 kandidat'],['System Design',54,'12 kandidat'],['CI/CD Pipeline',42,'9 kandidat']].map(x => `
+            <div style="margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;"><span><strong>${x[0]}</strong></span><span style="color:var(--muted);">${x[2]}</span></div>
+              <div style="height:8px;background:#E9EFEF;border-radius:99px;"><div style="width:${x[1]}%;height:100%;background:var(--forest);border-radius:99px;"></div></div>
+            </div>`).join('')}
+        </div>
+        <div class="spark-card">
+          <h3 style="font-size:15px;margin-bottom:14px;">Evaluasi Terbaru</h3>
+          <table class="dt">
+            <tbody>
+              <tr><td><strong>Andi Pratama</strong></td><td>Backend Engineer</td><td><span class="badge b-ok">88.4%</span></td></tr>
+              <tr><td><strong>Salsabila Putri</strong></td><td>Data Analyst</td><td><span class="badge b-ok">91.2%</span></td></tr>
+              <tr><td><strong>Kevin Sanjaya</strong></td><td>UI/UX Designer</td><td><span class="badge b-ok">86.8%</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (state.tab === 'dashboard' && state.role === 'admin') {
+    el.innerHTML = `
+      <div><h1 style="font-size:24px;">Pusat Kendali Admin</h1><p style="font-size:13px;color:var(--muted);">Monitoring kesehatan mesin AI SBERT, cache vektor, dan log audit sistem.</p></div>
+      <div class="grid-3">
+        <div class="spark-hero"><div style="font-size:11px;color:var(--lime);font-weight:800;">NLP ENGINE MODE</div><div style="font-size:22px;font-weight:800;margin:6px 0;">● Neural SBERT</div><div style="font-size:12px;color:#A7F3D0;">all-MiniLM-L6-v2 (384d)</div></div>
+        <div class="spark-card"><div style="font-size:11px;color:var(--muted);font-weight:700;">VECTOR &amp; TAXONOMY CACHE</div><div style="font-size:22px;font-weight:800;margin:6px 0;">TTL 300s • Warm</div><div style="font-size:12px;color:#059669;">16 Roles • 51 Taxonomy Terms</div></div>
+        <div class="spark-card"><div style="font-size:11px;color:var(--muted);font-weight:700;">DATABASE HEALTH</div><div style="font-size:22px;font-weight:800;color:#15803D;margin:6px 0;">● OK (0.36 ms)</div><div style="font-size:12px;color:var(--muted);">Alembic Rev 0004 (Zero-Drift)</div></div>
+      </div>
+      <div class="spark-card">
+        <h3 style="font-size:15px;margin-bottom:12px;">Audit Log Aktivitas Sistem</h3>
+        <table class="dt">
+          <thead><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Target</th></tr></thead>
+          <tbody>
+            <tr><td>13:42</td><td>admin@talenta.ai</td><td><span class="badge b-ok">UPDATE_ROLE</span></td><td>Backend Engineer (RoleVectorCache invalidated)</td></tr>
+            <tr><td>12:18</td><td>hrd@talenta.ai</td><td><span class="badge b-forest">CREATE_COURSE</span></td><td>Docker &amp; Containers Mastery</td></tr>
+            <tr><td>11:05</td><td>admin@talenta.ai</td><td><span class="badge b-warn">UPDATE_TAXONOMY</span></td><td>Kubernetes (+synonym: k8s)</td></tr>
+          </tbody>
+        </table>
+      </div>`;
+    return;
+  }
+
+  if (state.tab === 'roles') {
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><h1 style="font-size:24px;">Master Posisi Jabatan (CRUD)</h1><p style="font-size:13px;color:var(--muted);">Setiap perubahan otomatis menyegarkan RoleVectorCache pada backend.</p></div>
+        <button class="btn-lime" onclick="showToast('Modal Tambah Jabatan dibuka (POST /api/roles)')">+ Tambah Jabatan</button>
+      </div>
+      <table class="dt">
+        <thead><tr><th>Posisi Jabatan</th><th>Divisi / Level</th><th>Required Skills</th><th>Aksi</th></tr></thead>
+        <tbody>${ROLES_DATA.map(r => `
+          <tr>
+            <td><strong>${r.title}</strong></td><td>${r.div} • ${r.lvl}</td>
+            <td>${r.skills.map(s => `<span class="badge b-forest" style="margin:2px;">${s}</span>`).join('')}</td>
+            <td><button class="btn-light" style="padding:5px 10px;" onclick="showToast('Edit ${r.title}')">Edit</button> <button class="btn-light" style="padding:5px 10px;color:#DC2626;" onclick="showToast('Konfirmasi hapus ${r.title}')">Hapus</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    return;
+  }
+
+  if (state.tab === 'taxonomy') {
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><h1 style="font-size:24px;">Kamus Skill &amp; Sinonim NLP</h1><p style="font-size:13px;color:var(--muted);">Normalisasi singkatan &amp; sinonim keahlian pada ekstraksi CV (51+ entri).</p></div>
+        <button class="btn-lime" onclick="showToast('Modal Tambah Taksonomi dibuka (POST /api/taxonomies)')">+ Tambah Taksonomi</button>
+      </div>
+      <table class="dt">
+        <thead><tr><th>Skill Kanonik</th><th>Kategori</th><th>Variasi / Sinonim CV</th><th>Aksi</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Machine Learning</strong></td><td>Data &amp; AI</td><td><span class="badge b-forest">ML</span> <span class="badge b-forest">Scikit-Learn</span> <span class="badge b-forest">Pemodelan Prediktif</span></td><td><button class="btn-light" style="padding:5px 10px;" onclick="showToast('Edit taksonomi Machine Learning')">Edit</button></td></tr>
+          <tr><td><strong>Kubernetes</strong></td><td>Cloud / DevOps</td><td><span class="badge b-forest">K8s</span> <span class="badge b-forest">Container Orchestration</span></td><td><button class="btn-light" style="padding:5px 10px;" onclick="showToast('Edit taksonomi Kubernetes')">Edit</button></td></tr>
+          <tr><td><strong>Natural Language Processing</strong></td><td>Data &amp; AI</td><td><span class="badge b-forest">NLP</span> <span class="badge b-forest">Text Mining</span> <span class="badge b-forest">SBERT</span></td><td><button class="btn-light" style="padding:5px 10px;" onclick="showToast('Edit taksonomi NLP')">Edit</button></td></tr>
+        </tbody>
+      </table>`;
+    return;
+  }
+
+  if (state.tab === 'users') {
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><h1 style="font-size:24px;">Manajemen Pengguna &amp; RBAC</h1><p style="font-size:13px;color:var(--muted);">Kelola akun resmi Karyawan, HRD, dan Admin Sistem.</p></div>
+        <button class="btn-lime" onclick="showToast('Modal Buat Akun Resmi dibuka (POST /api/auth/users)')">+ Buat Akun Resmi</button>
+      </div>
+      <table class="dt">
+        <thead><tr><th>Pengguna</th><th>Email</th><th>Peran RBAC</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Andi Pratama</strong></td><td>karyawan@talenta.ai</td><td><span class="badge b-ok">employee</span></td><td><span class="badge b-ok">Aktif</span></td><td><button class="btn-light" style="padding:5px 10px;" onclick="showToast('Edit role Andi Pratama')">Edit</button></td></tr>
+          <tr><td><strong>Siti Rahmawati</strong></td><td>hrd@talenta.ai</td><td><span class="badge b-warn">hrd</span></td><td><span class="badge b-ok">Aktif</span></td><td><button class="btn-light" style="padding:5px 10px;" onclick="showToast('Edit role Siti Rahmawati')">Edit</button></td></tr>
+          <tr><td><strong>M. Farhan Amien</strong></td><td>admin@talenta.ai</td><td><span class="badge" style="background:var(--forest);color:var(--lime);">admin</span></td><td><span class="badge b-ok">Aktif</span></td><td><span style="font-size:12px;color:var(--muted);">Protected</span></td></tr>
+        </tbody>
+      </table>`;
+  }
+}
+
+renderSidebar();
+renderMain();
+</script>
+</body>
+</html>

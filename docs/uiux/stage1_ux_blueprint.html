@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TALENTA v2.0 — Stage 1: UX Research, Information Architecture &amp; Wireframes (Web)</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --canvas: #F4F6F5;
+      --forest-dark: #051C12;
+      --forest: #072F1F;
+      --forest-light: #1A3E30;
+      --lime: #B4F105;
+      --sage: #E2E8DF;
+      --ink: #0B130F;
+      --muted: #6C7E75;
+      --border: #DCE5E0;
+      --wire-bg: #F8FAF9;
+      --wire-box: #E6ECE9;
+      --wire-stroke: #94A39B;
+    }
+    html, body {
+      background: #CBD5E1;
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .page {
+      width: 210mm;
+      height: 297mm;
+      margin: 0 auto 8mm auto;
+      background: #FFFFFF;
+      padding: 12mm 13mm 11mm 13mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      overflow: hidden;
+      position: relative;
+    }
+    .page:last-child { page-break-after: auto; margin-bottom: 0; }
+
+    /* Top Running Header */
+    .doc-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 3mm;
+      border-bottom: 1.5px solid var(--forest);
+      margin-bottom: 4.5mm;
+    }
+    .doc-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 2.5mm;
+    }
+    .brand-dot {
+      width: 6.5mm;
+      height: 6.5mm;
+      border-radius: 1.8mm;
+      background: var(--forest);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .doc-bar-title {
+      font-size: 8.5pt;
+      font-weight: 800;
+      color: var(--forest);
+      letter-spacing: -0.01em;
+    }
+    .doc-bar-sub {
+      font-size: 7pt;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .stage-pill {
+      background: var(--forest);
+      color: var(--lime);
+      font-size: 7pt;
+      font-weight: 800;
+      padding: 1.2mm 3mm;
+      border-radius: 99px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* Footer */
+    .doc-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 2.5mm;
+      border-top: 1px solid var(--border);
+      font-size: 6.8pt;
+      color: var(--muted);
+      margin-top: auto;
+    }
+    .doc-footer strong { color: var(--forest); }
+
+    /* Cover Banner on Page 1 */
+    .cover-banner {
+      background: linear-gradient(135deg, #051C12 0%, #072F1F 60%, #144A35 100%);
+      color: #FFFFFF;
+      border-radius: 4.5mm;
+      padding: 5.5mm 6.5mm;
+      margin-bottom: 4.5mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 5mm;
+    }
+    .cover-kicker {
+      display: inline-block;
+      background: rgba(180, 241, 5, 0.18);
+      color: var(--lime);
+      border: 1px solid rgba(180, 241, 5, 0.45);
+      font-size: 6.8pt;
+      font-weight: 800;
+      padding: 0.8mm 2.5mm;
+      border-radius: 99px;
+      margin-bottom: 2mm;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .cover-banner h1 {
+      font-size: 16pt;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.5mm;
+    }
+    .cover-banner p {
+      font-size: 7.8pt;
+      color: #D1FAE5;
+      line-height: 1.4;
+      max-width: 122mm;
+    }
+    .cover-meta {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 3mm;
+      padding: 3mm 3.8mm;
+      font-size: 6.8pt;
+      line-height: 1.55;
+      min-width: 48mm;
+    }
+    .cover-meta div { display: flex; justify-content: space-between; gap: 2mm; }
+    .cover-meta span { color: #A7F3D0; }
+    .cover-meta strong { color: #FFFFFF; font-weight: 700; text-align: right; }
+
+    /* Section Titles */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 2.5mm;
+      margin-bottom: 3mm;
+    }
+    .sec-num {
+      width: 6mm;
+      height: 6mm;
+      border-radius: 1.5mm;
+      background: var(--forest);
+      color: var(--lime);
+      font-size: 7.5pt;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sec-head h2 {
+      font-size: 10.5pt;
+      font-weight: 800;
+      color: var(--forest);
+      letter-spacing: -0.015em;
+    }
+    .sec-head small {
+      font-size: 7.2pt;
+      color: var(--muted);
+      margin-left: auto;
+      font-weight: 600;
+    }
+
+    /* Personas Grid */
+    .persona-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3.5mm;
+      margin-bottom: 4.5mm;
+    }
+    .persona-card {
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--forest);
+      border-radius: 3mm;
+      padding: 3.2mm 3.5mm;
+      display: flex;
+      flex-direction: column;
+      gap: 2mm;
+    }
+    .persona-card.hrd { border-top-color: #059669; }
+    .persona-card.admin { border-top-color: #0F172A; }
+    .p-top {
+      display: flex;
+      align-items: center;
+      gap: 2.2mm;
+    }
+    .p-avatar {
+      width: 8mm;
+      height: 8mm;
+      border-radius: 50%;
+      background: var(--forest);
+      color: var(--lime);
+      font-size: 7.5pt;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .hrd .p-avatar { background: #059669; color: #FFFFFF; }
+    .admin .p-avatar { background: #0F172A; color: var(--lime); }
+    .p-top strong { font-size: 8.2pt; display: block; color: var(--ink); }
+    .p-top span { font-size: 6.5pt; color: var(--muted); font-weight: 600; }
+    .p-block-label {
+      font-size: 6.3pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--forest);
+      letter-spacing: 0.04em;
+      margin-bottom: 0.6mm;
+    }
+    .p-list {
+      list-style: none;
+      font-size: 6.7pt;
+      line-height: 1.38;
+      color: #334155;
+    }
+    .p-list li {
+      padding-left: 2.5mm;
+      position: relative;
+      margin-bottom: 0.7mm;
+    }
+    .p-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--forest);
+      font-weight: 800;
+    }
+
+    /* RBAC Matrix Table */
+    table.matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7pt;
+      margin-bottom: 3mm;
+    }
+    table.matrix th {
+      background: var(--forest);
+      color: #FFFFFF;
+      font-weight: 700;
+      text-align: left;
+      padding: 2.1mm 2.6mm;
+      border: 1px solid var(--forest);
+    }
+    table.matrix th.c, table.matrix td.c { text-align: center; }
+    table.matrix td {
+      padding: 1.85mm 2.6mm;
+      border: 1px solid var(--border);
+      color: #1E293B;
+      vertical-align: middle;
+    }
+    table.matrix tr:nth-child(even) td { background: #F8FAF9; }
+    .mono {
+      font-family: "Consolas", monospace;
+      font-size: 6.4pt;
+      background: #EDF3F0;
+      color: var(--forest);
+      padding: 0.3mm 1.2mm;
+      border-radius: 1mm;
+      font-weight: 700;
+    }
+    .badge-ok {
+      display: inline-block;
+      background: #DCFCE7;
+      color: #166534;
+      font-weight: 800;
+      font-size: 6.3pt;
+      padding: 0.4mm 1.8mm;
+      border-radius: 99px;
+    }
+    .badge-crud {
+      display: inline-block;
+      background: #072F1F;
+      color: #B4F105;
+      font-weight: 800;
+      font-size: 6.3pt;
+      padding: 0.4mm 1.8mm;
+      border-radius: 99px;
+    }
+    .badge-no {
+      color: #94A3B8;
+      font-weight: 700;
+    }
+
+    /* Diagram Container */
+    .diag-box {
+      background: #FAFCFB;
+      border: 1px solid var(--border);
+      border-radius: 3.5mm;
+      padding: 3.5mm;
+      margin-bottom: 4mm;
+    }
+
+    /* Wireframe Container */
+    .wf-card {
+      border: 1.2px solid #CBD5E1;
+      border-radius: 3.5mm;
+      background: #FFFFFF;
+      overflow: hidden;
+      margin-bottom: 4.5mm;
+      box-shadow: 0 2px 8px rgba(11,19,15,0.04);
+    }
+    .wf-header {
+      background: #072F1F;
+      color: #FFFFFF;
+      padding: 2mm 3.5mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.4pt;
+      font-weight: 700;
+    }
+    .wf-header span { color: #B4F105; font-family: "Consolas", monospace; font-size: 6.8pt; }
+    .wf-body {
+      display: grid;
+      grid-template-columns: 126mm 1fr;
+      gap: 3.5mm;
+      padding: 3.2mm;
+      align-items: stretch;
+    }
+    .wf-notes {
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 2.5mm;
+      padding: 2.6mm 3mm;
+      display: flex;
+      flex-direction: column;
+      gap: 1.6mm;
+    }
+    .wf-notes-title {
+      font-size: 6.8pt;
+      font-weight: 800;
+      color: var(--forest);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1mm;
+    }
+    .wf-note-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1.6mm;
+      font-size: 6.45pt;
+      line-height: 1.35;
+      color: #334155;
+    }
+    .wf-num {
+      width: 4mm;
+      height: 4mm;
+      border-radius: 50%;
+      background: var(--forest);
+      color: var(--lime);
+      font-size: 5.8pt;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 0.2mm;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1: COVER, PERSONAS & RBAC MATRIX ==================== -->
+<section class="page">
+  <div>
+    <div class="doc-bar">
+      <div class="doc-bar-left">
+        <div class="brand-dot">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B4F105" stroke-width="2.6" stroke-linecap="round">
+            <line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="doc-bar-title">TALENTA Architect v2.0 — Dokumentasi Desain UI/UX Web</div>
+          <div class="doc-bar-sub">Sistem Cerdas Rekomendasi Jalur Karier &amp; Pelatihan Berbasis Hybrid NLP</div>
+        </div>
+      </div>
+      <span class="stage-pill">Tahap 1 • UX Blueprint</span>
+    </div>
+
+    <div class="cover-banner">
+      <div>
+        <span class="cover-kicker">UX Research &amp; Information Architecture</span>
+        <h1>Blueprint UX, Arsitektur Informasi &amp; Wireframe Web TALENTA v2.0</h1>
+        <p>Dokumen rancangan pengalaman pengguna (UX) yang diselaraskan 100% dengan implementasi aktual portal web React 18 &amp; backend FastAPI Hybrid NLP — mencakup persona 3 peran RBAC, sitemap, alur pengguna end-to-end, serta low-fidelity wireframes.</p>
+      </div>
+      <div class="cover-meta">
+        <div><span>Platform</span><strong>Web (1440×900)</strong></div>
+        <div><span>Framework</span><strong>React 18 + Tailwind</strong></div>
+        <div><span>Total Layar</span><strong>12 Modul Web</strong></div>
+        <div><span>Peran RBAC</span><strong>Karyawan, HRD, Admin</strong></div>
+        <div><span>Penyusun</span><strong>M. Farhan Amien</strong></div>
+      </div>
+    </div>
+
+    <!-- SECTION 1: USER PERSONAS -->
+    <div class="sec-head">
+      <div class="sec-num">01</div>
+      <h2>User Personas (3 Peran RBAC Web TALENTA v2.0)</h2>
+      <small>Mengacu pada UserRole di frontend/src/types/index.ts</small>
+    </div>
+
+    <div class="persona-grid">
+      <!-- Persona 1: Karyawan -->
+      <div class="persona-card">
+        <div class="p-top">
+          <div class="p-avatar">KR</div>
+          <div>
+            <strong>Karyawan / Kandidat</strong>
+            <span>Role: employee • 5 Menu Karier</span>
+          </div>
+        </div>
+        <div>
+          <div class="p-block-label">Tujuan Utama (Goals)</div>
+          <ul class="p-list">
+            <li>Mengetahui kecocokan profil CV terhadap posisi karier secara objektif.</li>
+            <li>Melihat daftar <em>skill gap</em> dan kursus terkurasi untuk meningkatkan kesiapan.</li>
+            <li>Menyimpan dan meninjau ulang riwayat evaluasi analisis dari waktu ke waktu.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="p-block-label">Hambatan (Pain Points)</div>
+          <ul class="p-list">
+            <li>Khawatir data pribadi (Email, HP, NIK) pada CV bocor saat diunggah.</li>
+            <li>Kesulitan menerjemahkan kekurangan skill menjadi langkah pelatihan konkret.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Persona 2: HRD -->
+      <div class="persona-card hrd">
+        <div class="p-top">
+          <div class="p-avatar">HR</div>
+          <div>
+            <strong>Manajer HRD</strong>
+            <span>Role: hrd • Analitik &amp; Kelola Data</span>
+          </div>
+        </div>
+        <div>
+          <div class="p-block-label">Tujuan Utama (Goals)</div>
+          <ul class="p-list">
+            <li>Memantau tren <em>Top Missing Skills</em> dan tingkat kesiapan kandidat lintas divisi.</li>
+            <li>Meninjau riwayat evaluasi karyawan secara terpusat.</li>
+            <li>Memperbarui daftar Master Jabatan dan Katalog Kursus sesuai kebutuhan bisnis.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="p-block-label">Hambatan (Pain Points)</div>
+          <ul class="p-list">
+            <li>Pemetaan kebutuhan pelatihan manual lambat saat jumlah karyawan meningkat.</li>
+            <li>Standar kompetensi antar divisi sering tidak sinkron dengan katalog kursus.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Persona 3: Admin -->
+      <div class="persona-card admin">
+        <div class="p-top">
+          <div class="p-avatar">AD</div>
+          <div>
+            <strong>Admin Sistem</strong>
+            <span>Role: admin • Pusat Kendali Penuh</span>
+          </div>
+        </div>
+        <div>
+          <div class="p-block-label">Tujuan Utama (Goals)</div>
+          <ul class="p-list">
+            <li>Memantau status mesin AI (SBERT 384d vs TF-IDF) dan efisiensi <em>Vector Cache</em>.</li>
+            <li>Mengelola Kamus Sinonim Skill (51+ entri) agar ekstraksi CV tetap akurat.</li>
+            <li>Mengatur pembuatan akun resmi dan hak akses RBAC seluruh pengguna.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="p-block-label">Hambatan (Pain Points)</div>
+          <ul class="p-list">
+            <li>Variasi penulisan singkatan di CV (mis. ML vs Machine Learning) merusak akurasi.</li>
+            <li>Perlu audit log terstruktur untuk melacak perubahan master data.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: RBAC ACCESS MATRIX -->
+    <div class="sec-head">
+      <div class="sec-num">02</div>
+      <h2>Matriks Hak Akses &amp; Modul Web (RBAC)</h2>
+      <small>Sinkron dengan ALLOWED_TABS_BY_ROLE di App.tsx &amp; Sidebar.tsx</small>
+    </div>
+
+    <table class="matrix">
+      <thead>
+        <tr>
+          <th style="width:24%;">Modul &amp; Label Menu</th>
+          <th style="width:15%;">Hash Route</th>
+          <th style="width:28%;">Komponen React Aktual</th>
+          <th class="c" style="width:11%;">Karyawan</th>
+          <th class="c" style="width:11%;">HRD</th>
+          <th class="c" style="width:11%;">Admin</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Autentikasi (Login &amp; Daftar)</strong></td>
+          <td><span class="mono">Public</span></td>
+          <td><span class="mono">AuthView.tsx</span> (JWT + Info Sensor PII)</td>
+          <td class="c"><span class="badge-ok">Akses</span></td>
+          <td class="c"><span class="badge-ok">Akses</span></td>
+          <td class="c"><span class="badge-ok">Akses</span></td>
+        </tr>
+        <tr>
+          <td><strong>Dashboard (Role-Adaptive)</strong></td>
+          <td><span class="mono">#/dashboard</span></td>
+          <td><span class="mono">EmployeeDashboard</span> / <span class="mono">HRDAnalytics</span> / <span class="mono">AdminSystem</span></td>
+          <td class="c"><span class="badge-ok">Karier</span></td>
+          <td class="c"><span class="badge-ok">Analitik</span></td>
+          <td class="c"><span class="badge-ok">Sistem</span></td>
+        </tr>
+        <tr>
+          <td><strong>Cek Kecocokan CV (AI)</strong></td>
+          <td><span class="mono">#/analysis</span></td>
+          <td><span class="mono">AnalysisPage.tsx</span> (+ Explainability, Matrix, IDP)</td>
+          <td class="c"><span class="badge-crud">Utama</span></td>
+          <td class="c"><span class="badge-no">—</span></td>
+          <td class="c"><span class="badge-no">—</span></td>
+        </tr>
+        <tr>
+          <td><strong>Jalur Karier (16 Posisi)</strong></td>
+          <td><span class="mono">#/career-path</span></td>
+          <td><span class="mono">CareerPathPage.tsx</span></td>
+          <td class="c"><span class="badge-ok">Baca</span></td>
+          <td class="c"><span class="badge-ok">Baca</span></td>
+          <td class="c"><span class="badge-ok">Baca</span></td>
+        </tr>
+        <tr>
+          <td><strong>Katalog Kursus (36 Modul)</strong></td>
+          <td><span class="mono">#/courses</span></td>
+          <td><span class="mono">CoursesPage.tsx</span> (Paginasi + Filter Skill)</td>
+          <td class="c"><span class="badge-ok">Baca</span></td>
+          <td class="c"><span class="badge-crud">CRUD</span></td>
+          <td class="c"><span class="badge-crud">CRUD</span></td>
+        </tr>
+        <tr>
+          <td><strong>Riwayat Analisis / Evaluasi</strong></td>
+          <td><span class="mono">#/history</span></td>
+          <td><span class="mono">HistoryView.tsx</span></td>
+          <td class="c"><span class="badge-ok">Pribadi</span></td>
+          <td class="c"><span class="badge-ok">Semua</span></td>
+          <td class="c"><span class="badge-ok">Semua</span></td>
+        </tr>
+        <tr>
+          <td><strong>Master Jabatan</strong></td>
+          <td><span class="mono">#/roles</span></td>
+          <td><span class="mono">RolesCrudView.tsx</span> (Invalidasi Vector Cache)</td>
+          <td class="c"><span class="badge-no">—</span></td>
+          <td class="c"><span class="badge-crud">CRUD</span></td>
+          <td class="c"><span class="badge-crud">CRUD</span></td>
+        </tr>
+        <tr>
+          <td><strong>Kamus Skill &amp; Sinonim</strong></td>
+          <td><span class="mono">#/taxonomy</span></td>
+          <td><span class="mono">TaxonomyCrudView.tsx</span> (51+ Entri NLP)</td>
+          <td class="c"><span class="badge-no">—</span></td>
+          <td class="c"><span class="badge-no">—</span></td>
+          <td class="c"><span class="badge-crud">CRUD</span></td>
+        </tr>
+        <tr>
+          <td><strong>Kelola Pengguna</strong></td>
+          <td><span class="mono">#/users</span></td>
+          <td><span class="mono">UsersCrudView.tsx</span> (Manajemen Akun RBAC)</td>
+          <td class="c"><span class="badge-no">—</span></td>
+          <td class="c"><span class="badge-no">—</span></td>
+          <td class="c"><span class="badge-crud">Admin</span></td>
+        </tr>
+        <tr>
+          <td><strong>Profil &amp; Pengaturan Akun</strong></td>
+          <td><span class="mono">Modal</span></td>
+          <td><span class="mono">ProfileModal.tsx</span> + <span class="mono">ToastProvider.tsx</span></td>
+          <td class="c"><span class="badge-ok">Akses</span></td>
+          <td class="c"><span class="badge-ok">Akses</span></td>
+          <td class="c"><span class="badge-ok">Akses</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="doc-footer">
+    <span><strong>TALENTA Architect v2.0</strong> • Dokumen Desain UI/UX Web (Tahap 1: UX Blueprint)</span>
+    <span>Halaman 1 dari 4</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 2: SITEMAP & USER FLOW DIAGRAM ==================== -->
+<section class="page">
+  <div>
+    <div class="doc-bar">
+      <div class="doc-bar-left">
+        <div class="brand-dot">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B4F105" stroke-width="2.6" stroke-linecap="round">
+            <line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="doc-bar-title">Information Architecture &amp; End-to-End User Flow</div>
+          <div class="doc-bar-sub">Struktur Navigasi RBAC dan Alur Analisis CV Hybrid NLP</div>
+        </div>
+      </div>
+      <span class="stage-pill">Tahap 1 • IA &amp; Flow</span>
+    </div>
+
+    <!-- SECTION 3: SITEMAP -->
+    <div class="sec-head">
+      <div class="sec-num">03</div>
+      <h2>Information Architecture (Web Sitemap)</h2>
+      <small>Hierarki layar berdasarkan AppLayout.tsx &amp; Sidebar.tsx</small>
+    </div>
+
+    <div class="diag-box">
+      <svg viewBox="0 0 680 285" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+        <!-- Root: Auth Portal -->
+        <rect x="240" y="6" width="200" height="36" rx="8" fill="#072F1F"/>
+        <text x="340" y="21" text-anchor="middle" fill="#B4F105" font-size="8.5" font-weight="800">AUTH PORTAL (JWT)</text>
+        <text x="340" y="34" text-anchor="middle" fill="#FFFFFF" font-size="7.5">Login &amp; Daftar Akun Baru (AuthView)</text>
+
+        <!-- Vertical stem to Role Router -->
+        <line x1="340" y1="42" x2="340" y2="62" stroke="#072F1F" stroke-width="1.6"/>
+        <rect x="225" y="62" width="230" height="24" rx="12" fill="#E2E8DF" stroke="#072F1F" stroke-width="1.2"/>
+        <text x="340" y="77" text-anchor="middle" fill="#072F1F" font-size="8" font-weight="800">AppLayout Shell (Sidebar + Header + ProfileModal)</text>
+
+        <!-- Horizontal branch to 3 roles -->
+        <line x1="340" y1="86" x2="340" y2="100" stroke="#072F1F" stroke-width="1.5"/>
+        <line x1="112" y1="100" x2="568" y2="100" stroke="#072F1F" stroke-width="1.5"/>
+        <line x1="112" y1="100" x2="112" y2="114" stroke="#072F1F" stroke-width="1.5"/>
+        <line x1="340" y1="100" x2="340" y2="114" stroke="#059669" stroke-width="1.5"/>
+        <line x1="568" y1="100" x2="568" y2="114" stroke="#0F172A" stroke-width="1.5"/>
+
+        <!-- BRANCH 1: KARYAWAN -->
+        <rect x="22" y="114" width="180" height="26" rx="6" fill="#072F1F"/>
+        <text x="112" y="130" text-anchor="middle" fill="#FFFFFF" font-size="8.2" font-weight="800">Karyawan / Kandidat (5 Menu)</text>
+        <g font-size="7.3" fill="#0B130F">
+          <rect x="22" y="146" width="180" height="22" rx="5" fill="#FFFFFF" stroke="#B7D4C5"/>
+          <text x="32" y="160" font-weight="700">1. Dashboard Karier</text>
+          <text x="192" y="160" text-anchor="end" fill="#6C7E75" font-size="6.5">#/dashboard</text>
+
+          <rect x="22" y="172" width="180" height="22" rx="5" fill="#ECFDF5" stroke="#059669" stroke-width="1.2"/>
+          <text x="32" y="186" font-weight="800" fill="#072F1F">2. Cek Kecocokan CV</text>
+          <text x="192" y="186" text-anchor="end" fill="#059669" font-weight="800" font-size="6.5">AI • #/analysis</text>
+
+          <rect x="22" y="198" width="180" height="22" rx="5" fill="#FFFFFF" stroke="#B7D4C5"/>
+          <text x="32" y="212" font-weight="700">3. Jalur Karier (16)</text>
+          <text x="192" y="212" text-anchor="end" fill="#6C7E75" font-size="6.5">#/career-path</text>
+
+          <rect x="22" y="224" width="180" height="22" rx="5" fill="#FFFFFF" stroke="#B7D4C5"/>
+          <text x="32" y="238" font-weight="700">4. Katalog Kursus (36)</text>
+          <text x="192" y="238" text-anchor="end" fill="#6C7E75" font-size="6.5">#/courses</text>
+
+          <rect x="22" y="250" width="180" height="22" rx="5" fill="#FFFFFF" stroke="#B7D4C5"/>
+          <text x="32" y="264" font-weight="700">5. Riwayat Analisis</text>
+          <text x="192" y="264" text-anchor="end" fill="#6C7E75" font-size="6.5">#/history</text>
+        </g>
+
+        <!-- BRANCH 2: HRD -->
+        <rect x="250" y="114" width="180" height="26" rx="6" fill="#059669"/>
+        <text x="340" y="130" text-anchor="middle" fill="#FFFFFF" font-size="8.2" font-weight="800">Manajer HRD (5 Menu)</text>
+        <g font-size="7.3" fill="#0B130F">
+          <rect x="250" y="146" width="180" height="22" rx="5" fill="#FFFFFF" stroke="#A7F3D0"/>
+          <text x="260" y="160" font-weight="700">1. Dashboard HRD</text>
+          <text x="420" y="160" text-anchor="end" fill="#6C7E75" font-size="6.5">#/dashboard</text>
+
+          <rect x="250" y="172" width="180" height="22" rx="5" fill="#FFFFFF" stroke="#A7F3D0"/>
+          <text x="260" y="186" font-weight="700">2. Riwayat Evaluasi</text>
+          <text x="420" y="186" text-anchor="end" fill="#6C7E75" font-size="6.5">#/history</text>
+
+          <rect x="250" y="198" width="180" height="22" rx="5" fill="#FFFFFF" stroke="#A7F3D0"/>
+          <text x="260" y="212" font-weight="700">3. Jalur Karier</text>
+          <text x="420" y="212" text-anchor="end" fill="#6C7E75" font-size="6.5">#/career-path</text>
+
+          <rect x="250" y="224" width="180" height="22" rx="5" fill="#F0FDF4" stroke="#059669"/>
+          <text x="260" y="238" font-weight="700">4. Master Jabatan</text>
+          <text x="420" y="238" text-anchor="end" fill="#059669" font-weight="800" font-size="6.5">CRUD • #/roles</text>
+
+          <rect x="250" y="250" width="180" height="22" rx="5" fill="#F0FDF4" stroke="#059669"/>
+          <text x="260" y="264" font-weight="700">5. Katalog Kursus</text>
+          <text x="420" y="264" text-anchor="end" fill="#059669" font-weight="800" font-size="6.5">CRUD • #/courses</text>
+        </g>
+
+        <!-- BRANCH 3: ADMIN -->
+        <rect x="478" y="114" width="180" height="26" rx="6" fill="#0F172A"/>
+        <text x="568" y="130" text-anchor="middle" fill="#B4F105" font-size="8.2" font-weight="800">Admin Sistem (6 Menu)</text>
+        <g font-size="7.2" fill="#0B130F">
+          <rect x="478" y="146" width="180" height="19" rx="4.5" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="487" y="158.5" font-weight="700">1. Dashboard Admin</text>
+          <text x="649" y="158.5" text-anchor="end" fill="#6C7E75" font-size="6.3">#/dashboard</text>
+
+          <rect x="478" y="168" width="180" height="19" rx="4.5" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="487" y="180.5" font-weight="700">2. Riwayat Evaluasi</text>
+          <text x="649" y="180.5" text-anchor="end" fill="#6C7E75" font-size="6.3">#/history</text>
+
+          <rect x="478" y="190" width="180" height="19" rx="4.5" fill="#F8FAFC" stroke="#94A3B8"/>
+          <text x="487" y="202.5" font-weight="700">3. Master Jabatan</text>
+          <text x="649" y="202.5" text-anchor="end" fill="#0F172A" font-weight="700" font-size="6.3">CRUD • #/roles</text>
+
+          <rect x="478" y="212" width="180" height="19" rx="4.5" fill="#F8FAFC" stroke="#94A3B8"/>
+          <text x="487" y="224.5" font-weight="700">4. Kamus Skill (51)</text>
+          <text x="649" y="224.5" text-anchor="end" fill="#0F172A" font-weight="700" font-size="6.3">CRUD • #/taxonomy</text>
+
+          <rect x="478" y="234" width="180" height="19" rx="4.5" fill="#F8FAFC" stroke="#94A3B8"/>
+          <text x="487" y="246.5" font-weight="700">5. Katalog Kursus (36)</text>
+          <text x="649" y="246.5" text-anchor="end" fill="#0F172A" font-weight="700" font-size="6.3">CRUD • #/courses</text>
+
+          <rect x="478" y="256" width="180" height="19" rx="4.5" fill="#F1F5F9" stroke="#0F172A"/>
+          <text x="487" y="268.5" font-weight="800">6. Kelola Pengguna</text>
+          <text x="649" y="268.5" text-anchor="end" fill="#072F1F" font-weight="800" font-size="6.3">Admin • #/users</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- SECTION 4: END-TO-END USER FLOW -->
+    <div class="sec-head">
+      <div class="sec-num">04</div>
+      <h2>End-to-End User Flow — Analisis CV &amp; Rekomendasi Pelatihan (Core Journey)</h2>
+      <small>Alur utama interaksi Web → FastAPI Hybrid NLP</small>
+    </div>
+
+    <div class="diag-box">
+      <svg viewBox="0 0 680 265" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9 Z" fill="#072F1F"/>
+          </marker>
+          <marker id="arr-em" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9 Z" fill="#059669"/>
+          </marker>
+        </defs>
+
+        <!-- Row 1: Steps 1 -> 2 -> 3 -> 4 -->
+        <rect x="14" y="18" width="132" height="54" rx="8" fill="#072F1F"/>
+        <text x="80" y="34" text-anchor="middle" fill="#B4F105" font-size="7.5" font-weight="800">STEP 1 • AUTH</text>
+        <text x="80" y="47" text-anchor="middle" fill="#FFFFFF" font-size="8" font-weight="700">Login / Daftar Akun</text>
+        <text x="80" y="60" text-anchor="middle" fill="#A7F3D0" font-size="6.6">POST /api/auth/login</text>
+
+        <line x1="146" y1="45" x2="178" y2="45" stroke="#072F1F" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="182" y="18" width="142" height="54" rx="8" fill="#FFFFFF" stroke="#072F1F" stroke-width="1.4"/>
+        <text x="253" y="34" text-anchor="middle" fill="#059669" font-size="7.5" font-weight="800">STEP 2 • INPUT</text>
+        <text x="253" y="47" text-anchor="middle" fill="#0B130F" font-size="8" font-weight="700">Unggah CV / Input Skill</text>
+        <text x="253" y="60" text-anchor="middle" fill="#6C7E75" font-size="6.6">PDF, DOCX, atau Preset</text>
+
+        <line x1="324" y1="45" x2="356" y2="45" stroke="#072F1F" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="360" y="18" width="142" height="54" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+        <text x="431" y="34" text-anchor="middle" fill="#047857" font-size="7.5" font-weight="800">STEP 3 • PRIVASI</text>
+        <text x="431" y="47" text-anchor="middle" fill="#072F1F" font-size="8" font-weight="700">Sensor PII Otomatis</text>
+        <text x="431" y="60" text-anchor="middle" fill="#334155" font-size="6.6">Masking Email, HP &amp; NIK</text>
+
+        <line x1="502" y1="45" x2="534" y2="45" stroke="#072F1F" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <rect x="538" y="18" width="128" height="54" rx="8" fill="#072F1F"/>
+        <text x="602" y="34" text-anchor="middle" fill="#B4F105" font-size="7.5" font-weight="800">STEP 4 • AI ENGINE</text>
+        <text x="602" y="47" text-anchor="middle" fill="#FFFFFF" font-size="8" font-weight="700">Hybrid NLP Matcher</text>
+        <text x="602" y="60" text-anchor="middle" fill="#A7F3D0" font-size="6.6">60% Lex + 40% SBERT</text>
+
+        <!-- Down arrow from Step 4 to Decision -->
+        <line x1="602" y1="72" x2="602" y2="108" stroke="#072F1F" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <!-- Row 2: Output & Decision Flow (Right to Left) -->
+        <rect x="510" y="112" width="156" height="58" rx="8" fill="#FFFFFF" stroke="#072F1F" stroke-width="1.4"/>
+        <text x="588" y="128" text-anchor="middle" fill="#072F1F" font-size="7.5" font-weight="800">STEP 5 • HASIL ANALISIS</text>
+        <text x="588" y="141" text-anchor="middle" fill="#0B130F" font-size="8" font-weight="700">Top-3 Karier &amp; Explainability</text>
+        <text x="588" y="154" text-anchor="middle" fill="#6C7E75" font-size="6.5">Skor Hybrid, Lexical &amp; Semantik</text>
+        <text x="588" y="164" text-anchor="middle" fill="#059669" font-size="6.3" font-weight="700">+ Competency Matrix</text>
+
+        <line x1="510" y1="141" x2="466" y2="141" stroke="#072F1F" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <!-- Decision Diamond -->
+        <polygon points="398,108 462,141 398,174 334,141" fill="#FEFCE8" stroke="#CA8A04" stroke-width="1.5"/>
+        <text x="398" y="138" text-anchor="middle" fill="#854D0E" font-size="7.5" font-weight="800">Ada Skill</text>
+        <text x="398" y="149" text-anchor="middle" fill="#854D0E" font-size="7.5" font-weight="800">Gap?</text>
+
+        <!-- Branch YES -> Left -->
+        <line x1="334" y1="141" x2="290" y2="141" stroke="#059669" stroke-width="1.8" marker-end="url(#arr-em)"/>
+        <text x="313" y="135" text-anchor="middle" fill="#047857" font-size="6.8" font-weight="800">YA</text>
+
+        <rect x="148" y="112" width="138" height="58" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+        <text x="217" y="128" text-anchor="middle" fill="#047857" font-size="7.4" font-weight="800">STEP 6A • IDP &amp; KURSUS</text>
+        <text x="217" y="141" text-anchor="middle" fill="#072F1F" font-size="7.8" font-weight="700">Rekomendasi Pelatihan</text>
+        <text x="217" y="154" text-anchor="middle" fill="#334155" font-size="6.4">Filter Katalog Kursus sesuai</text>
+        <text x="217" y="164" text-anchor="middle" fill="#334155" font-size="6.4">missing_skills kandidat</text>
+
+        <!-- Branch NO -> Down -->
+        <line x1="398" y1="174" x2="398" y2="202" stroke="#072F1F" stroke-width="1.6" marker-end="url(#arr)"/>
+        <text x="415" y="191" fill="#072F1F" font-size="6.8" font-weight="800">TIDAK</text>
+
+        <rect x="318" y="206" width="160" height="44" rx="8" fill="#F8FAF9" stroke="#94A3B8" stroke-width="1.3"/>
+        <text x="398" y="222" text-anchor="middle" fill="#072F1F" font-size="7.4" font-weight="800">STEP 6B • SIAP KARIER</text>
+        <text x="398" y="235" text-anchor="middle" fill="#334155" font-size="7">Eksplorasi Jalur Karier Lanjutan</text>
+
+        <!-- Merge to Step 7: Save History -->
+        <line x1="148" y1="141" x2="76" y2="141" stroke="#072F1F" stroke-width="1.6"/>
+        <line x1="76" y1="141" x2="76" y2="202" stroke="#072F1F" stroke-width="1.6" marker-end="url(#arr)"/>
+        <line x1="318" y1="228" x2="152" y2="228" stroke="#072F1F" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <rect x="14" y="206" width="134" height="44" rx="8" fill="#072F1F"/>
+        <text x="81" y="222" text-anchor="middle" fill="#B4F105" font-size="7.4" font-weight="800">STEP 7 • PERSISTENSI</text>
+        <text x="81" y="235" text-anchor="middle" fill="#FFFFFF" font-size="7.5" font-weight="700">Simpan ke Riwayat (#/history)</text>
+
+        <!-- Note for HRD/Admin -->
+        <rect x="502" y="206" width="164" height="44" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+        <text x="512" y="221" fill="#0F172A" font-size="7" font-weight="800">Sinkronisasi HRD &amp; Admin:</text>
+        <text x="512" y="233" fill="#475569" font-size="6.4">Hasil evaluasi otomatis memperbarui</text>
+        <text x="512" y="243" fill="#475569" font-size="6.4">Dashboard HRD &amp; Audit Log sistem.</text>
+      </svg>
+    </div>
+
+    <div style="background:#F4F6F5;border:1px solid #DCE5E0;border-left:3.5px solid #072F1F;border-radius:2.5mm;padding:3mm 3.8mm;font-size:7pt;line-height:1.45;color:#334155;">
+      <strong style="color:#072F1F;">Prinsip UX Utama TALENTA v2.0:</strong> (1) <em>Privacy-by-Design</em> — sensor PII ditampilkan eksplisit sebelum/saat analisis CV; (2) <em>Explainable AI</em> — pengguna tidak hanya diberi angka skor, melainkan transparansi bobot 60% Lexical + 40% Semantik SBERT; (3) <em>Role-Scoped Navigation</em> — setiap peran hanya melihat menu yang relevan untuk mencegah kebingungan kognitif.
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span><strong>TALENTA Architect v2.0</strong> • Dokumen Desain UI/UX Web (Tahap 1: UX Blueprint)</span>
+    <span>Halaman 2 dari 4</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 3: LOW-FI WIREFRAMES (AUTH & DASHBOARD) ==================== -->
+<section class="page">
+  <div>
+    <div class="doc-bar">
+      <div class="doc-bar-left">
+        <div class="brand-dot">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B4F105" stroke-width="2.6" stroke-linecap="round">
+            <line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="doc-bar-title">Low-Fidelity Wireframes — Bagian 1 (Auth &amp; Dashboard Shell)</div>
+          <div class="doc-bar-sub">Blueprint Struktur Grid Desktop 1440×900 px</div>
+        </div>
+      </div>
+      <span class="stage-pill">Tahap 1 • Wireframe 1–2</span>
+    </div>
+
+    <!-- WF-01: AUTH VIEW -->
+    <div class="wf-card">
+      <div class="wf-header">
+        <div>WF-01 • Halaman Autentikasi (Login &amp; Daftar Akun)</div>
+        <span>AuthView.tsx • Viewport 1440×900</span>
+      </div>
+      <div class="wf-body">
+        <svg viewBox="0 0 460 275" width="100%" xmlns="http://www.w3.org/2000/svg" style="border:1px solid #CBD5E1;border-radius:6px;background:#F4F6F5;">
+          <!-- Browser top bar -->
+          <rect x="0" y="0" width="460" height="20" fill="#E2E8DF"/>
+          <circle cx="12" cy="10" r="3" fill="#94A3B8"/><circle cx="22" cy="10" r="3" fill="#94A3B8"/><circle cx="32" cy="10" r="3" fill="#94A3B8"/>
+          <rect x="52" y="4" width="220" height="12" rx="4" fill="#FFFFFF"/>
+          <text x="60" y="12.5" font-size="6.5" fill="#64748B" font-family="monospace">https://talenta.local/#/login</text>
+
+          <!-- Left Brand Panel (Dark Wireframe) -->
+          <rect x="18" y="32" width="196" height="226" rx="12" fill="#DCE5E0" stroke="#64748B" stroke-width="1.2"/>
+          <rect x="34" y="48" width="26" height="26" rx="6" fill="#072F1F"/>
+          <text x="68" y="64" font-size="10" font-weight="800" fill="#072F1F">TALENTA v2.0</text>
+          <rect x="34" y="88" width="150" height="12" rx="3" fill="#94A39B"/>
+          <rect x="34" y="106" width="128" height="9" rx="3" fill="#B8C4BE"/>
+          <rect x="34" y="120" width="140" height="9" rx="3" fill="#B8C4BE"/>
+          <!-- Feature pills wireframe -->
+          <rect x="34" y="146" width="162" height="24" rx="6" fill="#FFFFFF" stroke="#94A39B"/>
+          <text x="44" y="161" font-size="7" fill="#334155">Hybrid NLP (SBERT 384d + Lexical)</text>
+          <rect x="34" y="176" width="162" height="24" rx="6" fill="#FFFFFF" stroke="#94A39B"/>
+          <text x="44" y="191" font-size="7" fill="#334155">Sensor Privasi PII (Email, HP, NIK)</text>
+          <rect x="34" y="206" width="162" height="24" rx="6" fill="#FFFFFF" stroke="#94A39B"/>
+          <text x="44" y="221" font-size="7" fill="#334155">Rekomendasi Gap Skill &amp; Kursus</text>
+          <circle cx="204" cy="44" r="8" fill="#072F1F"/><text x="204" y="47" text-anchor="middle" fill="#B4F105" font-size="7.5" font-weight="800">1</text>
+
+          <!-- Right Form Card -->
+          <rect x="228" y="32" width="214" height="226" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+          <!-- Segmented Tab -->
+          <rect x="246" y="48" width="178" height="24" rx="7" fill="#EEF2F0"/>
+          <rect x="249" y="51" width="86" height="18" rx="5" fill="#072F1F"/>
+          <text x="292" y="63" text-anchor="middle" fill="#FFFFFF" font-size="7.5" font-weight="700">Masuk Akun</text>
+          <text x="379" y="63" text-anchor="middle" fill="#64748B" font-size="7.5" font-weight="700">Daftar Baru</text>
+          <circle cx="428" cy="52" r="8" fill="#072F1F"/><text x="428" y="55" text-anchor="middle" fill="#B4F105" font-size="7.5" font-weight="800">2</text>
+
+          <!-- Form inputs -->
+          <text x="246" y="88" font-size="7" font-weight="700" fill="#334155">Alamat Email</text>
+          <rect x="246" y="92" width="178" height="24" rx="6" fill="#F8FAF9" stroke="#94A39B"/>
+          <text x="254" y="107" font-size="7" fill="#94A3B8">nama@perusahaan.com</text>
+
+          <text x="246" y="130" font-size="7" font-weight="700" fill="#334155">Kata Sandi</text>
+          <rect x="246" y="134" width="178" height="24" rx="6" fill="#F8FAF9" stroke="#94A39B"/>
+          <text x="254" y="149" font-size="7" fill="#94A3B8">••••••••••</text>
+          <circle cx="428" cy="146" r="8" fill="#072F1F"/><text x="428" y="149" text-anchor="middle" fill="#B4F105" font-size="7.5" font-weight="800">3</text>
+
+          <!-- Submit Button -->
+          <rect x="246" y="172" width="178" height="26" rx="7" fill="#072F1F"/>
+          <text x="335" y="188" text-anchor="middle" fill="#FFFFFF" font-size="8" font-weight="800">Masuk ke Portal →</text>
+
+          <!-- Privacy Banner -->
+          <rect x="246" y="210" width="178" height="32" rx="6" fill="#EEF7F2" stroke="#059669" stroke-dasharray="3,2"/>
+          <text x="254" y="224" font-size="6.5" font-weight="700" fill="#072F1F">Privasi Terlindungi:</text>
+          <text x="254" y="235" font-size="6.2" fill="#475569">No. HP, Email &amp; NIK di CV otomatis disensor.</text>
+          <circle cx="428" cy="226" r="8" fill="#072F1F"/><text x="428" y="229" text-anchor="middle" fill="#B4F105" font-size="7.5" font-weight="800">4</text>
+        </svg>
+
+        <div class="wf-notes">
+          <div class="wf-notes-title">Anotasi UX (WF-01)</div>
+          <div class="wf-note-item"><span class="wf-num">1</span><span><strong>Panel Nilai Produk:</strong> Menjelaskan kapabilitas Hybrid NLP dan jaminan privasi sebelum pengguna masuk.</span></div>
+          <div class="wf-note-item"><span class="wf-num">2</span><span><strong>Tab Masuk / Daftar:</strong> Perpindahan cepat tanpa reload halaman; tanpa tombol demo role (login manual resmi).</span></div>
+          <div class="wf-note-item"><span class="wf-num">3</span><span><strong>Validasi Input:</strong> Email &amp; kata sandi dilengkapi toggle lihat sandi serta pesan error spesifik dari API JWT.</span></div>
+          <div class="wf-note-item"><span class="wf-num">4</span><span><strong>Trust Banner PII:</strong> Membangun kepercayaan kandidat bahwa data sensitif di CV disensor otomatis oleh server.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WF-02: APP LAYOUT & EMPLOYEE DASHBOARD -->
+    <div class="wf-card">
+      <div class="wf-header">
+        <div>WF-02 • Layout Shell (Sidebar + Header) &amp; Dashboard Karyawan</div>
+        <span>AppLayout.tsx + EmployeeDashboardPage.tsx • 1440×900</span>
+      </div>
+      <div class="wf-body">
+        <svg viewBox="0 0 460 285" width="100%" xmlns="http://www.w3.org/2000/svg" style="border:1px solid #CBD5E1;border-radius:6px;background:#F4F6F5;">
+          <!-- Left Sidebar (256px scaled -> 96px) -->
+          <rect x="0" y="0" width="96" height="285" fill="#072F1F"/>
+          <rect x="12" y="14" width="72" height="18" rx="4" fill="#1A3E30"/>
+          <text x="48" y="26" text-anchor="middle" fill="#B4F105" font-size="7.5" font-weight="800">TALENTA v2.0</text>
+          <text x="12" y="48" fill="#879A91" font-size="5.5" font-weight="700">MENU KARIER</text>
+          <rect x="10" y="54" width="76" height="19" rx="5" fill="#B4F105"/>
+          <text x="20" y="66" fill="#072F1F" font-size="6.8" font-weight="800">Dashboard</text>
+          <rect x="10" y="78" width="76" height="17" rx="4" fill="#123828"/>
+          <text x="20" y="89" fill="#E2E8DF" font-size="6.5">Cek Kecocokan CV</text>
+          <rect x="10" y="99" width="76" height="17" rx="4" fill="#123828"/>
+          <text x="20" y="110" fill="#E2E8DF" font-size="6.5">Jalur Karier (16)</text>
+          <rect x="10" y="120" width="76" height="17" rx="4" fill="#123828"/>
+          <text x="20" y="131" fill="#E2E8DF" font-size="6.5">Katalog Kursus</text>
+          <rect x="10" y="141" width="76" height="17" rx="4" fill="#123828"/>
+          <text x="20" y="152" fill="#E2E8DF" font-size="6.5">Riwayat Analisis</text>
+          <!-- Logout bottom -->
+          <rect x="10" y="254" width="76" height="18" rx="4" fill="#051C12" stroke="#1A3E30"/>
+          <text x="48" y="266" text-anchor="middle" fill="#879A91" font-size="6.5">Keluar (Logout)</text>
+          <circle cx="88" cy="40" r="7.5" fill="#B4F105"/><text x="88" y="43" text-anchor="middle" fill="#072F1F" font-size="7" font-weight="800">1</text>
+
+          <!-- Top Header Bar -->
+          <rect x="96" y="0" width="364" height="32" fill="#FFFFFF" stroke="#E2E8DF"/>
+          <rect x="108" y="8" width="16" height="16" rx="4" fill="#E6ECE9"/>
+          <rect x="132" y="8" width="160" height="16" rx="8" fill="#F4F6F5" stroke="#CBD5E1"/>
+          <text x="142" y="18.5" font-size="6.5" fill="#94A3B8">Cari posisi, skill, atau kursus...</text>
+          <rect x="334" y="8" width="16" height="16" rx="4" fill="#E6ECE9"/>
+          <rect x="356" y="8" width="16" height="16" rx="4" fill="#E6ECE9"/>
+          <rect x="378" y="7" width="70" height="18" rx="9" fill="#E6ECE9"/>
+          <text x="413" y="18.5" text-anchor="middle" font-size="6.2" font-weight="700" fill="#072F1F">Profil • Role</text>
+          <circle cx="322" cy="16" r="7.5" fill="#072F1F"/><text x="322" y="19" text-anchor="middle" fill="#B4F105" font-size="7" font-weight="800">2</text>
+
+          <!-- Main Content Area -->
+          <text x="110" y="48" font-size="9" font-weight="800" fill="#0B130F">Dashboard Karier</text>
+          <text x="110" y="58" font-size="6.2" fill="#6C7E75">Cara mudah memetakan kecocokan CV, kekuatan skill, dan jalur pelatihan Anda.</text>
+
+          <!-- Hero + Promo Row -->
+          <rect x="110" y="66" width="224" height="72" rx="10" fill="#DCE5E0" stroke="#072F1F" stroke-width="1.2"/>
+          <text x="122" y="84" font-size="8" font-weight="800" fill="#072F1F">Hero Card — Mulai Analisis CV AI</text>
+          <rect x="122" y="92" width="150" height="7" rx="2" fill="#94A39B"/>
+          <rect x="122" y="103" width="115" height="7" rx="2" fill="#B8C4BE"/>
+          <rect x="122" y="116" width="84" height="15" rx="5" fill="#072F1F"/>
+          <text x="164" y="126" text-anchor="middle" fill="#B4F105" font-size="6.2" font-weight="700">Unggah CV Sekarang</text>
+          <circle cx="326" cy="76" r="7.5" fill="#072F1F"/><text x="326" y="79" text-anchor="middle" fill="#B4F105" font-size="7" font-weight="800">3</text>
+
+          <rect x="342" y="66" width="106" height="72" rx="10" fill="#E2E8DF" stroke="#94A39B"/>
+          <text x="352" y="84" font-size="7.2" font-weight="800" fill="#072F1F">Status AI &amp; Preset</text>
+          <rect x="352" y="92" width="86" height="14" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <rect x="352" y="110" width="86" height="14" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+
+          <!-- 3 KPI Cards Row -->
+          <rect x="110" y="148" width="108" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="120" y="164" font-size="6.3" fill="#64748B">Total Jabatan Aktif</text>
+          <text x="120" y="182" font-size="11" font-weight="800" fill="#072F1F">16 Posisi</text>
+
+          <rect x="225" y="148" width="108" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="235" y="164" font-size="6.3" fill="#64748B">Katalog Pelatihan</text>
+          <text x="235" y="182" font-size="11" font-weight="800" fill="#072F1F">36 Kursus</text>
+
+          <rect x="340" y="148" width="108" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="350" y="164" font-size="6.3" fill="#64748B">Riwayat Evaluasi</text>
+          <text x="350" y="182" font-size="11" font-weight="800" fill="#072F1F">Tersimpan</text>
+          <circle cx="440" cy="156" r="7.5" fill="#072F1F"/><text x="440" y="159" text-anchor="middle" fill="#B4F105" font-size="7" font-weight="800">4</text>
+
+          <!-- Bottom Quick Table / Recent Activity -->
+          <rect x="110" y="202" width="338" height="72" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="122" y="218" font-size="7.5" font-weight="800" fill="#072F1F">Ringkasan Rekomendasi &amp; Akses Cepat Kursus</text>
+          <rect x="122" y="226" width="314" height="16" rx="4" fill="#F4F6F5"/>
+          <rect x="122" y="246" width="314" height="16" rx="4" fill="#F8FAF9"/>
+        </svg>
+
+        <div class="wf-notes">
+          <div class="wf-notes-title">Anotasi UX (WF-02)</div>
+          <div class="wf-note-item"><span class="wf-num">1</span><span><strong>Sidebar RBAC Gelap:</strong> Lebar 256px (bisa diperkecil); item aktif disorot Electric Lime untuk orientasi visual cepat.</span></div>
+          <div class="wf-note-item"><span class="wf-num">2</span><span><strong>Header Global:</strong> Pencarian lintas modul, tombol shortcut (+), notifikasi, serta dropdown Profil &amp; Logout.</span></div>
+          <div class="wf-note-item"><span class="wf-num">3</span><span><strong>Hero CTA + Preset:</strong> Memandu pengguna langsung ke aksi utama (Unggah CV) atau simulasi cepat profil.</span></div>
+          <div class="wf-note-item"><span class="wf-num">4</span><span><strong>KPI &amp; Aktivitas:</strong> Menampilkan metrik langsung dari API tanpa membebani layar dengan teks berlebihan.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span><strong>TALENTA Architect v2.0</strong> • Dokumen Desain UI/UX Web (Tahap 1: UX Blueprint)</span>
+    <span>Halaman 3 dari 4</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 4: LOW-FI WIREFRAMES (ANALYSIS & ADMIN CRUD) ==================== -->
+<section class="page">
+  <div>
+    <div class="doc-bar">
+      <div class="doc-bar-left">
+        <div class="brand-dot">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B4F105" stroke-width="2.6" stroke-linecap="round">
+            <line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="doc-bar-title">Low-Fidelity Wireframes — Bagian 2 (Analisis CV AI &amp; Admin CRUD)</div>
+          <div class="doc-bar-sub">Blueprint Struktur Grid Desktop 1440×900 px</div>
+        </div>
+      </div>
+      <span class="stage-pill">Tahap 1 • Wireframe 3–4</span>
+    </div>
+
+    <!-- WF-03: ANALYSIS PAGE -->
+    <div class="wf-card">
+      <div class="wf-header">
+        <div>WF-03 • Halaman Cek Kecocokan CV &amp; Hasil Hybrid NLP</div>
+        <span>AnalysisPage.tsx + ExplainabilityPanel + IDPPanel • #/analysis</span>
+      </div>
+      <div class="wf-body">
+        <svg viewBox="0 0 460 280" width="100%" xmlns="http://www.w3.org/2000/svg" style="border:1px solid #CBD5E1;border-radius:6px;background:#F4F6F5;">
+          <!-- Mini Sidebar strip -->
+          <rect x="0" y="0" width="54" height="280" fill="#072F1F"/>
+          <rect x="10" y="16" width="34" height="12" rx="3" fill="#1A3E30"/>
+          <rect x="8" y="42" width="38" height="14" rx="4" fill="#123828"/>
+          <rect x="8" y="62" width="38" height="14" rx="4" fill="#B4F105"/>
+          <rect x="8" y="82" width="38" height="14" rx="4" fill="#123828"/>
+          <rect x="8" y="102" width="38" height="14" rx="4" fill="#123828"/>
+
+          <!-- Left Column: Input CV & Skills -->
+          <rect x="66" y="14" width="144" height="252" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="76" y="31" font-size="8" font-weight="800" fill="#072F1F">1. Input Profil / CV</text>
+          <!-- Dropzone -->
+          <rect x="76" y="40" width="124" height="66" rx="8" fill="#F8FAF9" stroke="#059669" stroke-dasharray="4,3"/>
+          <text x="138" y="68" text-anchor="middle" font-size="7" font-weight="700" fill="#072F1F">Drop CV PDF / DOCX</text>
+          <text x="138" y="80" text-anchor="middle" font-size="6" fill="#64748B">Maks 5 MB • Sensor PII Aktif</text>
+          <circle cx="196" cy="46" r="7.5" fill="#072F1F"/><text x="196" y="49" text-anchor="middle" fill="#B4F105" font-size="7" font-weight="800">1</text>
+
+          <!-- Manual Skill Chips -->
+          <text x="76" y="122" font-size="6.8" font-weight="700" fill="#334155">Atau Tambah Skill Manual</text>
+          <rect x="76" y="128" width="124" height="20" rx="5" fill="#F4F6F5" stroke="#CBD5E1"/>
+          <rect x="76" y="154" width="38" height="14" rx="7" fill="#E2E8DF"/><text x="95" y="163.5" text-anchor="middle" font-size="6" fill="#072F1F">Python</text>
+          <rect x="118" y="154" width="36" height="14" rx="7" fill="#E2E8DF"/><text x="136" y="163.5" text-anchor="middle" font-size="6" fill="#072F1F">FastAPI</text>
+          <rect x="158" y="154" width="32" height="14" rx="7" fill="#E2E8DF"/><text x="174" y="163.5" text-anchor="middle" font-size="6" fill="#072F1F">SQL</text>
+
+          <!-- Context textarea -->
+          <text x="76" y="184" font-size="6.8" font-weight="700" fill="#334155">Ringkasan Pengalaman</text>
+          <rect x="76" y="189" width="124" height="36" rx="5" fill="#F8FAF9" stroke="#CBD5E1"/>
+
+          <!-- Analyze Button -->
+          <rect x="76" y="234" width="124" height="22" rx="6" fill="#072F1F"/>
+          <text x="138" y="248" text-anchor="middle" fill="#B4F105" font-size="7.2" font-weight="800">Analisis Hybrid NLP →</text>
+
+          <!-- Right Column: Results & Explainability -->
+          <rect x="220" y="14" width="228" height="114" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="232" y="31" font-size="8" font-weight="800" fill="#072F1F">2. Top-3 Rekomendasi Karier</text>
+          <!-- Top 1 Card -->
+          <rect x="232" y="38" width="204" height="38" rx="7" fill="#ECFDF5" stroke="#059669"/>
+          <text x="240" y="51" font-size="7.2" font-weight="800" fill="#072F1F">#1 Backend Engineer</text>
+          <text x="428" y="51" text-anchor="end" font-size="8.5" font-weight="800" fill="#047857">88.4%</text>
+          <text x="240" y="64" font-size="6" fill="#334155">Lexical (60%): 90%  •  SBERT Semantik (40%): 86%</text>
+          <circle cx="438" cy="24" r="7.5" fill="#072F1F"/><text x="438" y="27" text-anchor="middle" fill="#B4F105" font-size="7" font-weight="800">2</text>
+          <!-- Top 2 & 3 compact -->
+          <rect x="232" y="82" width="98" height="34" rx="6" fill="#F8FAF9" stroke="#CBD5E1"/>
+          <text x="240" y="96" font-size="6.5" font-weight="700" fill="#0B130F">#2 Data Engineer</text>
+          <text x="240" y="108" font-size="6.2" fill="#059669" font-weight="700">Skor: 79.2%</text>
+          <rect x="338" y="82" width="98" height="34" rx="6" fill="#F8FAF9" stroke="#CBD5E1"/>
+          <text x="346" y="96" font-size="6.5" font-weight="700" fill="#0B130F">#3 ML Engineer</text>
+          <text x="346" y="108" font-size="6.2" fill="#059669" font-weight="700">Skor: 72.0%</text>
+
+          <!-- Explainability & Competency Matrix -->
+          <rect x="220" y="136" width="228" height="58" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="232" y="152" font-size="7.4" font-weight="800" fill="#072F1F">3. Competency Matrix &amp; Skill Gap</text>
+          <rect x="232" y="160" width="96" height="24" rx="5" fill="#DCFCE7"/>
+          <text x="240" y="175" font-size="6.2" fill="#166534" font-weight="700">Cocok: Python, SQL, API</text>
+          <rect x="336" y="160" width="100" height="24" rx="5" fill="#FEFCE8" stroke="#FDE047"/>
+          <text x="344" y="175" font-size="6.2" fill="#854D0E" font-weight="700">Gap: Docker, K8s</text>
+          <circle cx="438" cy="146" r="7.5" fill="#072F1F"/><text x="438" y="149" text-anchor="middle" fill="#B4F105" font-size="7" font-weight="800">3</text>
+
+          <!-- IDP Course Recommendations -->
+          <rect x="220" y="202" width="228" height="64" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="232" y="218" font-size="7.4" font-weight="800" fill="#072F1F">4. Rekomendasi Kursus (IDP Panel)</text>
+          <rect x="232" y="226" width="98" height="30" rx="5" fill="#F4F6F5" stroke="#CBD5E1"/>
+          <text x="240" y="239" font-size="6.2" font-weight="700" fill="#072F1F">Docker Mastery</text>
+          <text x="240" y="249" font-size="5.6" fill="#64748B">Tutup Gap: Docker</text>
+          <rect x="338" y="226" width="98" height="30" rx="5" fill="#F4F6F5" stroke="#CBD5E1"/>
+          <text x="346" y="239" font-size="6.2" font-weight="700" fill="#072F1F">K8s Fundamentals</text>
+          <text x="346" y="249" font-size="5.6" fill="#64748B">Tutup Gap: Kubernetes</text>
+          <circle cx="438" cy="212" r="7.5" fill="#072F1F"/><text x="438" y="215" text-anchor="middle" fill="#B4F105" font-size="7" font-weight="800">4</text>
+        </svg>
+
+        <div class="wf-notes">
+          <div class="wf-notes-title">Anotasi UX (WF-03)</div>
+          <div class="wf-note-item"><span class="wf-num">1</span><span><strong>Dual-Mode Input:</strong> Dropzone CV PDF/DOCX dengan indikator PII Guard + fallback input chip keahlian manual.</span></div>
+          <div class="wf-note-item"><span class="wf-num">2</span><span><strong>Explainable Ranking:</strong> Menampilkan Top-3 peran beserta pemecahan skor Lexical (60%) dan SBERT (40%).</span></div>
+          <div class="wf-note-item"><span class="wf-num">3</span><span><strong>Competency Matrix:</strong> Membedakan <em>matched skills</em> (hijau) dan <em>missing skills</em> (kuning) secara kontras.</span></div>
+          <div class="wf-note-item"><span class="wf-num">4</span><span><strong>Actionable IDP:</strong> Rekomendasi kursus langsung tertaut ke skill gap yang terdeteksi untuk aksi cepat.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WF-04: ADMIN / HRD CRUD TABLE VIEW -->
+    <div class="wf-card">
+      <div class="wf-header">
+        <div>WF-04 • Pola Manajemen Master Data CRUD (Jabatan, Taksonomi, Kursus, Pengguna)</div>
+        <span>RolesCrudView / TaxonomyCrudView / UsersCrudView • Paginated API</span>
+      </div>
+      <div class="wf-body">
+        <svg viewBox="0 0 460 272" width="100%" xmlns="http://www.w3.org/2000/svg" style="border:1px solid #CBD5E1;border-radius:6px;background:#F4F6F5;">
+          <!-- Mini Sidebar strip -->
+          <rect x="0" y="0" width="54" height="272" fill="#072F1F"/>
+          <rect x="10" y="16" width="34" height="12" rx="3" fill="#1A3E30"/>
+          <rect x="8" y="42" width="38" height="14" rx="4" fill="#123828"/>
+          <rect x="8" y="62" width="38" height="14" rx="4" fill="#123828"/>
+          <rect x="8" y="82" width="38" height="14" rx="4" fill="#B4F105"/>
+          <rect x="8" y="102" width="38" height="14" rx="4" fill="#123828"/>
+
+          <!-- Header action bar -->
+          <text x="68" y="28" font-size="9" font-weight="800" fill="#0B130F">Master Posisi Jabatan (CRUD)</text>
+          <rect x="354" y="14" width="94" height="22" rx="6" fill="#072F1F"/>
+          <text x="401" y="28" text-anchor="middle" fill="#B4F105" font-size="7" font-weight="800">+ Tambah Jabatan</text>
+          <circle cx="344" cy="25" r="7.5" fill="#072F1F"/><text x="344" y="28" text-anchor="middle" fill="#B4F105" font-size="7" font-weight="800">1</text>
+
+          <!-- Search & Filter toolbar -->
+          <rect x="68" y="44" width="234" height="22" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="78" y="58" font-size="6.6" fill="#94A3B8">Cari jabatan atau skill (?q= server-side)...</text>
+          <rect x="310" y="44" width="76" height="22" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="348" y="58" text-anchor="middle" font-size="6.4" fill="#334155">Filter Divisi ▾</text>
+          <rect x="394" y="44" width="54" height="22" rx="6" fill="#E2E8DF"/>
+          <text x="421" y="58" text-anchor="middle" font-size="6.2" font-weight="700" fill="#072F1F">Total: 16</text>
+          <circle cx="294" cy="55" r="7.5" fill="#072F1F"/><text x="294" y="58" text-anchor="middle" fill="#B4F105" font-size="7" font-weight="800">2</text>
+
+          <!-- Paginated Table Card -->
+          <rect x="68" y="76" width="380" height="148" rx="9" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <rect x="68" y="76" width="380" height="22" rx="9" fill="#E6ECE9"/>
+          <text x="80" y="90" font-size="6.5" font-weight="800" fill="#072F1F">POSISI JABATAN</text>
+          <text x="190" y="90" font-size="6.5" font-weight="800" fill="#072F1F">DIVISI / LEVEL</text>
+          <text x="280" y="90" font-size="6.5" font-weight="800" fill="#072F1F">REQUIRED SKILLS</text>
+          <text x="415" y="90" text-anchor="middle" font-size="6.5" font-weight="800" fill="#072F1F">AKSI</text>
+
+          <!-- Row 1 -->
+          <line x1="68" y1="126" x2="448" y2="126" stroke="#EEF2F0"/>
+          <text x="80" y="114" font-size="6.8" font-weight="700" fill="#0B130F">Backend Engineer</text>
+          <text x="190" y="114" font-size="6.4" fill="#64748B">Engineering • Mid</text>
+          <rect x="280" y="104" width="34" height="13" rx="6" fill="#ECFDF5"/><text x="297" y="113" text-anchor="middle" font-size="5.6" fill="#072F1F">Python</text>
+          <rect x="318" y="104" width="30" height="13" rx="6" fill="#ECFDF5"/><text x="333" y="113" text-anchor="middle" font-size="5.6" fill="#072F1F">SQL</text>
+          <rect x="390" y="104" width="22" height="13" rx="4" fill="#E2E8DF"/><text x="401" y="113" text-anchor="middle" font-size="5.5" fill="#072F1F">Edit</text>
+          <rect x="416" y="104" width="24" height="13" rx="4" fill="#FEE2E2"/><text x="428" y="113" text-anchor="middle" font-size="5.5" fill="#991B1B">Hapus</text>
+
+          <!-- Row 2 -->
+          <line x1="68" y1="154" x2="448" y2="154" stroke="#EEF2F0"/>
+          <text x="80" y="142" font-size="6.8" font-weight="700" fill="#0B130F">Data Analyst</text>
+          <text x="190" y="142" font-size="6.4" fill="#64748B">Data • Junior</text>
+          <rect x="280" y="132" width="34" height="13" rx="6" fill="#ECFDF5"/><text x="297" y="141" text-anchor="middle" font-size="5.6" fill="#072F1F">Tableau</text>
+          <rect x="318" y="132" width="34" height="13" rx="6" fill="#ECFDF5"/><text x="335" y="141" text-anchor="middle" font-size="5.6" fill="#072F1F">Pandas</text>
+          <rect x="390" y="132" width="22" height="13" rx="4" fill="#E2E8DF"/><text x="401" y="141" text-anchor="middle" font-size="5.5" fill="#072F1F">Edit</text>
+          <rect x="416" y="132" width="24" height="13" rx="4" fill="#FEE2E2"/><text x="428" y="141" text-anchor="middle" font-size="5.5" fill="#991B1B">Hapus</text>
+
+          <!-- Row 3 -->
+          <text x="80" y="170" font-size="6.8" font-weight="700" fill="#0B130F">UI/UX Designer</text>
+          <text x="190" y="170" font-size="6.4" fill="#64748B">Product • Mid</text>
+          <rect x="280" y="160" width="32" height="13" rx="6" fill="#ECFDF5"/><text x="296" y="169" text-anchor="middle" font-size="5.6" fill="#072F1F">Figma</text>
+          <rect x="316" y="160" width="44" height="13" rx="6" fill="#ECFDF5"/><text x="338" y="169" text-anchor="middle" font-size="5.6" fill="#072F1F">Research</text>
+          <rect x="390" y="160" width="22" height="13" rx="4" fill="#E2E8DF"/><text x="401" y="169" text-anchor="middle" font-size="5.5" fill="#072F1F">Edit</text>
+          <rect x="416" y="160" width="24" height="13" rx="4" fill="#FEE2E2"/><text x="428" y="169" text-anchor="middle" font-size="5.5" fill="#991B1B">Hapus</text>
+          <circle cx="438" cy="86" r="7.5" fill="#072F1F"/><text x="438" y="89" text-anchor="middle" fill="#B4F105" font-size="7" font-weight="800">3</text>
+
+          <!-- Pagination Footer -->
+          <rect x="68" y="198" width="380" height="26" fill="#F8FAF9" stroke="#E2E8DF"/>
+          <text x="80" y="214" font-size="6.3" fill="#64748B">Menampilkan 1–20 dari X-Total-Count</text>
+          <rect x="360" y="204" width="38" height="14" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+          <text x="379" y="213.5" text-anchor="middle" font-size="5.8" fill="#334155">← Prev</text>
+          <rect x="402" y="204" width="38" height="14" rx="4" fill="#072F1F"/>
+          <text x="421" y="213.5" text-anchor="middle" font-size="5.8" fill="#FFFFFF">Next →</text>
+
+          <!-- Toast / Confirm Overlay note -->
+          <rect x="68" y="234" width="380" height="26" rx="7" fill="#072F1F"/>
+          <text x="80" y="250" font-size="6.6" fill="#B4F105" font-weight="700">✓ Toast Feedback + Confirm Dialog:</text>
+          <text x="220" y="250" font-size="6.5" fill="#FFFFFF">Setiap simpan/hapus otomatis menginvalidasi RoleVectorCache.</text>
+          <circle cx="438" cy="247" r="7.5" fill="#B4F105"/><text x="438" y="250" text-anchor="middle" fill="#072F1F" font-size="7" font-weight="800">4</text>
+        </svg>
+
+        <div class="wf-notes">
+          <div class="wf-notes-title">Anotasi UX (WF-04)</div>
+          <div class="wf-note-item"><span class="wf-num">1</span><span><strong>Primary Action Jelas:</strong> Tombol tambah data di kanan atas membuka form modal tervalidasi.</span></div>
+          <div class="wf-note-item"><span class="wf-num">2</span><span><strong>Pencarian &amp; Filter:</strong> Terhubung ke query <span class="mono">?q=</span> dan filter divisi/level agar pencarian tetap cepat.</span></div>
+          <div class="wf-note-item"><span class="wf-num">3</span><span><strong>Tabel Terpaginasi:</strong> Memanfaatkan <span class="mono">skip</span>, <span class="mono">limit</span>, dan header <span class="mono">X-Total-Count</span>.</span></div>
+          <div class="wf-note-item"><span class="wf-num">4</span><span><strong>Safety &amp; Feedback:</strong> Dialog konfirmasi sebelum hapus + toast sukses &amp; sinkronisasi cache NLP.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span><strong>TALENTA Architect v2.0</strong> • Dokumen Desain UI/UX Web (Tahap 1: UX Blueprint)</span>
+    <span>Halaman 4 dari 4</span>
+  </div>
+</section>
+
+</body>
+</html>

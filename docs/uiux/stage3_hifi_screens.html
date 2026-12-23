@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TALENTA v2.0 — Stage 3: High-Fidelity UI Screens (12 Layar Web)</title>
+  <style>
+    @page { size: A4 portrait; margin: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --canvas: #F4F6F5;
+      --forest-dark: #051C12;
+      --forest: #072F1F;
+      --forest-light: #1A3E30;
+      --lime: #B4F105;
+      --sage: #E2E8DF;
+      --ink: #0B130F;
+      --muted: #6C7E75;
+      --border: #E2EAE6;
+    }
+    html, body {
+      background: #CBD5E1;
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+      letter-spacing: -0.01em;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .page {
+      width: 210mm;
+      height: 297mm;
+      margin: 0 auto 8mm auto;
+      background: #FFFFFF;
+      padding: 10.5mm 12mm 10mm 12mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      overflow: hidden;
+    }
+    .page:last-child { page-break-after: auto; margin-bottom: 0; }
+
+    /* Running Header & Footer */
+    .doc-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 2.5mm; border-bottom: 1.5px solid var(--forest); margin-bottom: 3.5mm;
+    }
+    .doc-bar-left { display: flex; align-items: center; gap: 2.4mm; }
+    .brand-dot {
+      width: 6mm; height: 6mm; border-radius: 1.6mm; background: var(--forest);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .doc-bar-title { font-size: 8.3pt; font-weight: 800; color: var(--forest); }
+    .doc-bar-sub { font-size: 6.7pt; color: var(--muted); font-weight: 600; }
+    .stage-pill {
+      background: var(--forest); color: var(--lime); font-size: 6.7pt; font-weight: 800;
+      padding: 1mm 2.8mm; border-radius: 99px; letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .doc-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 2mm; border-top: 1px solid #DCE5E0; font-size: 6.6pt; color: var(--muted);
+    }
+    .doc-footer strong { color: var(--forest); }
+
+    /* Screen Showcase Block (2 per page) */
+    .screens-stack { display: flex; flex-direction: column; gap: 4mm; flex: 1; justify-content: space-between; margin-bottom: 2.5mm; }
+    .screen-unit {
+      border: 1px solid #CBD5E1; border-radius: 3.5mm; overflow: hidden;
+      background: #FFFFFF; box-shadow: 0 3px 12px rgba(7,47,31,0.06);
+      display: flex; flex-direction: column;
+    }
+    .su-top {
+      background: #072F1F; color: #FFFFFF; padding: 1.8mm 3.2mm;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .su-title { font-size: 7.4pt; font-weight: 800; display: flex; align-items: center; gap: 2mm; }
+    .su-id {
+      background: #B4F105; color: #072F1F; font-size: 6.2pt; font-weight: 900;
+      padding: 0.4mm 1.8mm; border-radius: 99px;
+    }
+    .su-route { font-family: "Consolas", monospace; font-size: 6.4pt; color: #A7F3D0; }
+
+    /* Desktop Mockup Frame */
+    .browser-bar {
+      background: #E9EFEF; padding: 1.1mm 2.5mm; display: flex; align-items: center; gap: 2.5mm;
+      border-bottom: 1px solid #D5DFDA;
+    }
+    .b-dots { display: flex; gap: 1mm; }
+    .b-dots span { width: 1.7mm; height: 1.7mm; border-radius: 50%; background: #94A39B; }
+    .b-dots span:first-child { background: #EF4444; }
+    .b-dots span:nth-child(2) { background: #F59E0B; }
+    .b-dots span:nth-child(3) { background: #10B981; }
+    .b-url {
+      background: #FFFFFF; border-radius: 99px; padding: 0.4mm 2.6mm;
+      font-family: "Consolas", monospace; font-size: 5.5pt; color: #475569; flex: 1; max-width: 95mm;
+    }
+
+    /* App Shell Inside Mockup */
+    .mock-viewport {
+      height: 98mm; background: var(--canvas); display: flex; overflow: hidden; position: relative;
+    }
+    .mock-side {
+      width: 34mm; background: var(--forest); color: #FFFFFF; padding: 2.5mm 2mm;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .ms-brand {
+      display: flex; align-items: center; gap: 1.4mm; font-size: 6.8pt; font-weight: 900;
+      color: #FFFFFF; padding-bottom: 2.2mm; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 2mm;
+    }
+    .ms-brand span { background: var(--lime); color: var(--forest); font-size: 4.8pt; padding: 0.2mm 1.1mm; border-radius: 99px; }
+    .ms-grp { font-size: 4.6pt; font-weight: 800; color: #879A91; letter-spacing: 0.06em; margin: 1.4mm 0 1mm 1mm; }
+    .ms-item {
+      font-size: 5.4pt; color: #D1DDD7; padding: 1.25mm 1.8mm; border-radius: 1.6mm;
+      margin-bottom: 0.6mm; display: flex; justify-content: space-between; align-items: center; font-weight: 600;
+    }
+    .ms-item.active { background: var(--lime); color: var(--forest); font-weight: 800; }
+    .ms-badge { font-size: 4.4pt; background: rgba(255,255,255,0.12); padding: 0.2mm 1.1mm; border-radius: 99px; }
+    .ms-item.active .ms-badge { background: rgba(7,47,31,0.16); color: var(--forest); }
+    .ms-foot {
+      margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1.6mm;
+      font-size: 5pt; color: #879A91; display: flex; justify-content: space-between;
+    }
+
+    .mock-main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .mock-hdr {
+      height: 8.5mm; background: #FFFFFF; border-bottom: 1px solid #E9EFEF;
+      padding: 0 3mm; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .mh-search {
+      background: #F4F6F5; border: 1px solid #E2E8DF; border-radius: 99px;
+      padding: 0.8mm 2.5mm; font-size: 5.2pt; color: #6C7E75; width: 58mm;
+    }
+    .mh-right { display: flex; align-items: center; gap: 1.5mm; }
+    .mh-pill {
+      background: #F4F6F5; border-radius: 99px; padding: 0.7mm 2mm;
+      font-size: 5.1pt; font-weight: 700; color: var(--forest);
+    }
+    .mh-plus {
+      width: 4.6mm; height: 4.6mm; border-radius: 1.3mm; background: var(--forest); color: var(--lime);
+      display: flex; align-items: center; justify-content: center; font-size: 6.5pt; font-weight: 800;
+    }
+
+    .mock-body {
+      flex: 1; padding: 2.6mm 3.2mm; display: flex; flex-direction: column; gap: 2mm; overflow: hidden;
+    }
+    .mb-h1 { font-size: 8.2pt; font-weight: 800; color: var(--ink); line-height: 1.15; }
+    .mb-sub { font-size: 5.2pt; color: var(--muted); }
+
+    /* Mini Reusable Spark Cards */
+    .sc { background: #FFFFFF; border: 1px solid #E9EFEF; border-radius: 2.8mm; padding: 2.2mm 2.6mm; }
+    .sc-hero { background: var(--forest); color: #FFFFFF; border-radius: 2.8mm; padding: 2.5mm 3mm; }
+    .sc-sage { background: var(--sage); color: var(--forest-dark); border-radius: 2.8mm; padding: 2.5mm 2.8mm; }
+    .btn-p { display: inline-block; background: var(--forest); color: #FFFFFF; font-size: 5.2pt; font-weight: 700; padding: 1.1mm 2.4mm; border-radius: 1.6mm; }
+    .btn-l { display: inline-block; background: var(--lime); color: var(--forest); font-size: 5.2pt; font-weight: 800; padding: 1.1mm 2.4mm; border-radius: 1.6mm; }
+    .chip { display: inline-block; background: #EDF3F0; color: var(--forest); font-size: 4.7pt; font-weight: 700; padding: 0.4mm 1.5mm; border-radius: 99px; margin-right: 0.8mm; }
+    .chip-ok { background: #DCFCE7; color: #166534; }
+    .chip-warn { background: #FEF3C7; color: #B45309; }
+    .chip-err { background: #FEE2E2; color: #B91C1C; }
+
+    /* Mini Tables inside Hi-Fi screens */
+    table.mt { width: 100%; border-collapse: collapse; font-size: 5.1pt; background: #FFFFFF; }
+    table.mt th {
+      background: #F8FAF9; color: #6C7E75; font-size: 4.7pt; font-weight: 800; text-transform: uppercase;
+      text-align: left; padding: 1.4mm 1.8mm; border-bottom: 1px solid #E9EFEF;
+    }
+    table.mt td { padding: 1.45mm 1.8mm; border-bottom: 1px solid #F1F5F3; vertical-align: middle; }
+
+    /* Footer Caption Bar per Screen */
+    .su-foot {
+      background: #F8FAF9; border-top: 1px solid #E2EAE6; padding: 1.6mm 3mm;
+      font-size: 6.2pt; color: #334155; display: flex; justify-content: space-between; align-items: center; gap: 3mm;
+    }
+    .su-foot strong { color: var(--forest); }
+    .su-api { font-family: "Consolas", monospace; font-size: 5.8pt; color: #059669; font-weight: 700; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1: AUTH & PROFILE MODAL (UI-01, UI-02) ==================== -->
+<section class="page">
+  <div class="doc-bar">
+    <div class="doc-bar-left">
+      <div class="brand-dot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B4F105" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/></svg></div>
+      <div>
+        <div class="doc-bar-title">TALENTA Architect v2.0 — High-Fidelity UI Screens (12 Layar Web)</div>
+        <div class="doc-bar-sub">Bagian 1: Autentikasi Publik &amp; Modal Pengaturan Profil</div>
+      </div>
+    </div>
+    <span class="stage-pill">Tahap 3 • UI-01 &amp; UI-02</span>
+  </div>
+
+  <div class="screens-stack">
+    <!-- UI-01: AUTH VIEW -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-01</span> Autentikasi Portal (Login &amp; Daftar Akun Baru)</div>
+        <div class="su-route">AuthView.tsx • Public JWT Auth</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/login</div>
+      </div>
+      <div class="mock-viewport" style="padding:4mm;gap:4mm;align-items:stretch;justify-content:center;">
+        <!-- Left Dark Forest Brand Showcase -->
+        <div class="sc-hero" style="flex:1.05;display:flex;flex-direction:column;justify-content:space-between;padding:4.5mm 5mm;">
+          <div>
+            <div style="display:flex;align-items:center;gap:2mm;margin-bottom:3mm;">
+              <div style="width:6.5mm;height:6.5mm;border-radius:1.8mm;background:#1A3E30;display:flex;align-items:center;justify-content:center;color:#B4F105;font-weight:900;font-size:9pt;">✳</div>
+              <strong style="font-size:10pt;letter-spacing:-0.02em;">TALENTA</strong>
+              <span style="background:#B4F105;color:#072F1F;font-size:5.2pt;font-weight:900;padding:0.4mm 1.6mm;border-radius:99px;">v2.0</span>
+            </div>
+            <div style="font-size:10.5pt;font-weight:800;line-height:1.25;margin-bottom:2mm;">Sistem Cerdas Pemetaan Karier &amp; Pelatihan Berbasis Hybrid NLP</div>
+            <div style="font-size:5.8pt;color:#A7F3D0;line-height:1.45;">Analisis CV PDF/DOCX secara akurat dengan Sentence-BERT 384d, proteksi sensor PII otomatis, dan rekomendasi kursus terpersonalisasi.</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:1.6mm;">
+            <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);border-radius:2mm;padding:1.6mm 2.4mm;font-size:5.4pt;">✓ <strong>Hybrid Matcher:</strong> 60% Lexical + 40% Semantik SBERT</div>
+            <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);border-radius:2mm;padding:1.6mm 2.4mm;font-size:5.4pt;">✓ <strong>Privasi CV:</strong> Email, Nomor HP &amp; NIK otomatis disensor</div>
+          </div>
+        </div>
+        <!-- Right Login Card -->
+        <div class="sc" style="flex:1;padding:4.5mm 5.5mm;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div style="background:#F4F6F5;border-radius:2.2mm;padding:0.9mm;display:grid;grid-template-columns:1fr 1fr;gap:1mm;margin-bottom:3.5mm;">
+              <div style="background:#072F1F;color:#FFFFFF;text-align:center;font-size:5.8pt;font-weight:800;padding:1.4mm;border-radius:1.6mm;">Masuk Akun</div>
+              <div style="color:#6C7E75;text-align:center;font-size:5.8pt;font-weight:700;padding:1.4mm;">Daftar Baru</div>
+            </div>
+            <div style="margin-bottom:2.2mm;">
+              <div style="font-size:5.4pt;font-weight:700;margin-bottom:0.8mm;">Alamat Email</div>
+              <div style="border:1px solid #072F1F;border-radius:2mm;padding:1.6mm 2.4mm;font-size:5.8pt;box-shadow:0 0 0 2px rgba(7,47,31,0.08);">karyawan@talenta.ai</div>
+            </div>
+            <div style="margin-bottom:3mm;">
+              <div style="font-size:5.4pt;font-weight:700;margin-bottom:0.8mm;">Kata Sandi</div>
+              <div style="border:1px solid #DCE5E0;border-radius:2mm;padding:1.6mm 2.4mm;font-size:5.8pt;display:flex;justify-content:space-between;color:#6C7E75;"><span>••••••••••</span><span>👁</span></div>
+            </div>
+            <div style="background:#072F1F;color:#FFFFFF;text-align:center;font-size:6.2pt;font-weight:800;padding:2mm;border-radius:2mm;">Masuk ke Portal →</div>
+          </div>
+          <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:2mm;padding:1.8mm 2.4mm;font-size:5.1pt;color:#072F1F;">
+            <strong>🛡 Privasi Terlindungi:</strong> Nomor HP, Email &amp; NIK pada dokumen CV otomatis disensor sebelum dianalisis AI.
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Login manual resmi tanpa tombol demo role; pemisahan tab Masuk/Daftar dalam 1 tampilan bebas reload.</span>
+        <span class="su-api">POST /api/auth/login • /register</span>
+      </div>
+    </div>
+
+    <!-- UI-02: PROFILE MODAL -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-02</span> Overlay Pengaturan Profil &amp; Keamanan Akun</div>
+        <div class="su-route">ProfileModal.tsx • Global Overlay</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/dashboard (Profile Modal Active)</div>
+      </div>
+      <div class="mock-viewport" style="background:rgba(5,28,18,0.62);align-items:center;justify-content:center;">
+        <div class="sc" style="width:112mm;padding:4mm 5mm;box-shadow:0 14px 32px rgba(5,28,18,0.35);">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:2.2mm;border-bottom:1px solid #E9EFEF;margin-bottom:2.8mm;">
+            <div style="display:flex;align-items:center;gap:2.5mm;">
+              <div style="width:8.5mm;height:8.5mm;border-radius:50%;background:#072F1F;color:#B4F105;display:flex;align-items:center;justify-content:center;font-size:7pt;font-weight:800;">AP</div>
+              <div>
+                <div style="font-size:7.4pt;font-weight:800;">Andi Pratama</div>
+                <div style="font-size:5.2pt;color:#6C7E75;">karyawan@talenta.ai • <span class="chip chip-ok" style="font-size:4.6pt;">Karyawan / Kandidat</span></div>
+              </div>
+            </div>
+            <span style="font-size:7.5pt;color:#6C7E75;font-weight:800;">✕</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:2.5mm;margin-bottom:2.5mm;">
+            <div>
+              <div style="font-size:5.1pt;font-weight:700;margin-bottom:0.7mm;">Nama Lengkap</div>
+              <div style="border:1px solid #DCE5E0;border-radius:1.8mm;padding:1.4mm 2mm;font-size:5.6pt;">Andi Pratama</div>
+            </div>
+            <div>
+              <div style="font-size:5.1pt;font-weight:700;margin-bottom:0.7mm;">Departemen / Divisi</div>
+              <div style="border:1px solid #DCE5E0;border-radius:1.8mm;padding:1.4mm 2mm;font-size:5.6pt;">Backend Engineering</div>
+            </div>
+          </div>
+          <div style="margin-bottom:3mm;">
+            <div style="font-size:5.1pt;font-weight:700;margin-bottom:0.7mm;">Kata Sandi Baru (Opsional)</div>
+            <div style="border:1px solid #DCE5E0;border-radius:1.8mm;padding:1.4mm 2mm;font-size:5.4pt;color:#94A3B8;">Biarkan kosong jika tidak ingin mengganti kata sandi</div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:2mm;padding-top:2mm;border-top:1px solid #E9EFEF;">
+            <span style="background:#F4F6F5;color:#051C12;font-size:5.4pt;font-weight:700;padding:1.3mm 3mm;border-radius:1.6mm;">Batal</span>
+            <span class="btn-p" style="padding:1.3mm 3.4mm;">Simpan Perubahan</span>
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Dapat dibuka dari dropdown profil di Header pada semua peran tanpa kehilangan konteks halaman aktif.</span>
+        <span class="su-api">PUT /api/auth/me • JWT Bearer</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span><strong>TALENTA Architect v2.0</strong> • Dokumen Desain UI/UX Web (Tahap 3: High-Fidelity Screens)</span>
+    <span>Halaman 1 dari 6</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 2: EMPLOYEE DASHBOARD & ANALYSIS (UI-03, UI-04) ==================== -->
+<section class="page">
+  <div class="doc-bar">
+    <div class="doc-bar-left">
+      <div class="brand-dot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B4F105" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/></svg></div>
+      <div>
+        <div class="doc-bar-title">High-Fidelity UI Screens — Portal Karyawan (Bagian 1)</div>
+        <div class="doc-bar-sub">Dashboard Karier &amp; Halaman Analisis CV Hybrid NLP</div>
+      </div>
+    </div>
+    <span class="stage-pill">Tahap 3 • UI-03 &amp; UI-04</span>
+  </div>
+
+  <div class="screens-stack">
+    <!-- UI-03: EMPLOYEE DASHBOARD -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-03</span> Dashboard Karier Karyawan</div>
+        <div class="su-route">EmployeeDashboardPage.tsx • #/dashboard</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/dashboard</div>
+      </div>
+      <div class="mock-viewport">
+        <div class="mock-side">
+          <div class="ms-brand">✳ TALENTA <span>v2.0</span></div>
+          <div class="ms-grp">MENU KARIER</div>
+          <div class="ms-item active"><span>▣ Dashboard</span></div>
+          <div class="ms-item"><span>📄 Cek Kecocokan CV</span><span class="ms-badge">AI</span></div>
+          <div class="ms-item"><span>🧭 Jalur Karier</span><span class="ms-badge">16</span></div>
+          <div class="ms-item"><span>🎓 Katalog Kursus</span><span class="ms-badge">36</span></div>
+          <div class="ms-item"><span>🕒 Riwayat Analisis</span></div>
+          <div class="ms-foot"><span>Karyawan</span><span>Keluar →</span></div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-hdr">
+            <div class="mh-search">🔍 Cari posisi jabatan, keahlian, atau kursus...</div>
+            <div class="mh-right"><span class="mh-plus">+</span><span class="mh-pill">AP • Andi Pratama ▾</span></div>
+          </div>
+          <div class="mock-body">
+            <div>
+              <div class="mb-h1">Dashboard Karier</div>
+              <div class="mb-sub">Cara mudah memetakan kecocokan CV, kekuatan skill, dan jalur pelatihan Anda.</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1.55fr 1fr;gap:2.2mm;">
+              <div class="sc-hero" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <span style="font-size:4.8pt;font-weight:800;color:#B4F105;text-transform:uppercase;">Hybrid Semantic–Lexical NLP</span>
+                  <div style="font-size:8.4pt;font-weight:800;margin:0.8mm 0;">Pemetaan Karier Cerdas dari CV Anda</div>
+                  <div style="font-size:5.1pt;color:#D1FAE5;line-height:1.35;">Unggah CV PDF/DOCX untuk mengetahui Top-3 peran terbaik dan rekomendasi pelatihan gratis.</div>
+                </div>
+                <div style="margin-top:2.2mm;"><span class="btn-l">⚡ Mulai Cek Kecocokan CV →</span></div>
+              </div>
+              <div class="sc-sage" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div style="font-size:6pt;font-weight:800;">Simulasi Cepat Profil</div>
+                <div style="display:flex;flex-direction:column;gap:1mm;">
+                  <div style="background:#FFFFFF;border-radius:1.4mm;padding:1.1mm 1.8mm;font-size:5pt;font-weight:700;">▶ Andi (Backend Dev)</div>
+                  <div style="background:#FFFFFF;border-radius:1.4mm;padding:1.1mm 1.8mm;font-size:5pt;font-weight:700;">▶ Salsabila (Data Analyst)</div>
+                  <div style="background:#FFFFFF;border-radius:1.4mm;padding:1.1mm 1.8mm;font-size:5pt;font-weight:700;">▶ Kevin (UI/UX Designer)</div>
+                </div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2mm;">
+              <div class="sc">
+                <div style="font-size:4.9pt;color:#6C7E75;font-weight:700;">STANDAR POSISI</div>
+                <div style="font-size:10.5pt;font-weight:800;color:#072F1F;">16 Jabatan</div>
+                <div style="font-size:4.7pt;color:#059669;font-weight:700;">Aktif di RoleVectorCache</div>
+              </div>
+              <div class="sc">
+                <div style="font-size:4.9pt;color:#6C7E75;font-weight:700;">KATALOG PELATIHAN</div>
+                <div style="font-size:10.5pt;font-weight:800;color:#072F1F;">36 Kursus</div>
+                <div style="font-size:4.7pt;color:#6C7E75;">Terpetakan ke 51+ skill</div>
+              </div>
+              <div class="sc">
+                <div style="font-size:4.9pt;color:#6C7E75;font-weight:700;">MESIN AI AKTIF</div>
+                <div style="font-size:9pt;font-weight:800;color:#15803D;">● SBERT 384d</div>
+                <div style="font-size:4.7pt;color:#6C7E75;">all-MiniLM-L6-v2 + PII Guard</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Hero CTA langsung memandu ke fitur inti; kartu preset memudahkan simulasi tanpa harus menyiapkan file CV.</span>
+        <span class="su-api">GET /api/roles • /api/courses • /api/health</span>
+      </div>
+    </div>
+
+    <!-- UI-04: ANALYSIS PAGE -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-04</span> Cek Kecocokan CV, Explainability &amp; Rekomendasi Kursus</div>
+        <div class="su-route">AnalysisPage.tsx + ExplainabilityPanel + IDPPanel • #/analysis</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/analysis</div>
+      </div>
+      <div class="mock-viewport">
+        <div class="mock-side">
+          <div class="ms-brand">✳ TALENTA <span>v2.0</span></div>
+          <div class="ms-grp">MENU KARIER</div>
+          <div class="ms-item"><span>▣ Dashboard</span></div>
+          <div class="ms-item active"><span>📄 Cek Kecocokan CV</span><span class="ms-badge">AI</span></div>
+          <div class="ms-item"><span>🧭 Jalur Karier</span><span class="ms-badge">16</span></div>
+          <div class="ms-item"><span>🎓 Katalog Kursus</span><span class="ms-badge">36</span></div>
+          <div class="ms-item"><span>🕒 Riwayat Analisis</span></div>
+          <div class="ms-foot"><span>Karyawan</span><span>Keluar →</span></div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-hdr">
+            <div class="mh-search">🔍 Cari posisi jabatan, keahlian, atau kursus...</div>
+            <div class="mh-right"><span class="mh-plus">+</span><span class="mh-pill">AP • Andi Pratama ▾</span></div>
+          </div>
+          <div class="mock-body" style="display:grid;grid-template-columns:54mm 1fr;gap:2.5mm;">
+            <!-- Left Input -->
+            <div class="sc" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div style="font-size:6.4pt;font-weight:800;margin-bottom:1.5mm;">1. Unggah CV / Input Skill</div>
+                <div style="border:1.2px dashed #059669;background:#ECFDF5;border-radius:2mm;padding:2.5mm;text-align:center;margin-bottom:2mm;">
+                  <div style="font-size:5.6pt;font-weight:800;color:#072F1F;">📄 CV_Andi_Pratama.pdf</div>
+                  <div style="font-size:4.6pt;color:#047857;">✓ PII Disensor: Email, HP, NIK</div>
+                </div>
+                <div style="font-size:5pt;font-weight:700;color:#6C7E75;margin-bottom:1mm;">Skill Terdeteksi (Taxonomy Matcher):</div>
+                <div style="margin-bottom:2mm;">
+                  <span class="chip chip-ok">Python</span><span class="chip chip-ok">FastAPI</span><span class="chip chip-ok">PostgreSQL</span><span class="chip chip-ok">Git</span><span class="chip chip-ok">REST API</span>
+                </div>
+              </div>
+              <div class="btn-p" style="text-align:center;padding:1.6mm;">Jalankan Analisis Hybrid NLP →</div>
+            </div>
+            <!-- Right Results -->
+            <div style="display:flex;flex-direction:column;gap:1.8mm;">
+              <div class="sc" style="border-left:3px solid #059669;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div>
+                    <span class="chip chip-ok" style="font-size:4.4pt;">#1 TOP MATCH</span>
+                    <strong style="font-size:7pt;">Backend Software Engineer</strong>
+                  </div>
+                  <strong style="font-size:9.5pt;color:#047857;">88.4%</strong>
+                </div>
+                <div style="display:flex;gap:3mm;margin-top:1mm;font-size:4.9pt;color:#334155;">
+                  <span><strong>Lexical (60%):</strong> 90.0%</span>
+                  <span><strong>Semantik SBERT (40%):</strong> 86.0%</span>
+                </div>
+              </div>
+              <div class="sc">
+                <div style="font-size:5.6pt;font-weight:800;margin-bottom:1mm;">Competency Matrix &amp; Skill Gap</div>
+                <div style="font-size:4.9pt;margin-bottom:0.8mm;"><strong>Cocok:</strong> <span class="chip chip-ok">Python</span><span class="chip chip-ok">FastAPI</span><span class="chip chip-ok">PostgreSQL</span></div>
+                <div style="font-size:4.9pt;"><strong>Gap:</strong> <span class="chip chip-warn">Docker</span><span class="chip chip-warn">Kubernetes</span></div>
+              </div>
+              <div class="sc" style="background:#F8FAF9;">
+                <div style="font-size:5.6pt;font-weight:800;margin-bottom:1mm;">Rekomendasi Kursus Prioritas (IDP)</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5mm;">
+                  <div style="background:#FFFFFF;border:1px solid #E2EAE6;border-radius:1.6mm;padding:1.4mm;">
+                    <strong style="font-size:5.2pt;display:block;">Docker Mastery</strong>
+                    <span style="font-size:4.5pt;color:#059669;">Tutup Gap: Docker • Gratis</span>
+                  </div>
+                  <div style="background:#FFFFFF;border:1px solid #E2EAE6;border-radius:1.6mm;padding:1.4mm;">
+                    <strong style="font-size:5.2pt;display:block;">K8s Fundamentals</strong>
+                    <span style="font-size:4.5pt;color:#059669;">Tutup Gap: Kubernetes • Gratis</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Transparansi AI menampilkan bobot 60% Lexical + 40% SBERT, pemisahan Matched vs Gap, hingga kursus langsung.</span>
+        <span class="su-api">POST /api/analyze • /api/analyze/cv</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span><strong>TALENTA Architect v2.0</strong> • Dokumen Desain UI/UX Web (Tahap 3: High-Fidelity Screens)</span>
+    <span>Halaman 2 dari 6</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 3: CAREER PATH & COURSES (UI-05, UI-06) ==================== -->
+<section class="page">
+  <div class="doc-bar">
+    <div class="doc-bar-left">
+      <div class="brand-dot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B4F105" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/></svg></div>
+      <div>
+        <div class="doc-bar-title">High-Fidelity UI Screens — Portal Karyawan (Bagian 2)</div>
+        <div class="doc-bar-sub">Eksplorasi Jalur Karier &amp; Katalog Kursus Pelatihan</div>
+      </div>
+    </div>
+    <span class="stage-pill">Tahap 3 • UI-05 &amp; UI-06</span>
+  </div>
+
+  <div class="screens-stack">
+    <!-- UI-05: CAREER PATH -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-05</span> Eksplorasi Jalur Karier &amp; Standar Kompetensi</div>
+        <div class="su-route">CareerPathPage.tsx • #/career-path</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/career-path</div>
+      </div>
+      <div class="mock-viewport">
+        <div class="mock-side">
+          <div class="ms-brand">✳ TALENTA <span>v2.0</span></div>
+          <div class="ms-grp">MENU KARIER</div>
+          <div class="ms-item"><span>▣ Dashboard</span></div>
+          <div class="ms-item"><span>📄 Cek Kecocokan CV</span><span class="ms-badge">AI</span></div>
+          <div class="ms-item active"><span>🧭 Jalur Karier</span><span class="ms-badge">16</span></div>
+          <div class="ms-item"><span>🎓 Katalog Kursus</span><span class="ms-badge">36</span></div>
+          <div class="ms-item"><span>🕒 Riwayat Analisis</span></div>
+          <div class="ms-foot"><span>Karyawan</span><span>Keluar →</span></div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-hdr">
+            <div class="mh-search">🔍 Filter jabatan berdasarkan judul atau skill...</div>
+            <div class="mh-right"><span class="mh-pill">Total: 16 Posisi</span></div>
+          </div>
+          <div class="mock-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div class="mb-h1">Eksplorasi Jalur Karier</div>
+                <div class="mb-sub">Telusuri standar posisi industri beserta daftar kompetensi wajib per divisi.</div>
+              </div>
+              <div>
+                <span class="btn-p" style="padding:0.9mm 2mm;">Semua</span>
+                <span class="chip">Engineering</span>
+                <span class="chip">Data &amp; AI</span>
+                <span class="chip">Product</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2mm;flex:1;">
+              <div class="sc" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <span class="chip chip-ok">Engineering • Mid</span>
+                  <div style="font-size:6.4pt;font-weight:800;margin:1.2mm 0 0.8mm 0;">Backend Engineer</div>
+                  <div style="font-size:4.8pt;color:#6C7E75;margin-bottom:1.5mm;">Merancang REST API skalabel, database relasional, dan keamanan layanan.</div>
+                  <div><span class="chip">Python</span><span class="chip">FastAPI</span><span class="chip">SQL</span><span class="chip">Docker</span></div>
+                </div>
+                <div class="btn-p" style="text-align:center;margin-top:2mm;">Cek Kecocokan →</div>
+              </div>
+              <div class="sc" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <span class="chip chip-ok">Data &amp; AI • Mid</span>
+                  <div style="font-size:6.4pt;font-weight:800;margin:1.2mm 0 0.8mm 0;">Data Scientist</div>
+                  <div style="font-size:4.8pt;color:#6C7E75;margin-bottom:1.5mm;">Membangun model prediktif, NLP, dan analitik keputusan berbasis data.</div>
+                  <div><span class="chip">Python</span><span class="chip">NLP</span><span class="chip">Pandas</span><span class="chip">SQL</span></div>
+                </div>
+                <div class="btn-p" style="text-align:center;margin-top:2mm;">Cek Kecocokan →</div>
+              </div>
+              <div class="sc" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <span class="chip chip-ok">Product • Mid</span>
+                  <div style="font-size:6.4pt;font-weight:800;margin:1.2mm 0 0.8mm 0;">UI/UX Designer</div>
+                  <div style="font-size:4.8pt;color:#6C7E75;margin-bottom:1.5mm;">Menyusun riset pengguna, wireframe, design system, dan prototipe interaktif.</div>
+                  <div><span class="chip">Figma</span><span class="chip">Research</span><span class="chip">UI/UX</span></div>
+                </div>
+                <div class="btn-p" style="text-align:center;margin-top:2mm;">Cek Kecocokan →</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Filter divisi instan + daftar required skills transparan sehingga kandidat tahu target kompetensi tiap jabatan.</span>
+        <span class="su-api">GET /api/roles?q=&amp;skip=0&amp;limit=20</span>
+      </div>
+    </div>
+
+    <!-- UI-06: COURSES CATALOG -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-06</span> Katalog Kursus Pelatihan Terpaginasi</div>
+        <div class="su-route">CoursesPage.tsx • #/courses</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/courses</div>
+      </div>
+      <div class="mock-viewport">
+        <div class="mock-side">
+          <div class="ms-brand">✳ TALENTA <span>v2.0</span></div>
+          <div class="ms-grp">MENU KARIER</div>
+          <div class="ms-item"><span>▣ Dashboard</span></div>
+          <div class="ms-item"><span>📄 Cek Kecocokan CV</span><span class="ms-badge">AI</span></div>
+          <div class="ms-item"><span>🧭 Jalur Karier</span><span class="ms-badge">16</span></div>
+          <div class="ms-item active"><span>🎓 Katalog Kursus</span><span class="ms-badge">36</span></div>
+          <div class="ms-item"><span>🕒 Riwayat Analisis</span></div>
+          <div class="ms-foot"><span>Karyawan</span><span>Keluar →</span></div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-hdr">
+            <div class="mh-search">🔍 Cari kursus (mis. Docker, Python, SQL)...</div>
+            <div class="mh-right"><span class="mh-pill">X-Total-Count: 36</span></div>
+          </div>
+          <div class="mock-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div class="mb-h1">Katalog Kursus Pelatihan</div>
+                <div class="mb-sub">Materi pembelajaran terkurasi untuk menutup kesenjangan keahlian Anda.</div>
+              </div>
+              <span class="chip chip-warn">Filter Aktif: Semua Skill</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2mm;flex:1;">
+              <div class="sc" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;margin-bottom:1mm;"><span class="chip chip-ok">Coursera</span><span style="font-size:4.6pt;color:#6C7E75;">12 Jam</span></div>
+                  <div style="font-size:6.1pt;font-weight:800;margin-bottom:0.8mm;">Docker &amp; Containers Mastery</div>
+                  <div style="font-size:4.7pt;color:#6C7E75;">Target Skill: <strong>Docker</strong></div>
+                </div>
+                <div class="btn-l" style="text-align:center;margin-top:2mm;">Buka Materi ↗</div>
+              </div>
+              <div class="sc" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;margin-bottom:1mm;"><span class="chip chip-ok">Dicoding</span><span style="font-size:4.6pt;color:#6C7E75;">18 Jam</span></div>
+                  <div style="font-size:6.1pt;font-weight:800;margin-bottom:0.8mm;">FastAPI &amp; Async Python</div>
+                  <div style="font-size:4.7pt;color:#6C7E75;">Target Skill: <strong>FastAPI</strong></div>
+                </div>
+                <div class="btn-l" style="text-align:center;margin-top:2mm;">Buka Materi ↗</div>
+              </div>
+              <div class="sc" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;margin-bottom:1mm;"><span class="chip chip-ok">Udemy</span><span style="font-size:4.6pt;color:#6C7E75;">15 Jam</span></div>
+                  <div style="font-size:6.1pt;font-weight:800;margin-bottom:0.8mm;">Kubernetes for Developers</div>
+                  <div style="font-size:4.7pt;color:#6C7E75;">Target Skill: <strong>Kubernetes</strong></div>
+                </div>
+                <div class="btn-l" style="text-align:center;margin-top:2mm;">Buka Materi ↗</div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:5pt;color:#6C7E75;">
+              <span>Menampilkan 1–20 dari 36 kursus</span>
+              <div><span class="chip">← Prev</span><span class="btn-p" style="padding:0.6mm 1.8mm;">Next →</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Terhubung otomatis dengan filter skill gap dari halaman Analisis; HRD &amp; Admin mendapat tombol CRUD tambahan.</span>
+        <span class="su-api">GET /api/courses?q=&amp;skip=0&amp;limit=20</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span><strong>TALENTA Architect v2.0</strong> • Dokumen Desain UI/UX Web (Tahap 3: High-Fidelity Screens)</span>
+    <span>Halaman 3 dari 6</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 4: HISTORY & HRD ANALYTICS (UI-07, UI-08) ==================== -->
+<section class="page">
+  <div class="doc-bar">
+    <div class="doc-bar-left">
+      <div class="brand-dot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B4F105" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/></svg></div>
+      <div>
+        <div class="doc-bar-title">High-Fidelity UI Screens — Riwayat Evaluasi &amp; Portal HRD</div>
+        <div class="doc-bar-sub">Riwayat Analisis Terintegrasi &amp; Dashboard Analitik Manajer HRD</div>
+      </div>
+    </div>
+    <span class="stage-pill">Tahap 3 • UI-07 &amp; UI-08</span>
+  </div>
+
+  <div class="screens-stack">
+    <!-- UI-07: HISTORY VIEW -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-07</span> Riwayat Analisis &amp; Evaluasi Karier</div>
+        <div class="su-route">HistoryView.tsx • #/history</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/history</div>
+      </div>
+      <div class="mock-viewport">
+        <div class="mock-side">
+          <div class="ms-brand">✳ TALENTA <span>v2.0</span></div>
+          <div class="ms-grp">MENU KARIER</div>
+          <div class="ms-item"><span>▣ Dashboard</span></div>
+          <div class="ms-item"><span>📄 Cek Kecocokan CV</span><span class="ms-badge">AI</span></div>
+          <div class="ms-item"><span>🧭 Jalur Karier</span><span class="ms-badge">16</span></div>
+          <div class="ms-item"><span>🎓 Katalog Kursus</span><span class="ms-badge">36</span></div>
+          <div class="ms-item active"><span>🕒 Riwayat Analisis</span></div>
+          <div class="ms-foot"><span>Karyawan</span><span>Keluar →</span></div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-hdr">
+            <div class="mh-search">🔍 Cari riwayat berdasarkan nama atau posisi...</div>
+            <div class="mh-right"><span class="mh-pill">AP • Andi Pratama ▾</span></div>
+          </div>
+          <div class="mock-body">
+            <div>
+              <div class="mb-h1">Riwayat Analisis Karier</div>
+              <div class="mb-sub">Lihat kembali dan muat ulang hasil evaluasi CV maupun simulasi keahlian Anda.</div>
+            </div>
+            <div class="sc" style="padding:0;overflow:hidden;flex:1;">
+              <table class="mt">
+                <thead>
+                  <tr><th>Waktu</th><th>Kandidat</th><th>Sumber Input</th><th>Top-1 Rekomendasi</th><th>Skor</th><th>Aksi</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>23 Des 13:40</td><td><strong>Andi Pratama</strong></td><td><span class="chip chip-ok">CV PDF (PII Masked)</span></td>
+                    <td><strong>Backend Engineer</strong></td><td><span class="chip chip-ok">88.4%</span></td><td><span class="btn-p" style="padding:0.6mm 1.6mm;">Muat</span></td>
+                  </tr>
+                  <tr>
+                    <td>21 Des 10:15</td><td><strong>Andi Pratama</strong></td><td><span class="chip">Input Skill Manual</span></td>
+                    <td><strong>Data Engineer</strong></td><td><span class="chip chip-ok">79.2%</span></td><td><span class="btn-p" style="padding:0.6mm 1.6mm;">Muat</span></td>
+                  </tr>
+                  <tr>
+                    <td>18 Des 09:05</td><td><strong>Andi Pratama</strong></td><td><span class="chip chip-ok">CV DOCX (PII Masked)</span></td>
+                    <td><strong>ML Engineer</strong></td><td><span class="chip chip-warn">72.0%</span></td><td><span class="btn-p" style="padding:0.6mm 1.6mm;">Muat</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Karyawan hanya melihat riwayat pribadinya; HRD &amp; Admin melihat seluruh evaluasi organisasi untuk audit.</span>
+        <span class="su-api">GET /api/analyze/history?skip=0&amp;limit=20</span>
+      </div>
+    </div>
+
+    <!-- UI-08: HRD ANALYTICS DASHBOARD -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-08</span> Dashboard Analitik Manajer HRD</div>
+        <div class="su-route">HRDAnalyticsView.tsx • #/dashboard (Role: HRD)</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/dashboard</div>
+      </div>
+      <div class="mock-viewport">
+        <div class="mock-side">
+          <div class="ms-brand">✳ TALENTA <span>v2.0</span></div>
+          <div class="ms-grp">ANALITIK HRD</div>
+          <div class="ms-item active"><span>▣ Dashboard HRD</span></div>
+          <div class="ms-item"><span>🕒 Riwayat Evaluasi</span></div>
+          <div class="ms-item"><span>🧭 Jalur Karier</span><span class="ms-badge">16</span></div>
+          <div class="ms-grp">KELOLA DATA HRD</div>
+          <div class="ms-item"><span>💼 Master Jabatan</span><span class="ms-badge">CRUD</span></div>
+          <div class="ms-item"><span>🎓 Katalog Kursus</span><span class="ms-badge">CRUD</span></div>
+          <div class="ms-foot"><span>Manajer HRD</span><span>Keluar →</span></div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-hdr">
+            <div class="mh-search">🔍 Cari kandidat, divisi, atau skill gap...</div>
+            <div class="mh-right"><span class="mh-plus">+</span><span class="mh-pill">HR • Manajer HRD ▾</span></div>
+          </div>
+          <div class="mock-body">
+            <div>
+              <div class="mb-h1">Dashboard Manajer HRD</div>
+              <div class="mb-sub">Pantau kesiapan kompetensi tim dan prioritas pelatihan berbasis data real-time.</div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1.8mm;">
+              <div class="sc"><div style="font-size:4.6pt;color:#6C7E75;font-weight:700;">EVALUASI DIJALANKAN</div><div style="font-size:9.5pt;font-weight:800;color:#072F1F;">48</div></div>
+              <div class="sc"><div style="font-size:4.6pt;color:#6C7E75;font-weight:700;">RATA-RATA GAP</div><div style="font-size:9.5pt;font-weight:800;color:#C2410C;">2.4 Skill</div></div>
+              <div class="sc"><div style="font-size:4.6pt;color:#6C7E75;font-weight:700;">KANDIDAT SIAP</div><div style="font-size:9.5pt;font-weight:800;color:#15803D;">76.5%</div></div>
+              <div class="sc-hero" style="padding:2mm;"><div style="font-size:4.5pt;color:#B4F105;font-weight:800;">AKURASI AI</div><div style="font-size:9.5pt;font-weight:800;">88.5%</div></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:2mm;flex:1;">
+              <div class="sc">
+                <div style="font-size:5.8pt;font-weight:800;margin-bottom:1.5mm;">Top Missing Skills Organisasi</div>
+                <div style="display:flex;flex-direction:column;gap:1.3mm;font-size:5pt;">
+                  <div><div style="display:flex;justify-content:space-between;"><span>Kubernetes</span><strong>19 kandidat</strong></div><div style="height:4px;background:#E9EFEF;border-radius:99px;"><div style="width:85%;height:100%;background:#072F1F;border-radius:99px;"></div></div></div>
+                  <div><div style="display:flex;justify-content:space-between;"><span>Docker</span><strong>15 kandidat</strong></div><div style="height:4px;background:#E9EFEF;border-radius:99px;"><div style="width:68%;height:100%;background:#059669;border-radius:99px;"></div></div></div>
+                  <div><div style="display:flex;justify-content:space-between;"><span>System Design</span><strong>12 kandidat</strong></div><div style="height:4px;background:#E9EFEF;border-radius:99px;"><div style="width:54%;height:100%;background:#10B981;border-radius:99px;"></div></div></div>
+                </div>
+              </div>
+              <div class="sc">
+                <div style="font-size:5.8pt;font-weight:800;margin-bottom:1.2mm;">Evaluasi Terbaru</div>
+                <div style="font-size:5pt;display:flex;flex-direction:column;gap:1.2mm;">
+                  <div style="display:flex;justify-content:space-between;border-bottom:1px solid #F1F5F3;padding-bottom:1mm;"><span><strong>Andi P.</strong> → Backend Eng</span><span class="chip chip-ok">88.4%</span></div>
+                  <div style="display:flex;justify-content:space-between;border-bottom:1px solid #F1F5F3;padding-bottom:1mm;"><span><strong>Salsabila P.</strong> → Data Analyst</span><span class="chip chip-ok">84.0%</span></div>
+                  <div style="display:flex;justify-content:space-between;"><span><strong>Kevin S.</strong> → UI/UX Designer</span><span class="chip chip-warn">71.5%</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Agregasi Top Missing Skills membantu HRD memprioritaskan anggaran pelatihan perusahaan berbasis data aktual.</span>
+        <span class="su-api">GET /api/analytics/overview</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span><strong>TALENTA Architect v2.0</strong> • Dokumen Desain UI/UX Web (Tahap 3: High-Fidelity Screens)</span>
+    <span>Halaman 4 dari 6</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 5: ADMIN SYSTEM & ROLES CRUD (UI-09, UI-10) ==================== -->
+<section class="page">
+  <div class="doc-bar">
+    <div class="doc-bar-left">
+      <div class="brand-dot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B4F105" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/></svg></div>
+      <div>
+        <div class="doc-bar-title">High-Fidelity UI Screens — Portal Admin Sistem (Bagian 1)</div>
+        <div class="doc-bar-sub">Kesehatan Mesin AI &amp; Manajemen Master Jabatan</div>
+      </div>
+    </div>
+    <span class="stage-pill">Tahap 3 • UI-09 &amp; UI-10</span>
+  </div>
+
+  <div class="screens-stack">
+    <!-- UI-09: ADMIN SYSTEM VIEW -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-09</span> Pusat Kendali &amp; Monitoring Kesehatan AI Admin</div>
+        <div class="su-route">AdminSystemView.tsx • #/dashboard (Role: Admin)</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/dashboard</div>
+      </div>
+      <div class="mock-viewport">
+        <div class="mock-side">
+          <div class="ms-brand">✳ TALENTA <span>v2.0</span></div>
+          <div class="ms-grp">PUSAT KENDALI</div>
+          <div class="ms-item active"><span>▣ Dashboard Admin</span></div>
+          <div class="ms-item"><span>🕒 Riwayat Evaluasi</span></div>
+          <div class="ms-grp">MASTER DATA ADMIN</div>
+          <div class="ms-item"><span>💼 Master Jabatan</span><span class="ms-badge">CRUD</span></div>
+          <div class="ms-item"><span>⚙ Kamus Skill</span><span class="ms-badge">51</span></div>
+          <div class="ms-item"><span>🎓 Katalog Kursus</span><span class="ms-badge">36</span></div>
+          <div class="ms-item"><span>👥 Kelola Pengguna</span><span class="ms-badge">Admin</span></div>
+          <div class="ms-foot"><span>Admin Sistem</span><span>Keluar →</span></div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-hdr">
+            <div class="mh-search">🔍 Cari log audit, jabatan, atau pengguna...</div>
+            <div class="mh-right"><span class="mh-pill">AD • Admin Sistem ▾</span></div>
+          </div>
+          <div class="mock-body">
+            <div>
+              <div class="mb-h1">Pusat Kendali Admin</div>
+              <div class="mb-sub">Kelola standar jabatan, kamus sinonim NLP, dan status kesehatan mesin AI.</div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2mm;">
+              <div class="sc-hero" style="padding:2.2mm;">
+                <div style="font-size:4.6pt;color:#B4F105;font-weight:800;">NLP ENGINE MODE</div>
+                <div style="font-size:7.6pt;font-weight:800;margin:0.5mm 0;">● Neural SBERT</div>
+                <div style="font-size:4.7pt;color:#A7F3D0;">all-MiniLM-L6-v2 (384d)</div>
+              </div>
+              <div class="sc">
+                <div style="font-size:4.6pt;color:#6C7E75;font-weight:700;">VECTOR &amp; TAXONOMY CACHE</div>
+                <div style="font-size:7.6pt;font-weight:800;color:#072F1F;">TTL 300s • Warm</div>
+                <div style="font-size:4.7pt;color:#059669;">16 Roles • 51 Taxonomy Terms</div>
+              </div>
+              <div class="sc">
+                <div style="font-size:4.6pt;color:#6C7E75;font-weight:700;">DATABASE HEALTH</div>
+                <div style="font-size:7.6pt;font-weight:800;color:#15803D;">● OK (0.36 ms)</div>
+                <div style="font-size:4.7pt;color:#6C7E75;">Alembic Rev 0004 (Zero-Drift)</div>
+              </div>
+            </div>
+            <div class="sc" style="padding:0;overflow:hidden;flex:1;">
+              <table class="mt">
+                <thead><tr><th>Waktu</th><th>Aktor</th><th>Aksi Audit</th><th>Target Entitas</th></tr></thead>
+                <tbody>
+                  <tr><td>13:42</td><td>admin@talenta.ai</td><td><span class="chip chip-ok">UPDATE_ROLE</span></td><td>Backend Engineer (Cache Invalidated)</td></tr>
+                  <tr><td>12:18</td><td>hrd@talenta.ai</td><td><span class="chip">CREATE_COURSE</span></td><td>Docker &amp; Containers Mastery</td></tr>
+                  <tr><td>11:05</td><td>admin@talenta.ai</td><td><span class="chip chip-warn">UPDATE_TAXONOMY</span></td><td>Kubernetes (+synonym: k8s)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Visibilitas real-time atas status neural SBERT, latency DB, cache invalidation, dan jejak audit CRUD.</span>
+        <span class="su-api">GET /api/health • /api/audit</span>
+      </div>
+    </div>
+
+    <!-- UI-10: ROLES CRUD VIEW -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-10</span> Manajemen Master Posisi Jabatan (CRUD)</div>
+        <div class="su-route">RolesCrudView.tsx • #/roles</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/roles</div>
+      </div>
+      <div class="mock-viewport">
+        <div class="mock-side">
+          <div class="ms-brand">✳ TALENTA <span>v2.0</span></div>
+          <div class="ms-grp">PUSAT KENDALI</div>
+          <div class="ms-item"><span>▣ Dashboard Admin</span></div>
+          <div class="ms-item"><span>🕒 Riwayat Evaluasi</span></div>
+          <div class="ms-grp">MASTER DATA ADMIN</div>
+          <div class="ms-item active"><span>💼 Master Jabatan</span><span class="ms-badge">CRUD</span></div>
+          <div class="ms-item"><span>⚙ Kamus Skill</span><span class="ms-badge">51</span></div>
+          <div class="ms-item"><span>🎓 Katalog Kursus</span><span class="ms-badge">36</span></div>
+          <div class="ms-item"><span>👥 Kelola Pengguna</span><span class="ms-badge">Admin</span></div>
+          <div class="ms-foot"><span>Admin Sistem</span><span>Keluar →</span></div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-hdr">
+            <div class="mh-search">🔍 Cari jabatan (?q= server-side)...</div>
+            <div class="mh-right"><span class="btn-l">+ Tambah Jabatan</span></div>
+          </div>
+          <div class="mock-body">
+            <div>
+              <div class="mb-h1">Master Posisi Jabatan</div>
+              <div class="mb-sub">Tambah, perbarui, atau hapus standar posisi jabatan acuan mesin NLP.</div>
+            </div>
+            <div class="sc" style="padding:0;overflow:hidden;flex:1;">
+              <table class="mt">
+                <thead><tr><th>Posisi Jabatan</th><th>Divisi / Level</th><th>Kompetensi Wajib</th><th>Aksi</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Backend Engineer</strong></td><td>Engineering • Mid</td>
+                    <td><span class="chip">Python</span><span class="chip">FastAPI</span><span class="chip">SQL</span><span class="chip">Docker</span></td>
+                    <td><span class="chip">✎</span><span class="chip chip-err">✕</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Data Scientist</strong></td><td>Data &amp; AI • Senior</td>
+                    <td><span class="chip">Python</span><span class="chip">NLP</span><span class="chip">Pandas</span><span class="chip">ML</span></td>
+                    <td><span class="chip">✎</span><span class="chip chip-err">✕</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>DevOps Engineer</strong></td><td>Infra • Mid</td>
+                    <td><span class="chip">Docker</span><span class="chip">Kubernetes</span><span class="chip">CI/CD</span></td>
+                    <td><span class="chip">✎</span><span class="chip chip-err">✕</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Setiap mutasi POST/PUT/DELETE otomatis menyegarkan RoleVectorCache sehingga rekomendasi AI langsung akurat.</span>
+        <span class="su-api">GET/POST/PUT/DELETE /api/roles</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span><strong>TALENTA Architect v2.0</strong> • Dokumen Desain UI/UX Web (Tahap 3: High-Fidelity Screens)</span>
+    <span>Halaman 5 dari 6</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 6: TAXONOMY & USERS CRUD (UI-11, UI-12) ==================== -->
+<section class="page">
+  <div class="doc-bar">
+    <div class="doc-bar-left">
+      <div class="brand-dot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B4F105" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/><line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/></svg></div>
+      <div>
+        <div class="doc-bar-title">High-Fidelity UI Screens — Portal Admin Sistem (Bagian 2)</div>
+        <div class="doc-bar-sub">Kamus Sinonim Skill NLP &amp; Manajemen Pengguna RBAC</div>
+      </div>
+    </div>
+    <span class="stage-pill">Tahap 3 • UI-11 &amp; UI-12</span>
+  </div>
+
+  <div class="screens-stack">
+    <!-- UI-11: TAXONOMY CRUD -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-11</span> Manajemen Kamus Skill &amp; Sinonim NLP</div>
+        <div class="su-route">TaxonomyCrudView.tsx • #/taxonomy</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/taxonomy</div>
+      </div>
+      <div class="mock-viewport">
+        <div class="mock-side">
+          <div class="ms-brand">✳ TALENTA <span>v2.0</span></div>
+          <div class="ms-grp">PUSAT KENDALI</div>
+          <div class="ms-item"><span>▣ Dashboard Admin</span></div>
+          <div class="ms-item"><span>🕒 Riwayat Evaluasi</span></div>
+          <div class="ms-grp">MASTER DATA ADMIN</div>
+          <div class="ms-item"><span>💼 Master Jabatan</span><span class="ms-badge">CRUD</span></div>
+          <div class="ms-item active"><span>⚙ Kamus Skill</span><span class="ms-badge">51</span></div>
+          <div class="ms-item"><span>🎓 Katalog Kursus</span><span class="ms-badge">36</span></div>
+          <div class="ms-item"><span>👥 Kelola Pengguna</span><span class="ms-badge">Admin</span></div>
+          <div class="ms-foot"><span>Admin Sistem</span><span>Keluar →</span></div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-hdr">
+            <div class="mh-search">🔍 Cari skill kanonik atau sinonim...</div>
+            <div class="mh-right"><span class="btn-l">+ Tambah Taksonomi</span></div>
+          </div>
+          <div class="mock-body">
+            <div>
+              <div class="mb-h1">Kamus Kata Kunci &amp; Sinonim NLP</div>
+              <div class="mb-sub">Normalisasi variasi penulisan dan singkatan keahlian pada CV PDF/DOCX.</div>
+            </div>
+            <div class="sc" style="padding:0;overflow:hidden;flex:1;">
+              <table class="mt">
+                <thead><tr><th>Skill Kanonik</th><th>Kategori</th><th>Variasi / Sinonim CV</th><th>Aksi</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Machine Learning</strong></td><td>Data &amp; AI</td>
+                    <td><span class="chip">ML</span><span class="chip">Scikit-Learn</span><span class="chip">Pemodelan Prediktif</span></td>
+                    <td><span class="chip">✎</span><span class="chip chip-err">✕</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Kubernetes</strong></td><td>Cloud / DevOps</td>
+                    <td><span class="chip">K8s</span><span class="chip">Container Orchestration</span></td>
+                    <td><span class="chip">✎</span><span class="chip chip-err">✕</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Natural Language Processing</strong></td><td>Data &amp; AI</td>
+                    <td><span class="chip">NLP</span><span class="chip">Text Mining</span><span class="chip">SBERT</span></td>
+                    <td><span class="chip">✎</span><span class="chip chip-err">✕</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Memperkaya akurasi ekstraksi CV tanpa perlu mengubah kode Python — cukup tambahkan sinonim baru di UI.</span>
+        <span class="su-api">GET/POST/PUT/DELETE /api/taxonomies</span>
+      </div>
+    </div>
+
+    <!-- UI-12: USERS CRUD -->
+    <div class="screen-unit">
+      <div class="su-top">
+        <div class="su-title"><span class="su-id">UI-12</span> Manajemen Pengguna &amp; Otorisasi Peran RBAC</div>
+        <div class="su-route">UsersCrudView.tsx • #/users</div>
+      </div>
+      <div class="browser-bar">
+        <div class="b-dots"><span></span><span></span><span></span></div>
+        <div class="b-url">http://localhost:5173/#/users</div>
+      </div>
+      <div class="mock-viewport">
+        <div class="mock-side">
+          <div class="ms-brand">✳ TALENTA <span>v2.0</span></div>
+          <div class="ms-grp">PUSAT KENDALI</div>
+          <div class="ms-item"><span>▣ Dashboard Admin</span></div>
+          <div class="ms-item"><span>🕒 Riwayat Evaluasi</span></div>
+          <div class="ms-grp">MASTER DATA ADMIN</div>
+          <div class="ms-item"><span>💼 Master Jabatan</span><span class="ms-badge">CRUD</span></div>
+          <div class="ms-item"><span>⚙ Kamus Skill</span><span class="ms-badge">51</span></div>
+          <div class="ms-item"><span>🎓 Katalog Kursus</span><span class="ms-badge">36</span></div>
+          <div class="ms-item active"><span>👥 Kelola Pengguna</span><span class="ms-badge">Admin</span></div>
+          <div class="ms-foot"><span>Admin Sistem</span><span>Keluar →</span></div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-hdr">
+            <div class="mh-search">🔍 Cari nama atau alamat email...</div>
+            <div class="mh-right"><span class="btn-l">+ Buat Akun Resmi</span></div>
+          </div>
+          <div class="mock-body">
+            <div>
+              <div class="mb-h1">Manajemen Pengguna &amp; Hak Akses</div>
+              <div class="mb-sub">Buat akun resmi HRD/Admin/Karyawan serta atur otorisasi peran RBAC.</div>
+            </div>
+            <div class="sc" style="padding:0;overflow:hidden;flex:1;">
+              <table class="mt">
+                <thead><tr><th>Pengguna</th><th>Email</th><th>Peran RBAC</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Andi Pratama</strong></td><td>karyawan@talenta.ai</td>
+                    <td><span class="chip chip-ok">employee</span></td><td><span class="chip chip-ok">Aktif</span></td>
+                    <td><span class="chip">✎</span><span class="chip chip-err">✕</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Siti Rahmawati</strong></td><td>hrd@talenta.ai</td>
+                    <td><span class="chip chip-warn">hrd</span></td><td><span class="chip chip-ok">Aktif</span></td>
+                    <td><span class="chip">✎</span><span class="chip chip-err">✕</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>M. Farhan Amien</strong></td><td>admin@talenta.ai</td>
+                    <td><span class="chip" style="background:#072F1F;color:#B4F105;">admin</span></td><td><span class="chip chip-ok">Aktif</span></td>
+                    <td><span class="chip">✎</span><span style="font-size:4.6pt;color:#94A3B8;">Protected</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="su-foot">
+        <span><strong>UX Highlight:</strong> Proteksi akun admin aktif (tidak bisa menghapus diri sendiri) serta kontrol peran ketat sisi server.</span>
+        <span class="su-api">GET/POST/PATCH/DELETE /api/auth/users</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span><strong>TALENTA Architect v2.0</strong> • Dokumen Desain UI/UX Web (Tahap 3: High-Fidelity Screens)</span>
+    <span>Halaman 6 dari 6</span>
+  </div>
+</section>
+
+</body>
+</html>
