@@ -17,14 +17,20 @@ interface AuthViewProps {
   onAuthSuccess: (user: UserProfile, token: string) => void;
   initialMode?: 'login' | 'register';
   onBackToLanding?: () => void;
+  onOpenLegal?: (section: 'privacy' | 'terms') => void;
 }
 
 export const AuthView: React.FC<AuthViewProps> = ({
   onAuthSuccess,
   initialMode = 'login',
   onBackToLanding,
+  onOpenLegal,
 }) => {
-  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode);
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
+  const [resetToken, setResetToken] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -234,6 +240,21 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
               </button>
             </div>
+            {mode === 'login' && (
+              <div className="mt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('forgot');
+                    setErrorMsg(null);
+                    setResetNotice(null);
+                  }}
+                  className="text-xs font-bold text-[#072F1F] hover:underline cursor-pointer"
+                >
+                  Lupa kata sandi?
+                </button>
+              </div>
+            )}
             {mode === 'register' && (
               <p className="text-[11px] text-[#6C7E75] mt-1">
                 Gunakan minimal 8 karakter dengan kombinasi huruf dan angka.
@@ -241,20 +262,137 @@ export const AuthView: React.FC<AuthViewProps> = ({
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full mt-2 bg-[#072F1F] hover:bg-[#051C12] text-white font-bold text-[0.92rem] py-3.5 rounded-[14px] shadow-spark-sm hover:shadow-spark-lime transition-all flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-50"
-          >
-            <span>
-              {isLoading
-                ? 'Memproses...'
-                : mode === 'login'
-                  ? 'Masuk ke Portal'
-                  : 'Daftar & Masuk'}
-            </span>
-            <ArrowRight className="w-4 h-4 text-[#B4F105] transition-transform group-hover:translate-x-1" />
-          </button>
+          {mode === 'register' && (
+            <label className="flex items-start gap-2.5 text-[11.5px] text-[#4A5D54] cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                required
+                checked={acceptedPrivacy}
+                onChange={(e) => setAcceptedPrivacy(e.target.checked)}
+                className="mt-0.5 accent-[#072F1F]"
+              />
+              <span>
+                Saya menyetujui{' '}
+                <button
+                  type="button"
+                  onClick={() => onOpenLegal?.('privacy')}
+                  className="font-bold text-[#072F1F] underline cursor-pointer"
+                >
+                  Kebijakan Privasi
+                </button>{' '}
+                dan{' '}
+                <button
+                  type="button"
+                  onClick={() => onOpenLegal?.('terms')}
+                  className="font-bold text-[#072F1F] underline cursor-pointer"
+                >
+                  Syarat &amp; Ketentuan
+                </button>{' '}
+                pengolahan CV oleh Talenta.
+              </span>
+            </label>
+          )}
+
+          {mode === 'forgot' && (
+            <div className="space-y-3 p-4 rounded-[16px] bg-[#F4F6F5] border border-[#E9EFEF]">
+              <div className="text-xs font-bold text-[#072F1F]">
+                Reset Kata Sandi via Token Keamanan
+              </div>
+              {resetNotice && (
+                <div className="p-2.5 rounded-[10px] bg-[#ECFDF5] border border-[#A7F3D0] text-[11.5px] text-[#166534] font-medium break-all">
+                  {resetNotice}
+                </div>
+              )}
+              <button
+                type="button"
+                disabled={isLoading || !email.trim()}
+                onClick={async () => {
+                  setErrorMsg(null);
+                  setIsLoading(true);
+                  try {
+                    const res = await apiService.forgotPassword(email.trim());
+                    if (res.dev_reset_token) {
+                      setResetToken(res.dev_reset_token);
+                      setResetNotice(`${res.message} (Token lokal otomatis diisi di bawah.)`);
+                    } else {
+                      setResetNotice(res.message);
+                    }
+                  } catch (err) {
+                    setErrorMsg(extractApiError(err, 'Gagal meminta token reset kata sandi.'));
+                  } finally {
+                    setIsLoading(false);
+                  }
+                }}
+                className="spark-btn-light w-full !py-2 !text-xs"
+              >
+                1. Kirim Permintaan Reset
+              </button>
+              <input
+                type="text"
+                value={resetToken}
+                onChange={(e) => setResetToken(e.target.value)}
+                placeholder="Tempel kode/token reset"
+                className="spark-input !text-xs"
+              />
+              <input
+                type="password"
+                value={resetNewPassword}
+                onChange={(e) => setResetNewPassword(e.target.value)}
+                placeholder="Kata sandi baru (min. 8 karakter, huruf & angka)"
+                className="spark-input !text-xs"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('login');
+                    setErrorMsg(null);
+                  }}
+                  className="spark-btn-light flex-1 !py-2 !text-xs"
+                >
+                  Kembali Login
+                </button>
+                <button
+                  type="button"
+                  disabled={isLoading || !resetToken.trim() || !resetNewPassword.trim()}
+                  onClick={async () => {
+                    setErrorMsg(null);
+                    setIsLoading(true);
+                    try {
+                      const res = await apiService.resetPassword(resetToken.trim(), resetNewPassword);
+                      setResetNotice(res.message);
+                      setPassword(resetNewPassword);
+                      setMode('login');
+                    } catch (err) {
+                      setErrorMsg(extractApiError(err, 'Gagal mengatur ulang kata sandi.'));
+                    } finally {
+                      setIsLoading(false);
+                    }
+                  }}
+                  className="spark-btn-primary flex-1 !py-2 !text-xs"
+                >
+                  2. Simpan Sandi Baru
+                </button>
+              </div>
+            </div>
+          )}
+
+          {mode !== 'forgot' && (
+            <button
+              type="submit"
+              disabled={isLoading || (mode === 'register' && !acceptedPrivacy)}
+              className="w-full mt-2 bg-[#072F1F] hover:bg-[#051C12] text-white font-bold text-[0.92rem] py-3.5 rounded-[14px] shadow-spark-sm hover:shadow-spark-lime transition-all flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-50"
+            >
+              <span>
+                {isLoading
+                  ? 'Memproses...'
+                  : mode === 'login'
+                    ? 'Masuk ke Portal'
+                    : 'Daftar & Masuk'}
+              </span>
+              <ArrowRight className="w-4 h-4 text-[#B4F105] transition-transform group-hover:translate-x-1" />
+            </button>
+          )}
         </form>
 
         {/* Privacy Assurance Footer */}

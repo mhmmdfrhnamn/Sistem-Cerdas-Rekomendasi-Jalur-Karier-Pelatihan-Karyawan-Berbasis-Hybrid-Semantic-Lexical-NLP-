@@ -46,6 +46,7 @@ export function extractApiError(err: unknown, fallback: string): string {
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -152,6 +153,23 @@ export const apiService = {
         // Abaikan jika localStorage tidak tersedia
       }
     }
+    return response.data;
+  },
+
+  async logout(): Promise<void> {
+    await apiClient.post('/auth/logout').catch(() => {});
+  },
+
+  async forgotPassword(email: string): Promise<{ message: string; dev_reset_token?: string }> {
+    const response = await apiClient.post('/auth/forgot-password', { email });
+    return response.data;
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<{ status: string; message: string }> {
+    const response = await apiClient.post('/auth/reset-password', {
+      token,
+      new_password: newPassword,
+    });
     return response.data;
   },
 

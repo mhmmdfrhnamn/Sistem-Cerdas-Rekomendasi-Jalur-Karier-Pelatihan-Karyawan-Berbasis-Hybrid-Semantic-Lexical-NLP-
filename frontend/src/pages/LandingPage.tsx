@@ -15,11 +15,13 @@ import { SparkAsterisk } from '../components/common/SparkDecor';
 interface LandingPageProps {
   onStartLogin: () => void;
   onStartRegister: () => void;
+  onOpenLegal?: (section: 'privacy' | 'terms') => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onStartLogin,
   onStartRegister,
+  onOpenLegal,
 }) => {
   return (
     <div className="min-h-screen bg-[#F4F6F5] text-[#0B130F] flex flex-col">
@@ -304,7 +306,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <SparkAsterisk className="w-4 h-4" color="#072F1F" />
             <span>Talenta — Platform Pemetaan Karier &amp; Pelatihan</span>
           </div>
-          <div>Privasi CV dilindungi secara otomatis &bull; Gratis untuk digunakan</div>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => onOpenLegal?.('privacy')}
+              className="hover:text-[#072F1F] font-semibold cursor-pointer"
+            >
+              Kebijakan Privasi
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenLegal?.('terms')}
+              className="hover:text-[#072F1F] font-semibold cursor-pointer"
+            >
+              Syarat &amp; Ketentuan
+            </button>
+          </div>
         </div>
       </footer>
     </div>

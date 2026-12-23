@@ -451,3 +451,56 @@ def test_user_course_progress_lifecycle(client: TestClient):
         headers=emp_headers,
     )
     assert r_bad.status_code == 422
+
+
+def test_httponly_cookie_logout_and_password_reset_flow(client: TestClient):
+    """Memverifikasi HttpOnly cookie session, logout, serta alur forgot/reset password satu kali pakai (Fase 4)."""
+    email = f"reset_user_{uuid.uuid4().hex[:6]}@talenta.ai"
+    r_reg = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Reset Tester",
+            "email": email,
+            "password": "Password123",
+            "current_title": "Analyst",
+        },
+    )
+    assert r_reg.status_code == 201, r_reg.text
+    assert "talenta_session" in r_reg.cookies
+
+    # Akses /api/auth/me hanya mengandalkan HttpOnly cookie (tanpa Authorization header)
+    r_me_cookie = client.get("/api/auth/me")
+    assert r_me_cookie.status_code == 200
+    assert r_me_cookie.json()["email"] == email
+
+    # Logout menghapus cookie
+    r_out = client.post("/api/auth/logout")
+    assert r_out.status_code == 200
+
+    # Forgot password -> dapat dev_reset_token di mode non-production
+    r_fp = client.post("/api/auth/forgot-password", json={"email": email})
+    assert r_fp.status_code == 200
+    reset_token = r_fp.json().get("dev_reset_token")
+    assert reset_token
+
+    # Reset token tidak boleh dipakai sebagai Bearer session biasa
+    r_abuse = client.get("/api/auth/me", headers={"Authorization": f"Bearer {reset_token}"})
+    assert r_abuse.status_code == 401
+
+    # Reset password dengan sandi baru
+    r_rst = client.post(
+        "/api/auth/reset-password",
+        json={"token": reset_token, "new_password": "NewPassword456"},
+    )
+    assert r_rst.status_code == 200, r_rst.text
+
+    # Token reset yang sama tidak bisa dipakai ulang (single-use via pwd_fp)
+    r_replay = client.post(
+        "/api/auth/reset-password",
+        json={"token": reset_token, "new_password": "AnotherPassword789"},
+    )
+    assert r_replay.status_code == 400
+
+    # Login dengan sandi baru berhasil
+    r_login = client.post("/api/auth/login", json={"email": email, "password": "NewPassword456"})
+    assert r_login.status_code == 200

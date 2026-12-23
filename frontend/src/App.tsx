@@ -17,6 +17,7 @@ import type { DemoPresetItem } from './pages/EmployeeDashboardPage';
 
 // Code-Splitting via React.lazy untuk seluruh halaman & modul berat
 const LandingPage = lazy(() => import('./pages/LandingPage'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
 const AuthView = lazy(() =>
   import('./components/auth/AuthView').then((m) => ({ default: m.AuthView }))
 );
@@ -80,7 +81,7 @@ const INITIAL_ANALYTICS_STATS = {
   avg_match_score: 0,
 };
 
-type PublicPage = 'landing' | 'login' | 'register';
+type PublicPage = 'landing' | 'login' | 'register' | 'privacy' | 'terms';
 
 function readPublicPageFromUrl(): PublicPage {
   const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
@@ -88,6 +89,8 @@ function readPublicPageFromUrl(): PublicPage {
   const token = path || hash;
   if (token === 'login') return 'login';
   if (token === 'register') return 'register';
+  if (token === 'privacy') return 'privacy';
+  if (token === 'terms') return 'terms';
   return 'landing';
 }
 
@@ -390,6 +393,7 @@ export const App: React.FC = () => {
   };
 
   const handleLogout = () => {
+    apiService.logout();
     resetSessionState();
     localStorage.removeItem('talenta_user');
     localStorage.removeItem('talenta_token');
@@ -593,6 +597,13 @@ export const App: React.FC = () => {
             <LandingPage
               onStartLogin={() => navigatePublic('login')}
               onStartRegister={() => navigatePublic('register')}
+              onOpenLegal={(sec) => navigatePublic(sec)}
+            />
+          ) : publicPage === 'privacy' || publicPage === 'terms' ? (
+            <LegalPage
+              section={publicPage}
+              onBack={() => navigatePublic('landing')}
+              onSwitchSection={(next) => navigatePublic(next)}
             />
           ) : (
             <AuthView
@@ -600,6 +611,7 @@ export const App: React.FC = () => {
               initialMode={publicPage}
               onAuthSuccess={handleAuthSuccess}
               onBackToLanding={() => navigatePublic('landing')}
+              onOpenLegal={(sec) => navigatePublic(sec)}
             />
           )}
         </Suspense>
