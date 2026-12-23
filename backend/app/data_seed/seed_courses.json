@@ -394,5 +394,93 @@
     "course_url": "https://university.redis.io/",
     "is_free": true,
     "rating": 4.9
+  },
+  {
+    "id": "crs_seo_01",
+    "title": "HubSpot Academy: SEO Certification Course",
+    "platform": "HubSpot Academy",
+    "target_skill": "SEO",
+    "level": "Beginner",
+    "duration_hours": 4,
+    "course_url": "https://academy.hubspot.com/courses/seo-training",
+    "is_free": true,
+    "rating": 4.8
+  },
+  {
+    "id": "crs_ga4_01",
+    "title": "Google Skillshop: Google Analytics 4 Certification",
+    "platform": "Google Skillshop",
+    "target_skill": "Google Analytics",
+    "level": "Beginner",
+    "duration_hours": 6,
+    "course_url": "https://skillshop.withgoogle.com/",
+    "is_free": true,
+    "rating": 4.8
+  },
+  {
+    "id": "crs_content_01",
+    "title": "HubSpot Academy: Content Marketing Certification",
+    "platform": "HubSpot Academy",
+    "target_skill": "Content Marketing",
+    "level": "Beginner",
+    "duration_hours": 7,
+    "course_url": "https://academy.hubspot.com/courses/content-marketing",
+    "is_free": true,
+    "rating": 4.7
+  },
+  {
+    "id": "crs_accounting_01",
+    "title": "CFI: Accounting Fundamentals for Business",
+    "platform": "Corporate Finance Institute",
+    "target_skill": "Accounting",
+    "level": "Beginner",
+    "duration_hours": 5,
+    "course_url": "https://corporatefinanceinstitute.com/course/accounting-fundamentals/",
+    "is_free": true,
+    "rating": 4.8
+  },
+  {
+    "id": "crs_excel_01",
+    "title": "CFI: Excel Crash Course for Business & Finance",
+    "platform": "Corporate Finance Institute",
+    "target_skill": "Excel",
+    "level": "Beginner",
+    "duration_hours": 4,
+    "course_url": "https://corporatefinanceinstitute.com/course/excel-crash-course/",
+    "is_free": true,
+    "rating": 4.9
+  },
+  {
+    "id": "crs_hr_01",
+    "title": "Coursera: Preparing to Manage Human Resources (Audit Free)",
+    "platform": "Coursera",
+    "target_skill": "Talent Acquisition",
+    "level": "Beginner",
+    "duration_hours": 14,
+    "course_url": "https://www.coursera.org/learn/managing-human-resources",
+    "is_free": true,
+    "rating": 4.7
+  },
+  {
+    "id": "crs_crm_01",
+    "title": "HubSpot Academy: Inbound Sales & CRM Fundamentals",
+    "platform": "HubSpot Academy",
+    "target_skill": "CRM",
+    "level": "Beginner",
+    "duration_hours": 5,
+    "course_url": "https://academy.hubspot.com/courses/inbound-sales",
+    "is_free": true,
+    "rating": 4.8
+  },
+  {
+    "id": "crs_ops_01",
+    "title": "Coursera: Operations Management Foundations (Audit Free)",
+    "platform": "Coursera",
+    "target_skill": "Process Improvement",
+    "level": "Intermediate",
+    "duration_hours": 12,
+    "course_url": "https://www.coursera.org/learn/wharton-operations",
+    "is_free": true,
+    "rating": 4.7
   }
 ]

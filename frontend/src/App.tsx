@@ -76,7 +76,7 @@ const INITIAL_ANALYTICS_STATS = {
   total_evaluations_run: 0,
   avg_gap_per_candidate: 0,
   qualified_percentage: 0,
-  ai_accuracy_target: '88.5%',
+  avg_match_score: 0,
 };
 
 type PublicPage = 'landing' | 'login' | 'register';
@@ -415,8 +415,9 @@ export const App: React.FC = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      if (!file.name.toLowerCase().endsWith('.pdf')) {
-        setAnalysisError('Format file harus berupa dokumen PDF (.pdf)');
+      const lower = file.name.toLowerCase();
+      if (!lower.endsWith('.pdf') && !lower.endsWith('.docx')) {
+        setAnalysisError('Format file harus berupa dokumen PDF (.pdf) atau Word (.docx)');
         return;
       }
       setSelectedFile(file);

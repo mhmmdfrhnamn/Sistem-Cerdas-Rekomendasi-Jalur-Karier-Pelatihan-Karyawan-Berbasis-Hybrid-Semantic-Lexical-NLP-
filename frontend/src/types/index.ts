@@ -82,6 +82,12 @@ export interface AnalysisResult {
     emails_redacted?: number;
     phones_redacted?: number;
     nik_redacted?: number;
+    social_links_redacted?: number;
+    dob_redacted?: number;
+  } | null;
+  experience_summary?: {
+    estimated_years?: number | null;
+    inferred_level?: string;
   } | null;
   top_recommendations: RoleRecommendation[];
   recommended_courses: Course[];

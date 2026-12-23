@@ -370,3 +370,43 @@ def test_server_side_search_q_and_filtered_total_count(client: TestClient):
     users_data = r_users.json()
     assert int(r_users.headers["X-Total-Count"]) == len(users_data) == 1
     assert users_data[0]["email"] == "hrd@talenta.ai"
+
+
+def test_docx_resume_upload_extended_pii_and_experience(client: TestClient):
+    """Memverifikasi dukungan unggah CV Word (.docx), sensor PII lanjutan, dan deteksi pengalaman kerja."""
+    import io
+    import zipfile
+
+    doc_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        "<w:body>"
+        "<w:p><w:r><w:t>Budi Santoso - Backend Developer dengan 4 tahun pengalaman membangun REST API.</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>Email: budi@example.com | HP: 081234567890 | NIK: 3201234567890001</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>Tanggal Lahir: Jakarta, 12 Mei 1998 | https://linkedin.com/in/budi-santoso</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>Keahlian: Python, FastAPI, PostgreSQL, Docker, Git, SQL.</w:t></w:r></w:p>"
+        "</w:body></w:document>"
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("word/document.xml", doc_xml)
+    buf.seek(0)
+
+    r = client.post(
+        "/api/analyze/resume",
+        files={"file": ("cv_budi.docx", buf.read(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        data={"candidate_name": "Budi Santoso", "alpha_weight": "0.6"},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["is_scanned_pdf"] is False
+    assert body["total_skills_detected"] >= 3
+    pii = body["pii_redacted_stats"]
+    assert pii["emails_redacted"] >= 1
+    assert pii["phones_redacted"] >= 1
+    assert pii["nik_redacted"] >= 1
+    assert pii["social_links_redacted"] >= 1
+    assert pii["dob_redacted"] >= 1
+    exp = body["experience_summary"]
+    assert exp["estimated_years"] == 4
+    assert exp["inferred_level"] == "Mid-Level"

@@ -90,6 +90,7 @@ class AnalysisResponse(BaseModel):
     total_skills_detected: int
     extracted_skills: List[str]
     pii_redacted_stats: Optional[Dict[str, int]] = None
+    experience_summary: Optional[Dict[str, Any]] = None
     top_recommendations: List[RoleRecommendationSchema]
     recommended_courses: List[CourseResponse]
     inference_time_seconds: float
