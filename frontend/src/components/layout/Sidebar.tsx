@@ -75,12 +75,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {
               title: 'KELOLA DATA HRD',
               items: [
-                { id: 'roles', label: 'Master Jabatan', icon: Briefcase, badge: 'CRUD' },
+                { id: 'roles', label: 'Master Jabatan', icon: Briefcase, badge: 'Kelola' },
                 {
                   id: 'courses',
                   label: 'Katalog Kursus',
                   icon: GraduationCap,
-                  badge: 'CRUD',
+                  badge: 'Kelola',
                 },
               ],
             },
@@ -96,7 +96,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {
               title: 'MASTER DATA ADMIN',
               items: [
-                { id: 'roles', label: 'Master Jabatan', icon: Briefcase, badge: 'CRUD' },
+                { id: 'roles', label: 'Master Jabatan', icon: Briefcase, badge: 'Kelola' },
                 { id: 'taxonomy', label: 'Kamus Skill', icon: Sliders, badge: `${taxonomiesCount}` },
                 {
                   id: 'courses',
@@ -156,19 +156,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => handleSelectTab('dashboard')}
             className="flex items-center gap-3 group cursor-pointer text-left"
           >
-            <SparkAsterisk className="w-7 h-7 flex-shrink-0 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
+            <div className="w-9 h-9 rounded-[11px] bg-[#1A3E30] border border-[#B4F105]/25 flex items-center justify-center flex-shrink-0 shadow-sm">
+              <SparkAsterisk className="w-5 h-5 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
+            </div>
             {!minimized && (
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[1.28rem] font-extrabold text-white tracking-tight leading-none">
-                    TALENTA
-                  </span>
-                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#B4F105] text-[#051C12]">
-                    v2.0
-                  </span>
-                </div>
+                <span className="block text-[1.32rem] font-bold text-white tracking-[-0.03em] leading-none">
+                  Talenta
+                </span>
                 <p className="text-[11px] text-[#879A91] font-medium mt-1 truncate">
-                  Career &amp; NLP Architect
+                  Pemetaan Karier
                 </p>
               </div>
             )}

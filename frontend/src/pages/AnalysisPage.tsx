@@ -112,7 +112,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
             3
           </span>
           <div>
-            <div className="text-xs font-extrabold text-[#0B130F]">Rekomendasi &amp; IDP</div>
+            <div className="text-xs font-extrabold text-[#0B130F]">Rekomendasi &amp; Belajar</div>
             <div className="text-[11px] text-[#6C7E75]">Top-3 karier &amp; kursus</div>
           </div>
         </div>
@@ -129,7 +129,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
               Coba Cepat Tanpa Upload File (1-Klik Sampel Profil)
             </div>
             <p className="text-xs text-[#6C7E75]">
-              Pilih salah satu profil untuk langsung menjalankan mesin Hybrid NLP
+              Pilih salah satu profil untuk langsung melihat hasil kecocokan karier Anda
             </p>
           </div>
         </div>
@@ -166,7 +166,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
               <h3 className="text-[1.05rem] font-extrabold text-[#0B130F]">1. Unggah CV PDF</h3>
               <span className="spark-badge spark-badge-success">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                PII Redacted
+                Privasi Aman
               </span>
             </div>
 
@@ -328,7 +328,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
               className="spark-btn-primary"
             >
               <Printer className="w-4 h-4 text-[#B4F105]" />
-              <span>Cetak / Unduh Rencana Belajar (IDP)</span>
+              <span>Cetak / Unduh Rencana Belajar</span>
             </button>
           </div>
 

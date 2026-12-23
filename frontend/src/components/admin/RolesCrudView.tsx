@@ -285,7 +285,7 @@ export const RolesCrudView: React.FC<RolesCrudViewProps> = ({
 
         <div className="px-5 py-3.5 border-t border-[#0B130F]/[0.06] flex items-center justify-between text-xs text-[#6C7E75]">
           <span>Menampilkan {filtered.length} posisi jabatan standar</span>
-          <span className="font-bold text-[#072F1F]">Master Data NLP</span>
+          <span className="font-bold text-[#072F1F]">Data Posisi Jabatan</span>
         </div>
       </div>
 

@@ -52,7 +52,7 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
           <div className="lg:col-span-7 space-y-4">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-bold text-[#B4F105]">
               <span className="w-2 h-2 rounded-full bg-[#B4F105] spark-pulse-dot" />
-              <span>TALENTA v2.0 &bull; Sistem Cerdas Karier &amp; Pelatihan</span>
+              <span>Talenta &bull; Pemetaan Karier &amp; Pelatihan</span>
             </div>
 
             <h2 className="text-2xl sm:text-[1.85rem] font-extrabold text-white leading-[1.2] tracking-tight">
@@ -61,10 +61,9 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
 
             <p className="text-sm text-[#C7D6CE] leading-relaxed max-w-2xl">
               Halo, <strong className="text-white">{currentUser.full_name}</strong>. Platform ini
-              menganalisis CV PDF Anda menggunakan mesin{' '}
-              <strong className="text-white">Hybrid NLP</strong> untuk merekomendasikan 3 posisi
-              karier paling sesuai, memetakan keahlian yang masih kurang, dan memberikan kursus
-              gratis yang tepat sasaran.
+              membantu membaca CV PDF Anda secara otomatis untuk merekomendasikan 3 posisi
+              karier paling sesuai, memetakan keahlian yang masih perlu ditingkatkan, dan memberikan
+              kursus gratis yang tepat sasaran.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -151,7 +150,7 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
                   Lihat Top-3 Karier &amp; Rencana Belajar
                 </div>
                 <p className="text-[11px] text-[#879A91] mt-0.5 leading-relaxed">
-                  Dapatkan skor kecocokan, radar kompetensi, kursus gratis &amp; dokumen IDP siap
+                  Dapatkan skor kecocokan, grafik keahlian, kursus gratis &amp; rencana belajar siap
                   cetak.
                 </p>
               </div>
@@ -218,7 +217,7 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
-                Kamus Taksonomi AI
+                Kamus Keahlian
               </span>
               <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
                 <Layers className="w-4 h-4" />
@@ -294,14 +293,14 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
         <div className="xl:col-span-4 flex flex-col gap-6">
           <div className="spark-card p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-[1rem] font-extrabold text-[#0B130F]">Kesiapan Mesin AI</h3>
+              <h3 className="text-[1rem] font-extrabold text-[#0B130F]">Ringkasan Sistem</h3>
               <Layers className="w-4 h-4 text-[#072F1F]" />
             </div>
 
             <div className="space-y-3.5">
               <div>
                 <div className="flex justify-between text-xs font-bold mb-1.5">
-                  <span className="text-[#0B130F]">Kamus Taksonomi Skill</span>
+                  <span className="text-[#0B130F]">Daftar Keahlian</span>
                   <span className="text-[#6C7E75]">{totalTaxCount} Istilah</span>
                 </div>
                 <div className="h-2.5 rounded-full bg-[#F4F6F5] overflow-hidden">
@@ -310,7 +309,7 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
               </div>
               <div>
                 <div className="flex justify-between text-xs font-bold mb-1.5">
-                  <span className="text-[#0B130F]">Kecepatan Inferensi NLP</span>
+                  <span className="text-[#0B130F]">Kecepatan Analisis</span>
                   <span className="text-[#6C7E75]">&le; 0.05 dtk</span>
                 </div>
                 <div className="h-2.5 rounded-full bg-[#F4F6F5] overflow-hidden">
@@ -337,7 +336,7 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
                 Tingkatkan kesiapan karier Anda ke level berikutnya.
               </h3>
               <p className="text-xs font-medium text-[#072F1F]/80 leading-relaxed">
-                Coba langsung simulasi kecocokan CV 1-klik dan dapatkan rencana pelatihan IDP siap
+                Coba langsung simulasi kecocokan CV 1-klik dan dapatkan rencana belajar siap
                 cetak.
               </p>
             </div>

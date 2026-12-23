@@ -123,7 +123,7 @@ export const ExplainableScoreCard: React.FC<ExplainableScoreCardProps> = ({
       <div className="relative z-10 space-y-3.5">
         <div>
           <div className="flex justify-between text-xs font-bold mb-1.5">
-            <span className="text-white/90">Kecocokan Keahlian Wajib (Leksikal)</span>
+            <span className="text-white/90">Kecocokan Keahlian Wajib</span>
             <span className="text-[#B4F105]">{lexicalScore}%</span>
           </div>
           <div className="w-full h-2.5 bg-[#051C12] rounded-full overflow-hidden">
@@ -136,7 +136,7 @@ export const ExplainableScoreCard: React.FC<ExplainableScoreCardProps> = ({
 
         <div>
           <div className="flex justify-between text-xs font-bold mb-1.5">
-            <span className="text-white/90">Kemiripan Konteks Pengalaman (Semantik)</span>
+            <span className="text-white/90">Kesesuaian Pengalaman &amp; Profil</span>
             <span className="text-[#22C55E]">{semanticScore}%</span>
           </div>
           <div className="w-full h-2.5 bg-[#051C12] rounded-full overflow-hidden">
@@ -157,7 +157,7 @@ export const ExplainableScoreCard: React.FC<ExplainableScoreCardProps> = ({
         >
           <span className="flex items-center gap-2">
             <Calculator className="w-4 h-4" />
-            <span>Lihat Cara AI Menghitung Skor Ini (Explainable AI)</span>
+            <span>Lihat Rincian Perhitungan Skor</span>
           </span>
           {showMathDetail ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
@@ -176,9 +176,9 @@ export const ExplainableScoreCard: React.FC<ExplainableScoreCardProps> = ({
 
             <div className="space-y-1.5">
               <div className="flex justify-between text-[11px] text-[#879A91]">
-                <span>Slider Kalibrasi Halus (α):</span>
+                <span>Atur Bobot Penilaian:</span>
                 <span className="font-mono text-white font-bold">
-                  {Math.round(alphaWeight * 100)}% Leksikal / {Math.round((1 - alphaWeight) * 100)}% Semantik
+                  {Math.round(alphaWeight * 100)}% Keahlian / {Math.round((1 - alphaWeight) * 100)}% Pengalaman
                 </span>
               </div>
               <input

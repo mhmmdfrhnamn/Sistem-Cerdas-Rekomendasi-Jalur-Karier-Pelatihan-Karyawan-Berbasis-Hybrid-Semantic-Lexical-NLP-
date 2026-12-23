@@ -268,7 +268,7 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
               <tr className="bg-[#F8FAF9] border-b border-[#0B130F]/[0.08] text-[11px] font-bold uppercase tracking-wider text-[#6C7E75]">
                 <th className="py-3.5 px-5">Pengguna</th>
                 <th className="py-3.5 px-5">Jabatan</th>
-                <th className="py-3.5 px-5">Peran (RBAC)</th>
+                <th className="py-3.5 px-5">Peran Akun</th>
                 <th className="py-3.5 px-5">Ubah Peran</th>
                 <th className="py-3.5 px-5 text-center">Aksi</th>
               </tr>
@@ -344,7 +344,7 @@ export const UsersCrudView: React.FC<UsersCrudViewProps> = ({
 
         <div className="px-5 py-3.5 border-t border-[#0B130F]/[0.06] flex items-center justify-between text-xs text-[#6C7E75]">
           <span>Menampilkan {filtered.length} akun terdaftar</span>
-          <span className="font-bold text-[#072F1F]">Manajemen Akses RBAC</span>
+          <span className="font-bold text-[#072F1F]">Pengaturan Hak Akses</span>
         </div>
       </div>
 

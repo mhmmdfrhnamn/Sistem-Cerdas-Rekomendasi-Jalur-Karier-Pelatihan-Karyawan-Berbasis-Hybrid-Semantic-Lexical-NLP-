@@ -85,13 +85,12 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
       <div className="relative z-10 w-full max-w-[470px] bg-white border border-[#E9EFEF] rounded-[24px] p-7 sm:p-10 shadow-spark-lg transition-all">
         {/* Brand Identity */}
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="inline-flex items-center gap-3 mb-2">
-            <SparkAsterisk className="w-8 h-8 animate-spark-spin" color="#072F1F" />
-            <span className="text-[1.6rem] font-extrabold text-[#051C12] tracking-tight">
-              TALENTA
-            </span>
-            <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#B4F105] text-[#051C12]">
-              v2.0
+          <div className="inline-flex items-center gap-3 mb-2.5">
+            <div className="w-10 h-10 rounded-[12px] bg-[#072F1F] flex items-center justify-center shadow-spark-sm">
+              <SparkAsterisk className="w-5 h-5 animate-spark-spin" color="#B4F105" />
+            </div>
+            <span className="text-[1.68rem] font-bold text-[#051C12] tracking-[-0.03em] leading-none">
+              Talenta
             </span>
           </div>
           <p className="text-[0.875rem] text-[#6C7E75] font-medium">

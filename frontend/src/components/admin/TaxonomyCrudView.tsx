@@ -106,7 +106,7 @@ export const TaxonomyCrudView: React.FC<TaxonomyCrudViewProps> = ({
   const handleDelete = async (tax: SkillTaxonomy) => {
     const confirmed = await confirmAction({
       title: 'Hapus Kata Kunci Skill?',
-      message: `Hapus "${tax.canonical_name}" beserta seluruh sinonimnya dari kamus NLP?`,
+      message: `Hapus "${tax.canonical_name}" beserta seluruh sinonimnya dari kamus keahlian?`,
       confirmLabel: 'Ya, Hapus',
       danger: true,
     });
