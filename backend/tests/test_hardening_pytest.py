@@ -504,3 +504,48 @@ def test_httponly_cookie_logout_and_password_reset_flow(client: TestClient):
     # Login dengan sandi baru berhasil
     r_login = client.post("/api/auth/login", json={"email": email, "password": "NewPassword456"})
     assert r_login.status_code == 200
+
+
+def test_analytics_summary_aggregates_all_records_beyond_100(client: TestClient):
+    """Memverifikasi agregasi analitik HRD menghitung seluruh dataset tanpa terpotong limit 100 (Fase 5)."""
+    from app.database import SessionLocal
+    from app.models import AnalysisRecord, JobRole
+
+    db = SessionLocal()
+    inserted_ids = []
+    try:
+        first_role = db.query(JobRole).filter(JobRole.is_active == True).first()
+        assert first_role is not None
+        for i in range(105):
+            rec_id = f"anl_p5_{uuid.uuid4().hex[:8]}"
+            inserted_ids.append(rec_id)
+            db.add(
+                AnalysisRecord(
+                    id=rec_id,
+                    user_id=None,
+                    candidate_name=f"Scale Candidate {i}",
+                    extracted_skills=["Python"],
+                    top_role_id=first_role.id,
+                    top_role_title=first_role.title,
+                    overall_match_score=80.0,
+                    lexical_score=80.0,
+                    semantic_score=80.0,
+                    missing_skills=["Docker"],
+                    recommended_course_ids=[],
+                )
+            )
+        db.commit()
+
+        hrd_headers = _demo_headers(client, "hrd")
+        r = client.get("/api/analytics/summary", headers=hrd_headers)
+        assert r.status_code == 200
+        body = r.json()
+        assert body["stats"]["total_evaluations_run"] >= 105
+        assert len(body["recent_evaluations"]) == 10
+        docker_entry = next((x for x in body["top_missing_skills"] if x["skill"] == "Docker"), None)
+        assert docker_entry is not None and docker_entry["count"] >= 105
+    finally:
+        if inserted_ids:
+            db.query(AnalysisRecord).filter(AnalysisRecord.id.in_(inserted_ids)).delete(synchronize_session=False)
+            db.commit()
+        db.close()

@@ -18,6 +18,7 @@ from app.config import APP_ENV, SECRET_KEY, is_demo_auth_enabled
 from app.database import get_db
 from app.models import User, AnalysisRecord, AuditLog
 from app.services.audit import record_audit_log
+from app.services.rate_limiter import HybridLoginRateLimiter, HybridIPActionRateLimiter
 from app.schemas.auth import (
     UserLoginRequest,
     UserRegisterRequest,
@@ -111,9 +112,9 @@ class _IPActionRateLimiter:
             return None
 
 
-_login_rate_limiter = _LoginRateLimiter(max_failures=5, max_ip_failures=20, window_seconds=60)
-_change_pw_rate_limiter = _LoginRateLimiter(max_failures=5, max_ip_failures=20, window_seconds=60)
-_register_rate_limiter = _IPActionRateLimiter(max_requests=10, window_seconds=60)
+_login_rate_limiter = HybridLoginRateLimiter(max_failures=5, max_ip_failures=20, window_seconds=60)
+_change_pw_rate_limiter = HybridLoginRateLimiter(max_failures=5, max_ip_failures=20, window_seconds=60)
+_register_rate_limiter = HybridIPActionRateLimiter(max_requests=10, window_seconds=60)
 
 
 def _password_fingerprint(hashed_password: Optional[str]) -> str:
