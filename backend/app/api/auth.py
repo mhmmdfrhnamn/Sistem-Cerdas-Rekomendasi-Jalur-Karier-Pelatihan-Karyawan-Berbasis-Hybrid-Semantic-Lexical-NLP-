@@ -556,6 +556,7 @@ def update_current_user_profile(
 def change_current_user_password(
     payload: ChangePasswordRequest,
     request: Request = None,
+    response: Response = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -590,6 +591,7 @@ def change_current_user_password(
     db.commit()
     db.refresh(current_user)
     new_token = create_access_token(current_user)
+    _set_session_cookie(response, new_token)
     return {
         "status": "password_updated",
         "message": "Kata sandi berhasil diperbarui. Seluruh sesi perangkat lain telah dicabut.",

@@ -40,7 +40,7 @@ export const IDPPrintReport: React.FC<IDPPrintReportProps> = ({
           <div className="flex items-center gap-2.5">
             <SparkAsterisk className="w-5 h-5" />
             <span className="font-bold text-sm">
-              Dokumen Individual Development Plan (IDP)
+              Dokumen Rencana Belajar &amp; Pengembangan Karier
             </span>
           </div>
 
@@ -69,13 +69,13 @@ export const IDPPrintReport: React.FC<IDPPrintReportProps> = ({
           <div className="flex items-start justify-between border-b-2 border-[#051C12] pb-5">
             <div>
               <div className="text-[11px] font-bold text-[#6C7E75] uppercase tracking-widest">
-                TALENTA ARCHITECT v2.0 &bull; SISTEM CERDAS
+                Talenta &bull; Pemetaan Karier &amp; Pelatihan
               </div>
               <h1 className="text-2xl font-extrabold text-[#051C12] tracking-tight mt-1">
-                LAPORAN RENCANA PENGEMBANGAN INDIVIDU
+                LAPORAN RENCANA BELAJAR INDIVIDU
               </h1>
               <p className="text-xs text-[#6C7E75] mt-0.5">
-                Individual Development Plan (IDP) Berbasis Evaluasi Hybrid NLP
+                Rekomendasi Karier &amp; Peningkatan Keahlian Personal
               </p>
             </div>
             <div className="text-right text-xs font-mono text-[#6C7E75]">

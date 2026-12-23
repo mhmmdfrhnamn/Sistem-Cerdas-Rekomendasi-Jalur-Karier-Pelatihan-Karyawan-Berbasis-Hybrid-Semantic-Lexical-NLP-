@@ -439,7 +439,7 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
             Menampilkan <strong className="text-[#0B130F]">{filteredRows.length}</strong> dari{' '}
             <strong className="text-[#0B130F]">{allRows.length}</strong> evaluasi
           </span>
-          <span className="font-semibold text-[#072F1F]">TALENTA HRD Analytics</span>
+          <span className="font-semibold text-[#072F1F]">Analitik HRD Talenta</span>
         </div>
       </div>
     </div>

@@ -146,13 +146,6 @@ export const apiService = {
     new_password: string;
   }): Promise<{ status: string; message: string; access_token?: string }> {
     const response = await apiClient.put('/auth/change-password', payload);
-    if (response.data?.access_token) {
-      try {
-        localStorage.setItem('talenta_token', response.data.access_token);
-      } catch {
-        // Abaikan jika localStorage tidak tersedia
-      }
-    }
     return response.data;
   },
 

@@ -125,7 +125,6 @@ def get_analytics_summary(
             "qualified_percentage": qualified_pct,
             "avg_match_score": avg_match_score,
             "top_priority_skill": top_priority_skill,
-            "ai_accuracy_target": "88.5%",
             "nlp_engine": EmbeddingEngine().get_status(),
             "role_vector_cache": get_role_cache_status(),
         },

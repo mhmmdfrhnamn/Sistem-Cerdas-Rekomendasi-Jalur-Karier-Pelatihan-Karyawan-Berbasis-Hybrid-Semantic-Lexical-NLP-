@@ -121,16 +121,12 @@ const PageLoader: React.FC = () => (
 export const App: React.FC = () => {
   const { showToast, confirmAction } = useToast();
 
-  // Authentication & Session State (wajib memiliki talenta_user DAN talenta_token valid)
+  // Authentication & Session State (autentikasi Web memakai HttpOnly cookie; localStorage hanya menyimpan cache profil non-sensitif)
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     try {
       const savedUser = localStorage.getItem('talenta_user');
-      const savedToken = localStorage.getItem('talenta_token');
-      if (!savedUser || !savedToken || !savedToken.trim()) {
-        localStorage.removeItem('talenta_user');
-        localStorage.removeItem('talenta_token');
-        return null;
-      }
+      localStorage.removeItem('talenta_token');
+      if (!savedUser) return null;
       return JSON.parse(savedUser);
     } catch {
       return null;
@@ -325,7 +321,7 @@ export const App: React.FC = () => {
     };
 
     const handleStorageSync = (ev: StorageEvent) => {
-      if (ev.key === 'talenta_token' && !ev.newValue) {
+      if (ev.key === 'talenta_user' && !ev.newValue) {
         resetSessionState();
         showToast('Sesi akun telah keluar dari tab lain.', 'info');
       } else if (ev.key === 'talenta_user' && ev.newValue) {
@@ -345,15 +341,15 @@ export const App: React.FC = () => {
     };
   }, [resetSessionState, showToast]);
 
-  // Verifikasi validitas sesi tersimpan terhadap /api/auth/me saat aplikasi dibuka
+  // Verifikasi validitas sesi HttpOnly cookie terhadap /api/auth/me saat aplikasi dibuka
   useEffect(() => {
-    let token: string | null = null;
+    let hasCachedUser = false;
     try {
-      token = localStorage.getItem('talenta_token');
+      hasCachedUser = Boolean(localStorage.getItem('talenta_user'));
     } catch {
-      token = null;
+      hasCachedUser = false;
     }
-    if (!token) return;
+    if (!hasCachedUser) return;
 
     apiService
       .getMe()
@@ -371,9 +367,9 @@ export const App: React.FC = () => {
       });
   }, []);
 
-  const handleAuthSuccess = (user: UserProfile, token: string) => {
+  const handleAuthSuccess = (user: UserProfile, _token: string) => {
     localStorage.setItem('talenta_user', JSON.stringify(user));
-    localStorage.setItem('talenta_token', token);
+    localStorage.removeItem('talenta_token');
     setCurrentUser(user);
     setActiveTab('dashboard');
     pushCleanPath('/dashboard');
