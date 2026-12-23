@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 import uuid
 
@@ -7,7 +8,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-import uvicorn
 
 from app.config import (
     PROJECT_NAME,
@@ -30,7 +30,13 @@ configure_logging()
 http_logger = logging.getLogger("talenta.http")
 
 # Pastikan seluruh skema tabel tersedia saat server startup
-Base.metadata.create_all(bind=engine)
+try:
+    Base.metadata.create_all(bind=engine)
+except Exception as _init_exc:
+    if os.getenv("VERCEL"):
+        http_logger.warning("Penundaan inisialisasi tabel saat cold start serverless: %s", _init_exc)
+    else:
+        raise
 
 app = FastAPI(
     title=PROJECT_NAME,
@@ -190,4 +196,5 @@ def health_check(db: Session = Depends(get_db)):
 
 
 if __name__ == "__main__":
+    import uvicorn
     uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)

@@ -1,16 +1,22 @@
+import os
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.pool import NullPool
 from app.config import DATABASE_URL
 
 # SQLite connect_args
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 
-engine = create_engine(
-    DATABASE_URL,
-    connect_args=connect_args,
-    pool_pre_ping=True,
-    echo=False,
-)
+_engine_kwargs = {
+    "connect_args": connect_args,
+    "pool_pre_ping": True,
+    "echo": False,
+}
+# Pada lingkungan serverless (Vercel + Neon pooler), gunakan NullPool agar tidak ada koneksi menggantung
+if os.getenv("VERCEL") and not DATABASE_URL.startswith("sqlite"):
+    _engine_kwargs["poolclass"] = NullPool
+
+engine = create_engine(DATABASE_URL, **_engine_kwargs)
 
 # Aktifkan integritas Foreign Key & mode WAL pada setiap koneksi SQLite
 if DATABASE_URL.startswith("sqlite"):

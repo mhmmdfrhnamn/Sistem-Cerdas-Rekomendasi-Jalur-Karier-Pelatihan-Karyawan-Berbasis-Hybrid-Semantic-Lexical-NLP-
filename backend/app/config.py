@@ -1,15 +1,23 @@
 import logging
 import os
+import tempfile
 from pathlib import Path
 from typing import List
 
 logger = logging.getLogger("talenta.config")
 
-# Paths
+# Paths (gunakan /tmp pada lingkungan serverless read-only seperti Vercel)
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_SEED_DIR = BASE_DIR / "app" / "data_seed"
-UPLOAD_DIR = BASE_DIR / "uploads"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+if os.getenv("VERCEL"):
+    UPLOAD_DIR = Path(tempfile.gettempdir()) / "talenta_uploads"
+else:
+    UPLOAD_DIR = BASE_DIR / "uploads"
+try:
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    UPLOAD_DIR = Path(tempfile.gettempdir()) / "talenta_uploads"
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 # Environment Mode ("development" | "staging" | "production")
 APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
@@ -58,9 +66,14 @@ _DEFAULT_ORIGINS = (
 
 def get_allowed_origins() -> List[str]:
     raw = os.getenv("ALLOWED_ORIGINS", _DEFAULT_ORIGINS).strip()
-    if not raw:
-        return []
-    return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+    origins = [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()] if raw else []
+    for env_key in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+        val = os.getenv(env_key, "").strip().rstrip("/")
+        if val:
+            url = val if val.startswith(("http://", "https://")) else f"https://{val}"
+            if url not in origins:
+                origins.append(url)
+    return origins
 
 
 ALLOWED_ORIGINS = get_allowed_origins()
