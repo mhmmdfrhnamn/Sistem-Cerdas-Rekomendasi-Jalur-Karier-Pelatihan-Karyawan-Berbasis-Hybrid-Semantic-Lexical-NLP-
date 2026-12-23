@@ -1,0 +1,15 @@
+# Lightweight production requirements for Render Free Tier (512 MB RAM)
+# Runs TF-IDF Bilingual N-Gram engine (ENABLE_NEURAL_EMBEDDINGS=false) + PostgreSQL (Neon)
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+pydantic>=2.6.0
+sqlalchemy>=2.0.25
+alembic>=1.13.0
+psycopg2-binary>=2.9.9
+python-multipart>=0.0.9
+pdfplumber>=0.11.0
+pypdf>=4.1.0
+scikit-learn>=1.4.0
+numpy>=1.26.0
+requests>=2.31.0
+redis>=5.0.0

@@ -1,0 +1,32 @@
+# Render.com Blueprint — Talenta Backend (Free Tier 512 MB RAM)
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: talenta-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: python start_render.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: APP_ENV
+        value: production
+      - key: TALENTA_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: ENABLE_NEURAL_EMBEDDINGS
+        value: "false"
+      - key: ENABLE_DEMO_AUTH
+        value: "false"
+      - key: AUTO_SEED_ON_EMPTY
+        value: "true"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LOG_FORMAT
+        value: json

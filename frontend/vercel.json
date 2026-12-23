@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://talenta-backend.onrender.com/api/:path*"
+    },
+    {
+      "source": "/((?!assets/|talenta-logo\\.svg|favicon\\.ico).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

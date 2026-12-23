@@ -65,8 +65,11 @@ def get_allowed_origins() -> List[str]:
 
 ALLOWED_ORIGINS = get_allowed_origins()
 
-# Database
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'career_ai.db'}")
+# Database (normalisasi postgres:// -> postgresql:// untuk kompatibilitas SQLAlchemy 2.0 & Neon/Render)
+_raw_db_url = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'career_ai.db'}").strip()
+if _raw_db_url.startswith("postgres://"):
+    _raw_db_url = "postgresql://" + _raw_db_url[len("postgres://"):]
+DATABASE_URL = _raw_db_url
 
 # AI / NLP Settings
 SENTENCE_MODEL_NAME = os.getenv("SENTENCE_MODEL_NAME", "all-MiniLM-L6-v2").strip() or "all-MiniLM-L6-v2"
