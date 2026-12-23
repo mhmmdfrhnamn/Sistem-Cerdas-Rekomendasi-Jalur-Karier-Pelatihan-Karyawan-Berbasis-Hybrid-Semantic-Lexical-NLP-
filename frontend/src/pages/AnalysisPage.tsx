@@ -112,7 +112,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
             3
           </span>
           <div>
-            <div className="text-xs font-extrabold text-[#0B130F]">Rekomendasi &amp; IDP</div>
+            <div className="text-xs font-extrabold text-[#0B130F]">Rekomendasi &amp; Belajar</div>
             <div className="text-[11px] text-[#6C7E75]">Top-3 karier &amp; kursus</div>
           </div>
         </div>
@@ -129,7 +129,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
               Coba Cepat Tanpa Upload File (1-Klik Sampel Profil)
             </div>
             <p className="text-xs text-[#6C7E75]">
-              Pilih salah satu profil untuk langsung menjalankan mesin Hybrid NLP
+              Pilih salah satu profil untuk langsung melihat hasil kecocokan karier Anda
             </p>
           </div>
         </div>
@@ -163,10 +163,10 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
         <div className="xl:col-span-5 spark-card p-6 sm:p-7 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2 mb-4">
-              <h3 className="text-[1.05rem] font-extrabold text-[#0B130F]">1. Unggah CV PDF</h3>
+              <h3 className="text-[1.05rem] font-extrabold text-[#0B130F]">1. Unggah CV PDF / Word</h3>
               <span className="spark-badge spark-badge-success">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                PII Redacted
+                Privasi Aman
               </span>
             </div>
 
@@ -174,7 +174,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
               <input
                 type="file"
                 id="resume-upload"
-                accept=".pdf"
+                accept=".pdf,.docx"
                 onChange={onFileChange}
                 className="hidden"
               />
@@ -192,10 +192,10 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
                 ) : (
                   <div>
                     <p className="text-sm font-bold text-[#0B130F]">
-                      Klik untuk memilih berkas CV PDF
+                      Klik untuk memilih berkas CV PDF atau Word
                     </p>
                     <p className="text-xs text-[#6C7E75] mt-1">
-                      Format .pdf &bull; Maksimal 5 MB &bull; Kontak otomatis disensor
+                      Format .pdf atau .docx &bull; Maksimal 5 MB &bull; Data pribadi otomatis disensor
                     </p>
                   </div>
                 )}
@@ -328,24 +328,43 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
               className="spark-btn-primary"
             >
               <Printer className="w-4 h-4 text-[#B4F105]" />
-              <span>Cetak / Unduh Rencana Belajar (IDP)</span>
+              <span>Cetak / Unduh Rencana Belajar</span>
             </button>
           </div>
 
           {analysisResult.pii_redacted_stats &&
             (analysisResult.pii_redacted_stats.emails_redacted || 0) +
               (analysisResult.pii_redacted_stats.phones_redacted || 0) +
-              (analysisResult.pii_redacted_stats.nik_redacted || 0) >
+              (analysisResult.pii_redacted_stats.nik_redacted || 0) +
+              (analysisResult.pii_redacted_stats.social_links_redacted || 0) +
+              (analysisResult.pii_redacted_stats.dob_redacted || 0) >
               0 && (
-              <div className="px-5 py-3.5 rounded-[16px] bg-[#F0FDF4] border border-[#BBF7D0] text-xs font-semibold text-[#166534] flex items-center gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-[#22C55E] flex-shrink-0" />
-                <span>
-                  <strong>Privasi CV Terlindungi:</strong>{' '}
-                  {analysisResult.pii_redacted_stats.emails_redacted || 0} Email,{' '}
-                  {analysisResult.pii_redacted_stats.phones_redacted || 0} Nomor HP, dan{' '}
-                  {analysisResult.pii_redacted_stats.nik_redacted || 0} NIK disensor otomatis
-                  sebelum analisis.
-                </span>
+              <div className="px-5 py-3.5 rounded-[16px] bg-[#F0FDF4] border border-[#BBF7D0] text-xs font-semibold text-[#166534] flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-[#22C55E] flex-shrink-0" />
+                  <span>
+                    <strong>Privasi CV Terlindungi:</strong>{' '}
+                    {analysisResult.pii_redacted_stats.emails_redacted || 0} Email,{' '}
+                    {analysisResult.pii_redacted_stats.phones_redacted || 0} Nomor HP,{' '}
+                    {analysisResult.pii_redacted_stats.nik_redacted || 0} NIK
+                    {(analysisResult.pii_redacted_stats.social_links_redacted || 0) > 0
+                      ? `, ${analysisResult.pii_redacted_stats.social_links_redacted} Tautan Profil`
+                      : ''}
+                    {(analysisResult.pii_redacted_stats.dob_redacted || 0) > 0
+                      ? `, ${analysisResult.pii_redacted_stats.dob_redacted} Tanggal Lahir`
+                      : ''}{' '}
+                    disensor otomatis sebelum analisis.
+                  </span>
+                </div>
+                {analysisResult.experience_summary?.inferred_level &&
+                  analysisResult.experience_summary.inferred_level !== 'Belum Terdeteksi' && (
+                    <span className="spark-badge spark-badge-forest">
+                      Estimasi Level: {analysisResult.experience_summary.inferred_level}
+                      {analysisResult.experience_summary.estimated_years
+                        ? ` (${analysisResult.experience_summary.estimated_years} thn)`
+                        : ''}
+                    </span>
+                  )}
               </div>
             )}
 

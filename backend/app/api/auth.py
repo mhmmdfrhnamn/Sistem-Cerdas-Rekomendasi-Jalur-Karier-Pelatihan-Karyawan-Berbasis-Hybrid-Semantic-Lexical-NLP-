@@ -9,14 +9,16 @@ import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from typing import Deque, Dict, List, Optional, Tuple
-from fastapi import APIRouter, Depends, HTTPException, Header, Query, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Header, Query, Request, Response, status
+from pydantic import BaseModel, field_validator
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.config import SECRET_KEY, is_demo_auth_enabled
+from app.config import APP_ENV, SECRET_KEY, is_demo_auth_enabled
 from app.database import get_db
 from app.models import User, AnalysisRecord, AuditLog
 from app.services.audit import record_audit_log
+from app.services.rate_limiter import HybridLoginRateLimiter, HybridIPActionRateLimiter
 from app.schemas.auth import (
     UserLoginRequest,
     UserRegisterRequest,
@@ -110,9 +112,9 @@ class _IPActionRateLimiter:
             return None
 
 
-_login_rate_limiter = _LoginRateLimiter(max_failures=5, max_ip_failures=20, window_seconds=60)
-_change_pw_rate_limiter = _LoginRateLimiter(max_failures=5, max_ip_failures=20, window_seconds=60)
-_register_rate_limiter = _IPActionRateLimiter(max_requests=10, window_seconds=60)
+_login_rate_limiter = HybridLoginRateLimiter(max_failures=5, max_ip_failures=20, window_seconds=60)
+_change_pw_rate_limiter = HybridLoginRateLimiter(max_failures=5, max_ip_failures=20, window_seconds=60)
+_register_rate_limiter = HybridIPActionRateLimiter(max_requests=10, window_seconds=60)
 
 
 def _password_fingerprint(hashed_password: Optional[str]) -> str:
@@ -193,16 +195,56 @@ def decode_access_token(token: str) -> Optional[dict]:
     except Exception:
         return None
 
+SESSION_COOKIE_NAME = "talenta_session"
+
+
+def _set_session_cookie(response: Optional[Response], token: str) -> None:
+    if response is None:
+        return
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=(APP_ENV == "production"),
+        max_age=7 * 24 * 60 * 60,
+        path="/",
+    )
+
+
+def _extract_token(authorization: Optional[str], cookie_token: Optional[str]) -> Optional[str]:
+    if authorization and authorization.lower().startswith("bearer "):
+        return authorization.split(" ", 1)[1].strip()
+    if cookie_token and cookie_token.strip():
+        return cookie_token.strip()
+    return None
+
+
+def create_password_reset_token(user: User, expires_minutes: int = 15) -> str:
+    payload = {
+        "sub": user.id,
+        "email": user.email,
+        "purpose": "password_reset",
+        "pwd_fp": _password_fingerprint(getattr(user, "hashed_password", None)),
+        "exp": (datetime.now(timezone.utc) + timedelta(minutes=expires_minutes)).isoformat(),
+    }
+    raw_json = json.dumps(payload).encode("utf-8")
+    b64_payload = base64.urlsafe_b64encode(raw_json).decode("utf-8").rstrip("=")
+    sig = hmac.new(SECRET_KEY.encode("utf-8"), b64_payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{b64_payload}.{sig}"
+
+
 def get_optional_current_user(
     authorization: Optional[str] = Header(None),
-    db: Session = Depends(get_db)
+    talenta_session: Optional[str] = Cookie(None),
+    db: Session = Depends(get_db),
 ) -> Optional[User]:
-    """Dependency FastAPI opsional: mengembalikan User aktif jika Bearer token valid, selain itu None."""
-    if not authorization or not authorization.lower().startswith("bearer "):
+    """Dependency FastAPI opsional: mendukung Bearer header maupun HttpOnly cookie."""
+    token = _extract_token(authorization, talenta_session)
+    if not token:
         return None
-    token = authorization.split(" ", 1)[1].strip()
     data = decode_access_token(token)
-    if not data:
+    if not data or data.get("purpose") == "password_reset":
         return None
     user = db.query(User).filter(User.id == data.get("sub")).first()
     if not user:
@@ -216,18 +258,19 @@ def get_optional_current_user(
 
 def get_current_user(
     authorization: Optional[str] = Header(None),
-    db: Session = Depends(get_db)
+    talenta_session: Optional[str] = Cookie(None),
+    db: Session = Depends(get_db),
 ) -> User:
-    """Dependency FastAPI untuk memverifikasi Bearer token & mengembalikan User aktif"""
-    if not authorization or not authorization.lower().startswith("bearer "):
+    """Dependency FastAPI untuk memverifikasi Bearer token atau HttpOnly cookie & mengembalikan User aktif"""
+    token = _extract_token(authorization, talenta_session)
+    if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token autentikasi tidak ditemukan. Harap masuk terlebih dahulu."
         )
 
-    token = authorization.split(" ", 1)[1].strip()
     data = decode_access_token(token)
-    if not data:
+    if not data or data.get("purpose") == "password_reset":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Sesi login tidak valid atau telah kedaluwarsa. Silakan masuk ulang."
@@ -264,10 +307,11 @@ def require_roles(allowed_roles: List[str]):
 @router.post("/login", response_model=AuthResponse)
 def login_user(
     payload: UserLoginRequest,
-    request: Request = None,
+    request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ):
-    """Masuk menggunakan alamat email dan kata sandi (dilengkapi proteksi rate limiting)"""
+    """Masuk menggunakan alamat email dan kata sandi (dilengkapi proteksi rate limiting & HttpOnly cookie)"""
     client_ip = request.client.host if (request is not None and request.client) else "local"
     email_key = payload.email.strip().lower()
 
@@ -284,17 +328,108 @@ def login_user(
         _login_rate_limiter.record_failure(client_ip, email_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email atau kata sandi tidak sesuai. Silakan coba lagi atau gunakan Mode Demo 1-Klik.",
+            detail="Email atau kata sandi tidak sesuai. Silakan periksa kembali atau gunakan Lupa Kata Sandi.",
         )
 
     _login_rate_limiter.reset(client_ip, email_key)
     token = create_access_token(user)
+    _set_session_cookie(response, token)
     return AuthResponse(access_token=token, user=user)
+
+@router.post("/logout")
+def logout_user(response: Response):
+    """Menghapus HttpOnly session cookie secara aman di sisi server."""
+    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+    return {"status": "logged_out"}
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_pw(cls, v: str) -> str:
+        if len(v) < 8:
+            raise ValueError("Kata sandi baru minimal 8 karakter.")
+        if not any(c.isalpha() for c in v) or not any(c.isdigit() for c in v):
+            raise ValueError("Kata sandi baru wajib mengandung kombinasi huruf dan angka.")
+        return v
+
+
+@router.post("/forgot-password")
+def forgot_password(
+    payload: ForgotPasswordRequest,
+    request: Request = None,
+    db: Session = Depends(get_db),
+):
+    """Meminta token reset kata sandi bertanda waktu (15 menit) dengan perlindungan anti-enumerasi email."""
+    client_ip = request.client.host if (request is not None and request.client) else "local"
+    retry_after = _register_rate_limiter.consume(client_ip)
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Terlalu banyak permintaan reset kata sandi. Coba lagi dalam {retry_after} detik.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    email_clean = payload.email.strip().lower()
+    user = db.query(User).filter(User.email.ilike(email_clean)).first()
+    res = {
+        "message": "Jika email terdaftar di sistem, instruksi reset kata sandi telah disiapkan (berlaku 15 menit).",
+    }
+    if user and APP_ENV != "production":
+        res["dev_reset_token"] = create_password_reset_token(user, expires_minutes=15)
+    return res
+
+
+@router.post("/reset-password")
+def reset_password(
+    payload: ResetPasswordRequest,
+    db: Session = Depends(get_db),
+):
+    """Mengatur ulang kata sandi menggunakan token reset yang sah dan membatalkan seluruh sesi lama."""
+    data = decode_access_token(payload.token.strip())
+    if not data or data.get("purpose") != "password_reset":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token reset kata sandi tidak valid atau sudah kedaluwarsa.",
+        )
+
+    user = db.query(User).filter(User.id == data.get("sub")).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Akun pengguna tidak ditemukan.")
+
+    token_fp = data.get("pwd_fp")
+    if token_fp is not None and not hmac.compare_digest(
+        str(token_fp), _password_fingerprint(user.hashed_password)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token reset ini sudah pernah digunakan. Silakan minta token baru.",
+        )
+
+    user.hashed_password = hash_password(payload.new_password)
+    db.commit()
+    record_audit_log(
+        db,
+        actor=user,
+        action="RESET_PASSWORD",
+        entity_type="user",
+        entity_id=user.id,
+        summary=f"Pengguna '{user.email}' mengatur ulang kata sandi melalui token reset.",
+    )
+    return {"status": "password_reset", "message": "Kata sandi berhasil diperbarui. Silakan masuk kembali."}
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def register_user(
     payload: UserRegisterRequest,
-    request: Request = None,
+    request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ):
     """Pendaftaran akun publik baru (dilengkapi rate limiting IP & dikunci ke peran 'employee')"""
@@ -331,6 +466,7 @@ def register_user(
     db.refresh(new_user)
 
     token = create_access_token(new_user)
+    _set_session_cookie(response, token)
     return AuthResponse(access_token=token, user=new_user)
 
 @router.post("/demo", response_model=AuthResponse)
@@ -419,7 +555,8 @@ def update_current_user_profile(
 @router.put("/change-password")
 def change_current_user_password(
     payload: ChangePasswordRequest,
-    request: Request = None,
+    request: Request,
+    response: Response,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -454,6 +591,7 @@ def change_current_user_password(
     db.commit()
     db.refresh(current_user)
     new_token = create_access_token(current_user)
+    _set_session_cookie(response, new_token)
     return {
         "status": "password_updated",
         "message": "Kata sandi berhasil diperbarui. Seluruh sesi perangkat lain telah dicabut.",

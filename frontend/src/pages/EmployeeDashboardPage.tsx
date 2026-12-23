@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Zap,
 } from 'lucide-react';
-import { JobRole, UserProfile } from '../types';
+import { AnalysisHistoryItem, JobRole, UserProfile } from '../types';
 import { SparkAsterisk } from '../components/common/SparkDecor';
 
 export interface DemoPresetItem {
@@ -26,6 +26,8 @@ interface EmployeeDashboardPageProps {
   totalCoursesCount: number;
   totalTaxCount: number;
   historyCount: number;
+  latestHistory?: AnalysisHistoryItem | null;
+  learningProgress?: { in_progress: number; completed: number };
   defaultPreset: DemoPresetItem;
   onNavigateTab: (tab: string) => void;
   onRunPreset: (preset: DemoPresetItem) => void;
@@ -38,6 +40,8 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
   totalCoursesCount,
   totalTaxCount,
   historyCount,
+  latestHistory,
+  learningProgress = { in_progress: 0, completed: 0 },
   defaultPreset,
   onNavigateTab,
   onRunPreset,
@@ -52,7 +56,7 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
           <div className="lg:col-span-7 space-y-4">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-bold text-[#B4F105]">
               <span className="w-2 h-2 rounded-full bg-[#B4F105] spark-pulse-dot" />
-              <span>TALENTA v2.0 &bull; Sistem Cerdas Karier &amp; Pelatihan</span>
+              <span>Talenta &bull; Pemetaan Karier &amp; Pelatihan</span>
             </div>
 
             <h2 className="text-2xl sm:text-[1.85rem] font-extrabold text-white leading-[1.2] tracking-tight">
@@ -61,10 +65,9 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
 
             <p className="text-sm text-[#C7D6CE] leading-relaxed max-w-2xl">
               Halo, <strong className="text-white">{currentUser.full_name}</strong>. Platform ini
-              menganalisis CV PDF Anda menggunakan mesin{' '}
-              <strong className="text-white">Hybrid NLP</strong> untuk merekomendasikan 3 posisi
-              karier paling sesuai, memetakan keahlian yang masih kurang, dan memberikan kursus
-              gratis yang tepat sasaran.
+              membantu membaca CV PDF Anda secara otomatis untuk merekomendasikan 3 posisi
+              karier paling sesuai, memetakan keahlian yang masih perlu ditingkatkan, dan memberikan
+              kursus gratis yang tepat sasaran.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -151,7 +154,7 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
                   Lihat Top-3 Karier &amp; Rencana Belajar
                 </div>
                 <p className="text-[11px] text-[#879A91] mt-0.5 leading-relaxed">
-                  Dapatkan skor kecocokan, radar kompetensi, kursus gratis &amp; dokumen IDP siap
+                  Dapatkan skor kecocokan, grafik keahlian, kursus gratis &amp; rencana belajar siap
                   cetak.
                 </p>
               </div>
@@ -160,51 +163,77 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
         </div>
       </div>
 
-      {/* KPI STAT CARDS ROW */}
+      {/* PERSONAL CAREER PROGRESS ROW (Consumer-First) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="spark-card p-6 flex flex-col justify-between">
+        <div
+          onClick={() => onNavigateTab(latestHistory ? 'history' : 'analysis')}
+          className="spark-card p-6 flex flex-col justify-between cursor-pointer hover:border-[#072F1F]/30 transition-all"
+        >
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
-                Standar Posisi Karier
+                Kecocokan Karier Terakhir
               </span>
               <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
-                <Briefcase className="w-4 h-4" />
+                <CheckCircle2 className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2.5">
-              {totalRolesCount}{' '}
-              <span className="text-sm font-bold text-[#6C7E75]">Jabatan</span>
-            </div>
-            <div className="inline-flex items-center gap-1 text-xs font-bold text-[#22C55E]">
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>Software, Data, AI, Cloud &amp; UI/UX</span>
-            </div>
+            {latestHistory ? (
+              <>
+                <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2">
+                  {Math.round(latestHistory.overall_match_score)}%
+                </div>
+                <div className="inline-flex items-center gap-1 text-xs font-bold text-[#15803D] truncate max-w-full">
+                  <ArrowUpRight className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span className="truncate">{latestHistory.top_role_title}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-lg font-extrabold text-[#0B130F] leading-snug mb-1.5">
+                  Belum Ada Analisis
+                </div>
+                <div className="inline-flex items-center gap-1 text-xs font-bold text-[#072F1F]">
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#22C55E]" />
+                  <span>Unggah CV pertamamu sekarang</span>
+                </div>
+              </>
+            )}
           </div>
           <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
             <div className="h-2 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
-              <div className="h-full w-[82%] rounded-full bg-[#B4F105]" />
+              <div
+                className="h-full rounded-full bg-[#B4F105] transition-all duration-500"
+                style={{ width: `${latestHistory ? Math.min(100, latestHistory.overall_match_score) : 15}%` }}
+              />
             </div>
           </div>
         </div>
 
-        <div className="spark-card p-6 flex flex-col justify-between">
+        <div
+          onClick={() => onNavigateTab('courses')}
+          className="spark-card p-6 flex flex-col justify-between cursor-pointer hover:border-[#072F1F]/30 transition-all"
+        >
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
-                Katalog Kursus Gratis
+                Progres Belajar Anda
               </span>
               <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
                 <GraduationCap className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2.5">
-              {totalCoursesCount}{' '}
-              <span className="text-sm font-bold text-[#6C7E75]">Modul</span>
+            <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2">
+              {learningProgress.completed}{' '}
+              <span className="text-sm font-bold text-[#6C7E75]">Selesai</span>
             </div>
             <div className="inline-flex items-center gap-1 text-xs font-bold text-[#072F1F]">
               <ArrowUpRight className="w-3.5 h-3.5 text-[#22C55E]" />
-              <span>Dicoding, Coursera, freeCodeCamp &amp; Kaggle</span>
+              <span>
+                {learningProgress.in_progress > 0
+                  ? `${learningProgress.in_progress} sedang dipelajari • ${totalCoursesCount} total materi`
+                  : `Pilih dari ${totalCoursesCount} kursus gratis`}
+              </span>
             </div>
           </div>
           <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
@@ -214,28 +243,34 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
           </div>
         </div>
 
-        <div className="spark-card p-6 flex flex-col justify-between">
+        <div
+          onClick={() => onNavigateTab('history')}
+          className="spark-card p-6 flex flex-col justify-between cursor-pointer hover:border-[#072F1F]/30 transition-all"
+        >
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
-                Kamus Taksonomi AI
+                Riwayat Evaluasi Anda
               </span>
               <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
                 <Layers className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2.5">
-              {totalTaxCount}{' '}
-              <span className="text-sm font-bold text-[#6C7E75]">Skill &amp; Sinonim</span>
+            <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2">
+              {historyCount}{' '}
+              <span className="text-sm font-bold text-[#6C7E75]">Catatan</span>
             </div>
             <div className="inline-flex items-center gap-1 text-xs font-bold text-[#6C7E75]">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E]" />
-              <span>Mengenali variasi singkatan CV otomatis</span>
+              <span>Pantau perkembangan skormu kapan saja</span>
             </div>
           </div>
           <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
             <div className="h-2 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
-              <div className="h-full w-[90%] rounded-full bg-[#B4F105]" />
+              <div
+                className="h-full rounded-full bg-[#B4F105]"
+                style={{ width: `${Math.min(100, Math.max(20, historyCount * 20))}%` }}
+              />
             </div>
           </div>
         </div>
@@ -294,38 +329,44 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
         <div className="xl:col-span-4 flex flex-col gap-6">
           <div className="spark-card p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-[1rem] font-extrabold text-[#0B130F]">Kesiapan Mesin AI</h3>
+              <h3 className="text-[1rem] font-extrabold text-[#0B130F]">Langkah Cepat Anda</h3>
               <Layers className="w-4 h-4 text-[#072F1F]" />
             </div>
 
-            <div className="space-y-3.5">
-              <div>
-                <div className="flex justify-between text-xs font-bold mb-1.5">
-                  <span className="text-[#0B130F]">Kamus Taksonomi Skill</span>
-                  <span className="text-[#6C7E75]">{totalTaxCount} Istilah</span>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('analysis')}
+                className="w-full flex items-center justify-between p-3.5 rounded-[14px] bg-[#F4F6F5] hover:bg-[#E2E8DF] text-left transition-colors cursor-pointer"
+              >
+                <div>
+                  <div className="text-xs font-bold text-[#0B130F]">Cek Kecocokan CV Baru</div>
+                  <div className="text-[11px] text-[#6C7E75]">Unggah PDF atau isi keahlian</div>
                 </div>
-                <div className="h-2.5 rounded-full bg-[#F4F6F5] overflow-hidden">
-                  <div className="h-full w-[90%] rounded-full bg-[#B4F105]" />
+                <ArrowRight className="w-4 h-4 text-[#072F1F]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('career-path')}
+                className="w-full flex items-center justify-between p-3.5 rounded-[14px] bg-[#F4F6F5] hover:bg-[#E2E8DF] text-left transition-colors cursor-pointer"
+              >
+                <div>
+                  <div className="text-xs font-bold text-[#0B130F]">Jelajahi {totalRolesCount} Jalur Karier</div>
+                  <div className="text-[11px] text-[#6C7E75]">Lihat keahlian wajib tiap posisi</div>
                 </div>
-              </div>
-              <div>
-                <div className="flex justify-between text-xs font-bold mb-1.5">
-                  <span className="text-[#0B130F]">Kecepatan Inferensi NLP</span>
-                  <span className="text-[#6C7E75]">&le; 0.05 dtk</span>
+                <ArrowRight className="w-4 h-4 text-[#072F1F]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('courses')}
+                className="w-full flex items-center justify-between p-3.5 rounded-[14px] bg-[#F4F6F5] hover:bg-[#E2E8DF] text-left transition-colors cursor-pointer"
+              >
+                <div>
+                  <div className="text-xs font-bold text-[#0B130F]">Buka Katalog Kursus Gratis</div>
+                  <div className="text-[11px] text-[#6C7E75]">{totalCoursesCount} materi belajar pilihan</div>
                 </div>
-                <div className="h-2.5 rounded-full bg-[#F4F6F5] overflow-hidden">
-                  <div className="h-full w-[96%] rounded-full bg-[#072F1F]" />
-                </div>
-              </div>
-              <div>
-                <div className="flex justify-between text-xs font-bold mb-1.5">
-                  <span className="text-[#0B130F]">Riwayat Evaluasi Anda</span>
-                  <span className="text-[#6C7E75]">{historyCount} Catatan</span>
-                </div>
-                <div className="h-2.5 rounded-full bg-[#F4F6F5] overflow-hidden">
-                  <div className="h-full w-[68%] rounded-full bg-[#F97316]" />
-                </div>
-              </div>
+                <ArrowRight className="w-4 h-4 text-[#072F1F]" />
+              </button>
             </div>
           </div>
 
@@ -337,7 +378,7 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
                 Tingkatkan kesiapan karier Anda ke level berikutnya.
               </h3>
               <p className="text-xs font-medium text-[#072F1F]/80 leading-relaxed">
-                Coba langsung simulasi kecocokan CV 1-klik dan dapatkan rencana pelatihan IDP siap
+                Coba langsung simulasi kecocokan CV 1-klik dan dapatkan rencana belajar siap
                 cetak.
               </p>
             </div>

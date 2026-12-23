@@ -1,0 +1,103 @@
+# =============================================================================
+# Talenta — Production Docker Compose Stack
+# PostgreSQL 16 + Redis 7 + FastAPI (Multi-Worker) + Frontend + Caddy HTTPS
+#
+# Jalankan di server produksi:
+#   cp .env.example .env  (isi TALENTA_SECRET_KEY, POSTGRES_PASSWORD, DOMAIN)
+#   docker compose -f docker-compose.prod.yml up -d --build
+# =============================================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: talenta-prod-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-talenta_db}
+      POSTGRES_USER: ${POSTGRES_USER:-talenta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Wajib atur POSTGRES_PASSWORD di .env}
+    volumes:
+      - talenta_prod_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-talenta} -d ${POSTGRES_DB:-talenta_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: talenta-prod-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        INSTALL_NEURAL: ${INSTALL_NEURAL:-true}
+    container_name: talenta-prod-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      TALENTA_SECRET_KEY: ${TALENTA_SECRET_KEY:?Wajib atur TALENTA_SECRET_KEY kuat di .env}
+      ENABLE_DEMO_AUTH: "false"
+      ALLOWED_ORIGINS: https://${DOMAIN:-localhost}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-talenta}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-talenta_db}
+      REDIS_URL: redis://redis:6379/0
+      ENABLE_NEURAL_EMBEDDINGS: ${ENABLE_NEURAL_EMBEDDINGS:-auto}
+      SENTENCE_MODEL_NAME: ${SENTENCE_MODEL_NAME:-all-MiniLM-L6-v2}
+      NLP_CACHE_TTL_SECONDS: ${NLP_CACHE_TTL_SECONDS:-300}
+      LOG_LEVEL: INFO
+      LOG_FORMAT: json
+      AUTO_SEED_ON_EMPTY: ${AUTO_SEED_ON_EMPTY:-true}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-2}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4); assert r.status == 200"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+    container_name: talenta-prod-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: talenta-prod-caddy
+    restart: unless-stopped
+    depends_on:
+      - frontend
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  talenta_prod_pg:
+  caddy_data:
+  caddy_config:

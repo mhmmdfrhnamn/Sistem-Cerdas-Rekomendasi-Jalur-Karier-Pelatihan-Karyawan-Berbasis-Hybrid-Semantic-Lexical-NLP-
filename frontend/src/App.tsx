@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { AppLayout } from './components/layout/AppLayout';
 import {
   Course,
+  CourseProgressStatus,
   JobRole,
   AnalysisResult,
   AnalysisHistoryItem,
@@ -15,6 +16,8 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import type { DemoPresetItem } from './pages/EmployeeDashboardPage';
 
 // Code-Splitting via React.lazy untuk seluruh halaman & modul berat
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
 const AuthView = lazy(() =>
   import('./components/auth/AuthView').then((m) => ({ default: m.AuthView }))
 );
@@ -75,15 +78,37 @@ const INITIAL_ANALYTICS_STATS = {
   total_evaluations_run: 0,
   avg_gap_per_candidate: 0,
   qualified_percentage: 0,
-  ai_accuracy_target: '88.5%',
+  avg_match_score: 0,
 };
 
-function readTabFromHash(role: UserRole): string {
-  const raw = window.location.hash.replace(/^#\/?/, '').trim();
-  if (raw && ALLOWED_TABS_BY_ROLE[role].includes(raw)) {
-    return raw;
+type PublicPage = 'landing' | 'login' | 'register' | 'privacy' | 'terms';
+
+function readPublicPageFromUrl(): PublicPage {
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  const hash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
+  const token = path || hash;
+  if (token === 'login') return 'login';
+  if (token === 'register') return 'register';
+  if (token === 'privacy') return 'privacy';
+  if (token === 'terms') return 'terms';
+  return 'landing';
+}
+
+function readTabFromUrl(role: UserRole): string {
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '').trim();
+  const hash = window.location.hash.replace(/^#\/?/, '').trim();
+  const candidate = path || hash;
+  if (candidate && ALLOWED_TABS_BY_ROLE[role].includes(candidate)) {
+    return candidate;
   }
   return 'dashboard';
+}
+
+function pushCleanPath(path: string) {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  if (window.location.pathname !== normalized || window.location.hash) {
+    window.history.pushState(null, '', normalized);
+  }
 }
 
 const PageLoader: React.FC = () => (
@@ -96,16 +121,12 @@ const PageLoader: React.FC = () => (
 export const App: React.FC = () => {
   const { showToast, confirmAction } = useToast();
 
-  // Authentication & Session State (wajib memiliki talenta_user DAN talenta_token valid)
+  // Authentication & Session State (autentikasi Web memakai HttpOnly cookie; localStorage hanya menyimpan cache profil non-sensitif)
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     try {
       const savedUser = localStorage.getItem('talenta_user');
-      const savedToken = localStorage.getItem('talenta_token');
-      if (!savedUser || !savedToken || !savedToken.trim()) {
-        localStorage.removeItem('talenta_user');
-        localStorage.removeItem('talenta_token');
-        return null;
-      }
+      localStorage.removeItem('talenta_token');
+      if (!savedUser) return null;
       return JSON.parse(savedUser);
     } catch {
       return null;
@@ -113,42 +134,58 @@ export const App: React.FC = () => {
   });
 
   const currentRole: UserRole = currentUser?.role || 'employee';
-  const [activeTab, setActiveTab] = useState<string>(() => readTabFromHash(currentRole));
+  const [publicPage, setPublicPage] = useState<PublicPage>(() => readPublicPageFromUrl());
+  const [activeTab, setActiveTab] = useState<string>(() => readTabFromUrl(currentRole));
   const [globalSearch, setGlobalSearch] = useState<string>('');
   const [courseFilter, setCourseFilter] = useState<string>('');
+
+  const navigatePublic = useCallback((page: PublicPage) => {
+    setPublicPage(page);
+    pushCleanPath(page === 'landing' ? '/' : `/${page}`);
+  }, []);
 
   const handleSafeTabChange = useCallback(
     (nextTab: string) => {
       const safeTab = ALLOWED_TABS_BY_ROLE[currentRole].includes(nextTab) ? nextTab : 'dashboard';
       setActiveTab(safeTab);
-      const targetHash = `#/${safeTab}`;
-      if (window.location.hash !== targetHash) {
-        window.location.hash = targetHash;
-      }
+      pushCleanPath(`/${safeTab}`);
     },
     [currentRole]
   );
 
-  // Sinkronisasi tombol Back/Forward browser & URL bookmark (#/tab)
+  // Sinkronisasi tombol Back/Forward browser & clean URL (/dashboard, /analysis, /login, /)
   useEffect(() => {
-    const onHashChange = () => {
-      setActiveTab(readTabFromHash(currentRole));
+    const onPopState = () => {
+      setPublicPage(readPublicPageFromUrl());
+      setActiveTab(readTabFromUrl(currentRole));
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('hashchange', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('hashchange', onPopState);
+    };
   }, [currentRole]);
 
   useEffect(() => {
+    if (!currentUser) return;
     if (!ALLOWED_TABS_BY_ROLE[currentRole].includes(activeTab)) {
       handleSafeTabChange('dashboard');
+    } else if (window.location.pathname === '/' || window.location.pathname === '/login' || window.location.pathname === '/register') {
+      pushCleanPath(`/${activeTab}`);
     }
-  }, [currentRole, activeTab, handleSafeTabChange]);
+  }, [currentUser, currentRole, activeTab, handleSafeTabChange]);
 
   // Domain Data States
   const [roles, setRoles] = useState<JobRole[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [taxonomies, setTaxonomies] = useState<SkillTaxonomy[]>([]);
   const [historyItems, setHistoryItems] = useState<AnalysisHistoryItem[]>([]);
+  const [courseProgressMap, setCourseProgressMap] = useState<Record<string, CourseProgressStatus>>({});
+  const [learningProgressSummary, setLearningProgressSummary] = useState<{
+    in_progress: number;
+    completed: number;
+  }>({ in_progress: 0, completed: 0 });
   const [topMissingSkills, setTopMissingSkills] = useState<Array<{ skill: string; count: number }>>(
     []
   );
@@ -188,7 +225,7 @@ export const App: React.FC = () => {
     const isPrivileged = currentRole === 'hrd' || currentRole === 'admin';
     const historyUserId = currentRole === 'employee' ? currentUser.id : undefined;
 
-    const [rolesData, coursesData, taxData, summaryData, historyData] = await Promise.all([
+    const [rolesData, coursesData, taxData, summaryData, historyData, progressData] = await Promise.all([
       apiService.getRoles().catch((err) => {
         captureErr(err);
         return null as JobRole[] | null;
@@ -214,12 +251,21 @@ export const App: React.FC = () => {
         captureErr(err);
         return null as AnalysisHistoryItem[] | null;
       }),
+      apiService.getMyCourseProgress().catch(() => null),
     ]);
 
     if (rolesData !== null) setRoles(rolesData);
     if (coursesData !== null) setCourses(coursesData);
     if (taxData !== null) setTaxonomies(taxData);
     if (historyData !== null) setHistoryItems(historyData);
+    if (progressData !== null) {
+      const map: Record<string, CourseProgressStatus> = {};
+      for (const item of progressData.items || []) {
+        map[item.course_id] = item.status;
+      }
+      setCourseProgressMap(map);
+      setLearningProgressSummary(progressData.summary || { in_progress: 0, completed: 0 });
+    }
     if (summaryData) {
       if (summaryData.stats) {
         setAnalyticsStats({ ...INITIAL_ANALYTICS_STATS, ...summaryData.stats });
@@ -248,9 +294,8 @@ export const App: React.FC = () => {
   const resetSessionState = useCallback(() => {
     setCurrentUser(null);
     setActiveTab('dashboard');
-    if (window.location.hash !== '#/dashboard') {
-      window.location.hash = '#/dashboard';
-    }
+    setPublicPage('landing');
+    pushCleanPath('/');
     setGlobalSearch('');
     setCourseFilter('');
     setIsProfileModalOpen(false);
@@ -259,6 +304,8 @@ export const App: React.FC = () => {
     setInspectorNotice(null);
     setAnalysisError(null);
     setHistoryItems([]);
+    setCourseProgressMap({});
+    setLearningProgressSummary({ in_progress: 0, completed: 0 });
     setEditableSkills([]);
     setTopMissingSkills([]);
     setRecentEvaluations([]);
@@ -274,7 +321,7 @@ export const App: React.FC = () => {
     };
 
     const handleStorageSync = (ev: StorageEvent) => {
-      if (ev.key === 'talenta_token' && !ev.newValue) {
+      if (ev.key === 'talenta_user' && !ev.newValue) {
         resetSessionState();
         showToast('Sesi akun telah keluar dari tab lain.', 'info');
       } else if (ev.key === 'talenta_user' && ev.newValue) {
@@ -294,15 +341,15 @@ export const App: React.FC = () => {
     };
   }, [resetSessionState, showToast]);
 
-  // Verifikasi validitas sesi tersimpan terhadap /api/auth/me saat aplikasi dibuka
+  // Verifikasi validitas sesi HttpOnly cookie terhadap /api/auth/me saat aplikasi dibuka
   useEffect(() => {
-    let token: string | null = null;
+    let hasCachedUser = false;
     try {
-      token = localStorage.getItem('talenta_token');
+      hasCachedUser = Boolean(localStorage.getItem('talenta_user'));
     } catch {
-      token = null;
+      hasCachedUser = false;
     }
-    if (!token) return;
+    if (!hasCachedUser) return;
 
     apiService
       .getMe()
@@ -320,18 +367,20 @@ export const App: React.FC = () => {
       });
   }, []);
 
-  const handleAuthSuccess = (user: UserProfile, token: string) => {
+  const handleAuthSuccess = (user: UserProfile, _token: string) => {
     localStorage.setItem('talenta_user', JSON.stringify(user));
-    localStorage.setItem('talenta_token', token);
+    localStorage.removeItem('talenta_token');
     setCurrentUser(user);
     setActiveTab('dashboard');
-    window.location.hash = '#/dashboard';
+    pushCleanPath('/dashboard');
     setCandidateName(user.full_name);
     setAnalysisResult(null);
     setSelectedFile(null);
     setInspectorNotice(null);
     setAnalysisError(null);
     setHistoryItems([]);
+    setCourseProgressMap({});
+    setLearningProgressSummary({ in_progress: 0, completed: 0 });
     setEditableSkills(
       user.id === 'usr_karyawan_01'
         ? ['Python', 'FastAPI', 'PostgreSQL', 'Docker', 'Git', 'REST API']
@@ -340,6 +389,7 @@ export const App: React.FC = () => {
   };
 
   const handleLogout = () => {
+    apiService.logout();
     resetSessionState();
     localStorage.removeItem('talenta_user');
     localStorage.removeItem('talenta_token');
@@ -384,8 +434,9 @@ export const App: React.FC = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      if (!file.name.toLowerCase().endsWith('.pdf')) {
-        setAnalysisError('Format file harus berupa dokumen PDF (.pdf)');
+      const lower = file.name.toLowerCase();
+      if (!lower.endsWith('.pdf') && !lower.endsWith('.docx')) {
+        setAnalysisError('Format file harus berupa dokumen PDF (.pdf) atau Word (.docx)');
         return;
       }
       setSelectedFile(file);
@@ -538,7 +589,27 @@ export const App: React.FC = () => {
     return (
       <ErrorBoundary>
         <Suspense fallback={<PageLoader />}>
-          <AuthView onAuthSuccess={handleAuthSuccess} />
+          {publicPage === 'landing' ? (
+            <LandingPage
+              onStartLogin={() => navigatePublic('login')}
+              onStartRegister={() => navigatePublic('register')}
+              onOpenLegal={(sec) => navigatePublic(sec)}
+            />
+          ) : publicPage === 'privacy' || publicPage === 'terms' ? (
+            <LegalPage
+              section={publicPage}
+              onBack={() => navigatePublic('landing')}
+              onSwitchSection={(next) => navigatePublic(next)}
+            />
+          ) : (
+            <AuthView
+              key={publicPage}
+              initialMode={publicPage}
+              onAuthSuccess={handleAuthSuccess}
+              onBackToLanding={() => navigatePublic('landing')}
+              onOpenLegal={(sec) => navigatePublic(sec)}
+            />
+          )}
         </Suspense>
       </ErrorBoundary>
     );
@@ -587,6 +658,8 @@ export const App: React.FC = () => {
                   totalCoursesCount={totalCoursesCount}
                   totalTaxCount={totalTaxCount}
                   historyCount={historyItems.length}
+                  latestHistory={historyItems[0] || null}
+                  learningProgress={learningProgressSummary}
                   defaultPreset={DEMO_PRESETS[0]}
                   onNavigateTab={handleSafeTabChange}
                   onRunPreset={handleLoadPreset}
@@ -636,6 +709,29 @@ export const App: React.FC = () => {
               currentRole={currentRole}
               initialFilter={courseFilter}
               externalSearch={globalSearch}
+              courseProgressMap={courseProgressMap}
+              onUpdateCourseProgress={async (courseId, nextStatus) => {
+                try {
+                  await apiService.updateCourseProgress(courseId, nextStatus);
+                  setCourseProgressMap((prev) => {
+                    const updated = { ...prev, [courseId]: nextStatus };
+                    const vals = Object.values(updated);
+                    setLearningProgressSummary({
+                      in_progress: vals.filter((s) => s === 'in_progress').length,
+                      completed: vals.filter((s) => s === 'completed').length,
+                    });
+                    return updated;
+                  });
+                  const labels: Record<CourseProgressStatus, string> = {
+                    not_started: 'Belum Mulai',
+                    in_progress: 'Sedang Belajar',
+                    completed: 'Selesai',
+                  };
+                  showToast(`Status belajar diperbarui ke "${labels[nextStatus]}".`, 'success');
+                } catch (err) {
+                  showToast(extractApiError(err, 'Gagal memperbarui status belajar.'), 'error');
+                }
+              }}
               onRefresh={loadInitialData}
             />
           )}

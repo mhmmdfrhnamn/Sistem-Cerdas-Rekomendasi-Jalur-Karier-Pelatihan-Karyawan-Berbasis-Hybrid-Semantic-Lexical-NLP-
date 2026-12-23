@@ -5,6 +5,8 @@ import {
   AuthResponse,
   JobRole,
   Course,
+  CourseProgressItem,
+  CourseProgressStatus,
   SkillTaxonomy,
   UserProfile,
   UserRole,
@@ -44,6 +46,7 @@ export function extractApiError(err: unknown, fallback: string): string {
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -143,13 +146,23 @@ export const apiService = {
     new_password: string;
   }): Promise<{ status: string; message: string; access_token?: string }> {
     const response = await apiClient.put('/auth/change-password', payload);
-    if (response.data?.access_token) {
-      try {
-        localStorage.setItem('talenta_token', response.data.access_token);
-      } catch {
-        // Abaikan jika localStorage tidak tersedia
-      }
-    }
+    return response.data;
+  },
+
+  async logout(): Promise<void> {
+    await apiClient.post('/auth/logout').catch(() => {});
+  },
+
+  async forgotPassword(email: string): Promise<{ message: string; dev_reset_token?: string }> {
+    const response = await apiClient.post('/auth/forgot-password', { email });
+    return response.data;
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<{ status: string; message: string }> {
+    const response = await apiClient.post('/auth/reset-password', {
+      token,
+      new_password: newPassword,
+    });
     return response.data;
   },
 
@@ -306,6 +319,26 @@ export const apiService = {
 
   async deleteCourse(courseId: string): Promise<void> {
     await apiClient.delete(`/courses/${courseId}`);
+  },
+
+  async getMyCourseProgress(): Promise<{
+    items: CourseProgressItem[];
+    summary: { in_progress: number; completed: number };
+  }> {
+    const response = await apiClient.get('/courses/progress/me');
+    return response.data;
+  },
+
+  async updateCourseProgress(
+    courseId: string,
+    status: CourseProgressStatus,
+    certificateUrl?: string
+  ): Promise<CourseProgressItem> {
+    const response = await apiClient.put<CourseProgressItem>(
+      `/courses/${courseId}/progress`,
+      { status, certificate_url: certificateUrl || null }
+    );
+    return response.data;
   },
 
   // === KAMUS KATA KUNCI & SINONIM SKILL (CRUD) ===

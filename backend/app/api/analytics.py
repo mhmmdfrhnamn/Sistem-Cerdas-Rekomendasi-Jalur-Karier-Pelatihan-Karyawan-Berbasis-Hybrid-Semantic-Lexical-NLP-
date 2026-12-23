@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 from collections import Counter
 from typing import Dict, Any
@@ -46,45 +47,51 @@ def get_analytics_summary(
     total_courses = db.query(Course).count()
     total_taxonomies = db.query(SkillTaxonomy).count()
     total_users = db.query(User).count()
-    total_analyses = db.query(AnalysisRecord).count()
 
-    all_records = (
-        db.query(AnalysisRecord)
-        .order_by(AnalysisRecord.created_at.desc())
-        .limit(100)
-        .all()
-    )
+    # Agregasi SQL penuh di seluruh tabel analysis_records (tidak terpotong .limit(100))
+    agg_row = db.query(
+        func.count(AnalysisRecord.id),
+        func.avg(AnalysisRecord.overall_match_score),
+        func.sum(case((AnalysisRecord.overall_match_score >= 75.0, 1), else_=0)),
+    ).one()
+    total_analyses = int(agg_row[0] or 0)
+    avg_match_score = round(float(agg_row[1] or 0.0), 1) if total_analyses > 0 else 0.0
+    qualified_count = int(agg_row[2] or 0)
+    qualified_pct = round((qualified_count / total_analyses) * 100, 1) if total_analyses > 0 else 0.0
 
     missing_counter = Counter()
     matched_counter = Counter()
     total_missing_per_person = 0
-    qualified_count = 0
-    score_sum = 0.0
 
-    for r in all_records:
-        score = float(r.overall_match_score or 0.0)
-        score_sum += score
-        if score >= 75.0:
-            qualified_count += 1
-        if isinstance(r.missing_skills, list):
-            total_missing_per_person += len(r.missing_skills)
-            for s in r.missing_skills:
+    # Stream kolom JSON ringan untuk seluruh data tanpa memuat seluruh ORM object ke RAM
+    skill_rows = (
+        db.query(AnalysisRecord.missing_skills, AnalysisRecord.extracted_skills)
+        .yield_per(500)
+    )
+    for missing_list, extracted_list in skill_rows:
+        if isinstance(missing_list, list):
+            total_missing_per_person += len(missing_list)
+            for s in missing_list:
                 missing_counter[s] += 1
-        if isinstance(r.extracted_skills, list):
-            for s in r.extracted_skills:
+        if isinstance(extracted_list, list):
+            for s in extracted_list:
                 matched_counter[s] += 1
 
-    rec_count = len(all_records)
-    avg_gap = round(total_missing_per_person / rec_count, 1) if rec_count > 0 else 0.0
-    qualified_pct = round((qualified_count / rec_count) * 100, 1) if rec_count > 0 else 0.0
-    avg_match_score = round(score_sum / rec_count, 1) if rec_count > 0 else 0.0
+    avg_gap = round(total_missing_per_person / total_analyses, 1) if total_analyses > 0 else 0.0
 
     top_missing = [{"skill": k, "count": v} for k, v in missing_counter.most_common(6)]
     top_matched = [{"skill": k, "count": v} for k, v in matched_counter.most_common(6)]
     top_priority_skill = top_missing[0]["skill"] if top_missing else "-"
 
+    recent_records = (
+        db.query(AnalysisRecord)
+        .order_by(AnalysisRecord.created_at.desc())
+        .limit(10)
+        .all()
+    )
+
     recent_logs = []
-    for r in all_records[:10]:
+    for r in recent_records:
         score_val = float(r.overall_match_score or 0.0)
         recent_logs.append(
             {
@@ -118,7 +125,6 @@ def get_analytics_summary(
             "qualified_percentage": qualified_pct,
             "avg_match_score": avg_match_score,
             "top_priority_skill": top_priority_skill,
-            "ai_accuracy_target": "88.5%",
             "nlp_engine": EmbeddingEngine().get_status(),
             "role_vector_cache": get_role_cache_status(),
         },

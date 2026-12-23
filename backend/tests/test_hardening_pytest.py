@@ -370,3 +370,182 @@ def test_server_side_search_q_and_filtered_total_count(client: TestClient):
     users_data = r_users.json()
     assert int(r_users.headers["X-Total-Count"]) == len(users_data) == 1
     assert users_data[0]["email"] == "hrd@talenta.ai"
+
+
+def test_docx_resume_upload_extended_pii_and_experience(client: TestClient):
+    """Memverifikasi dukungan unggah CV Word (.docx), sensor PII lanjutan, dan deteksi pengalaman kerja."""
+    import io
+    import zipfile
+
+    doc_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        "<w:body>"
+        "<w:p><w:r><w:t>Budi Santoso - Backend Developer dengan 4 tahun pengalaman membangun REST API.</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>Email: budi@example.com | HP: 081234567890 | NIK: 3201234567890001</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>Tanggal Lahir: Jakarta, 12 Mei 1998 | https://linkedin.com/in/budi-santoso</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>Keahlian: Python, FastAPI, PostgreSQL, Docker, Git, SQL.</w:t></w:r></w:p>"
+        "</w:body></w:document>"
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("word/document.xml", doc_xml)
+    buf.seek(0)
+
+    r = client.post(
+        "/api/analyze/resume",
+        files={"file": ("cv_budi.docx", buf.read(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        data={"candidate_name": "Budi Santoso", "alpha_weight": "0.6"},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["is_scanned_pdf"] is False
+    assert body["total_skills_detected"] >= 3
+    pii = body["pii_redacted_stats"]
+    assert pii["emails_redacted"] >= 1
+    assert pii["phones_redacted"] >= 1
+    assert pii["nik_redacted"] >= 1
+    assert pii["social_links_redacted"] >= 1
+    assert pii["dob_redacted"] >= 1
+    exp = body["experience_summary"]
+    assert exp["estimated_years"] == 4
+    assert exp["inferred_level"] == "Mid-Level"
+
+
+def test_user_course_progress_lifecycle(client: TestClient):
+    """Memverifikasi penyimpanan & pembaruan progres belajar kursus per pengguna (Fase 3)."""
+    emp_headers = _demo_headers(client, "employee")
+    r_courses = client.get("/api/courses?limit=1")
+    assert r_courses.status_code == 200
+    course_id = r_courses.json()[0]["id"]
+
+    # Update ke in_progress
+    r_put1 = client.put(
+        f"/api/courses/{course_id}/progress",
+        json={"status": "in_progress"},
+        headers=emp_headers,
+    )
+    assert r_put1.status_code == 200, r_put1.text
+    assert r_put1.json()["status"] == "in_progress"
+
+    # Update ke completed + valid certificate_url
+    r_put2 = client.put(
+        f"/api/courses/{course_id}/progress",
+        json={"status": "completed", "certificate_url": "https://example.com/cert/123"},
+        headers=emp_headers,
+    )
+    assert r_put2.status_code == 200, r_put2.text
+    assert r_put2.json()["status"] == "completed"
+
+    # Cek ringkasan GET /api/courses/progress/me
+    r_me = client.get("/api/courses/progress/me", headers=emp_headers)
+    assert r_me.status_code == 200
+    data = r_me.json()
+    assert data["summary"]["completed"] >= 1
+    assert any(i["course_id"] == course_id and i["status"] == "completed" for i in data["items"])
+
+    # Tolak URL berbahaya (javascript:)
+    r_bad = client.put(
+        f"/api/courses/{course_id}/progress",
+        json={"status": "completed", "certificate_url": "javascript:alert(1)"},
+        headers=emp_headers,
+    )
+    assert r_bad.status_code == 422
+
+
+def test_httponly_cookie_logout_and_password_reset_flow(client: TestClient):
+    """Memverifikasi HttpOnly cookie session, logout, serta alur forgot/reset password satu kali pakai (Fase 4)."""
+    email = f"reset_user_{uuid.uuid4().hex[:6]}@talenta.ai"
+    r_reg = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Reset Tester",
+            "email": email,
+            "password": "Password123",
+            "current_title": "Analyst",
+        },
+    )
+    assert r_reg.status_code == 201, r_reg.text
+    assert "talenta_session" in r_reg.cookies
+
+    # Akses /api/auth/me hanya mengandalkan HttpOnly cookie (tanpa Authorization header)
+    r_me_cookie = client.get("/api/auth/me")
+    assert r_me_cookie.status_code == 200
+    assert r_me_cookie.json()["email"] == email
+
+    # Logout menghapus cookie
+    r_out = client.post("/api/auth/logout")
+    assert r_out.status_code == 200
+
+    # Forgot password -> dapat dev_reset_token di mode non-production
+    r_fp = client.post("/api/auth/forgot-password", json={"email": email})
+    assert r_fp.status_code == 200
+    reset_token = r_fp.json().get("dev_reset_token")
+    assert reset_token
+
+    # Reset token tidak boleh dipakai sebagai Bearer session biasa
+    r_abuse = client.get("/api/auth/me", headers={"Authorization": f"Bearer {reset_token}"})
+    assert r_abuse.status_code == 401
+
+    # Reset password dengan sandi baru
+    r_rst = client.post(
+        "/api/auth/reset-password",
+        json={"token": reset_token, "new_password": "NewPassword456"},
+    )
+    assert r_rst.status_code == 200, r_rst.text
+
+    # Token reset yang sama tidak bisa dipakai ulang (single-use via pwd_fp)
+    r_replay = client.post(
+        "/api/auth/reset-password",
+        json={"token": reset_token, "new_password": "AnotherPassword789"},
+    )
+    assert r_replay.status_code == 400
+
+    # Login dengan sandi baru berhasil
+    r_login = client.post("/api/auth/login", json={"email": email, "password": "NewPassword456"})
+    assert r_login.status_code == 200
+
+
+def test_analytics_summary_aggregates_all_records_beyond_100(client: TestClient):
+    """Memverifikasi agregasi analitik HRD menghitung seluruh dataset tanpa terpotong limit 100 (Fase 5)."""
+    from app.database import SessionLocal
+    from app.models import AnalysisRecord, JobRole
+
+    db = SessionLocal()
+    inserted_ids = []
+    try:
+        first_role = db.query(JobRole).filter(JobRole.is_active == True).first()
+        assert first_role is not None
+        for i in range(105):
+            rec_id = f"anl_p5_{uuid.uuid4().hex[:8]}"
+            inserted_ids.append(rec_id)
+            db.add(
+                AnalysisRecord(
+                    id=rec_id,
+                    user_id=None,
+                    candidate_name=f"Scale Candidate {i}",
+                    extracted_skills=["Python"],
+                    top_role_id=first_role.id,
+                    top_role_title=first_role.title,
+                    overall_match_score=80.0,
+                    lexical_score=80.0,
+                    semantic_score=80.0,
+                    missing_skills=["Docker"],
+                    recommended_course_ids=[],
+                )
+            )
+        db.commit()
+
+        hrd_headers = _demo_headers(client, "hrd")
+        r = client.get("/api/analytics/summary", headers=hrd_headers)
+        assert r.status_code == 200
+        body = r.json()
+        assert body["stats"]["total_evaluations_run"] >= 105
+        assert len(body["recent_evaluations"]) == 10
+        docker_entry = next((x for x in body["top_missing_skills"] if x["skill"] == "Docker"), None)
+        assert docker_entry is not None and docker_entry["count"] >= 105
+    finally:
+        if inserted_ids:
+            db.query(AnalysisRecord).filter(AnalysisRecord.id.in_(inserted_ids)).delete(synchronize_session=False)
+            db.commit()
+        db.close()

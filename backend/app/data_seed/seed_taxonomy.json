@@ -1,257 +1,714 @@
 [
   {
     "canonical_name": "Python",
-    "aliases": ["python", "python3", "py", "py3"],
+    "aliases": [
+      "python",
+      "python3",
+      "py",
+      "py3"
+    ],
     "category": "Programming Languages"
   },
   {
     "canonical_name": "JavaScript",
-    "aliases": ["javascript", "js", "ecmascript", "es6"],
+    "aliases": [
+      "javascript",
+      "js",
+      "ecmascript",
+      "es6"
+    ],
     "category": "Programming Languages"
   },
   {
     "canonical_name": "TypeScript",
-    "aliases": ["typescript", "ts"],
+    "aliases": [
+      "typescript",
+      "ts"
+    ],
     "category": "Programming Languages"
   },
   {
     "canonical_name": "Java",
-    "aliases": ["java", "openjdk", "jdk"],
+    "aliases": [
+      "java",
+      "openjdk",
+      "jdk"
+    ],
     "category": "Programming Languages"
   },
   {
     "canonical_name": "Go",
-    "aliases": ["golang", "go programming", "go lang"],
+    "aliases": [
+      "golang",
+      "go programming",
+      "go lang"
+    ],
     "category": "Programming Languages"
   },
   {
     "canonical_name": "PHP",
-    "aliases": ["php", "php7", "php8"],
+    "aliases": [
+      "php",
+      "php7",
+      "php8"
+    ],
     "category": "Programming Languages"
   },
   {
     "canonical_name": "C++",
-    "aliases": ["c++", "cpp"],
+    "aliases": [
+      "c++",
+      "cpp"
+    ],
     "category": "Programming Languages"
   },
   {
     "canonical_name": "C#",
-    "aliases": ["c#", "csharp", ".net c#"],
+    "aliases": [
+      "c#",
+      "csharp",
+      ".net c#"
+    ],
     "category": "Programming Languages"
   },
   {
     "canonical_name": "SQL",
-    "aliases": ["sql", "structured query language", "pl/sql", "t-sql"],
+    "aliases": [
+      "sql",
+      "structured query language",
+      "pl/sql",
+      "t-sql"
+    ],
     "category": "Database & Query"
   },
   {
     "canonical_name": "HTML & CSS",
-    "aliases": ["html", "html5", "css", "css3", "sass", "scss"],
+    "aliases": [
+      "html",
+      "html5",
+      "css",
+      "css3",
+      "sass",
+      "scss"
+    ],
     "category": "Frontend Development"
   },
   {
     "canonical_name": "React",
-    "aliases": ["react", "react.js", "reactjs", "react-native"],
+    "aliases": [
+      "react",
+      "react.js",
+      "reactjs",
+      "react-native"
+    ],
     "category": "Frontend Development"
   },
   {
     "canonical_name": "Next.js",
-    "aliases": ["next.js", "nextjs", "next js"],
+    "aliases": [
+      "next.js",
+      "nextjs",
+      "next js"
+    ],
     "category": "Frontend Development"
   },
   {
     "canonical_name": "Vue.js",
-    "aliases": ["vue", "vue.js", "vuejs"],
+    "aliases": [
+      "vue",
+      "vue.js",
+      "vuejs"
+    ],
     "category": "Frontend Development"
   },
   {
     "canonical_name": "Tailwind CSS",
-    "aliases": ["tailwind", "tailwindcss", "tailwind-css"],
+    "aliases": [
+      "tailwind",
+      "tailwindcss",
+      "tailwind-css"
+    ],
     "category": "Frontend Development"
   },
   {
     "canonical_name": "FastAPI",
-    "aliases": ["fastapi", "fast api", "uvicorn"],
+    "aliases": [
+      "fastapi",
+      "fast api",
+      "uvicorn"
+    ],
     "category": "Backend Development"
   },
   {
     "canonical_name": "Django",
-    "aliases": ["django", "django rest framework", "drf"],
+    "aliases": [
+      "django",
+      "django rest framework",
+      "drf"
+    ],
     "category": "Backend Development"
   },
   {
     "canonical_name": "Flask",
-    "aliases": ["flask"],
+    "aliases": [
+      "flask"
+    ],
     "category": "Backend Development"
   },
   {
     "canonical_name": "Node.js",
-    "aliases": ["node.js", "nodejs", "node js"],
+    "aliases": [
+      "node.js",
+      "nodejs",
+      "node js"
+    ],
     "category": "Backend Development"
   },
   {
     "canonical_name": "Express.js",
-    "aliases": ["express", "express.js", "expressjs"],
+    "aliases": [
+      "express",
+      "express.js",
+      "expressjs"
+    ],
     "category": "Backend Development"
   },
   {
     "canonical_name": "Spring Boot",
-    "aliases": ["spring boot", "springboot", "spring framework"],
+    "aliases": [
+      "spring boot",
+      "springboot",
+      "spring framework"
+    ],
     "category": "Backend Development"
   },
   {
     "canonical_name": "Laravel",
-    "aliases": ["laravel", "lumen"],
+    "aliases": [
+      "laravel",
+      "lumen"
+    ],
     "category": "Backend Development"
   },
   {
     "canonical_name": "PostgreSQL",
-    "aliases": ["postgresql", "postgres", "psql"],
+    "aliases": [
+      "postgresql",
+      "postgres",
+      "psql"
+    ],
     "category": "Database & Query"
   },
   {
     "canonical_name": "MySQL",
-    "aliases": ["mysql", "mariadb"],
+    "aliases": [
+      "mysql",
+      "mariadb"
+    ],
     "category": "Database & Query"
   },
   {
     "canonical_name": "MongoDB",
-    "aliases": ["mongodb", "mongo", "nosql mongo"],
+    "aliases": [
+      "mongodb",
+      "mongo",
+      "nosql mongo"
+    ],
     "category": "Database & Query"
   },
   {
     "canonical_name": "Redis",
-    "aliases": ["redis", "in-memory cache", "redis cache"],
+    "aliases": [
+      "redis",
+      "in-memory cache",
+      "redis cache"
+    ],
     "category": "Database & Query"
   },
   {
     "canonical_name": "Machine Learning",
-    "aliases": ["machine learning", "ml", "supervised learning", "unsupervised learning", "pembelajaran mesin"],
+    "aliases": [
+      "machine learning",
+      "ml",
+      "supervised learning",
+      "unsupervised learning",
+      "pembelajaran mesin"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "Deep Learning",
-    "aliases": ["deep learning", "dl", "neural networks", "pembelajaran mendalam", "ann", "cnn", "rnn"],
+    "aliases": [
+      "deep learning",
+      "dl",
+      "neural networks",
+      "pembelajaran mendalam",
+      "ann",
+      "cnn",
+      "rnn"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "Natural Language Processing",
-    "aliases": ["natural language processing", "nlp", "text mining", "text processing", "sentiment analysis", "pemrosesan bahasa alami"],
+    "aliases": [
+      "natural language processing",
+      "nlp",
+      "text mining",
+      "text processing",
+      "sentiment analysis",
+      "pemrosesan bahasa alami"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "Computer Vision",
-    "aliases": ["computer vision", "cv", "opencv", "object detection", "image processing", "visi komputer"],
+    "aliases": [
+      "computer vision",
+      "cv",
+      "opencv",
+      "object detection",
+      "image processing",
+      "visi komputer"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "PyTorch",
-    "aliases": ["pytorch", "torch"],
+    "aliases": [
+      "pytorch",
+      "torch"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "TensorFlow",
-    "aliases": ["tensorflow", "tf", "keras"],
+    "aliases": [
+      "tensorflow",
+      "tf",
+      "keras"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "Scikit-Learn",
-    "aliases": ["scikit-learn", "sklearn", "scikit learn"],
+    "aliases": [
+      "scikit-learn",
+      "sklearn",
+      "scikit learn"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "Pandas & NumPy",
-    "aliases": ["pandas", "numpy", "data manipulation", "dataframe"],
+    "aliases": [
+      "pandas",
+      "numpy",
+      "data manipulation",
+      "dataframe"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "Data Visualization",
-    "aliases": ["data visualization", "visualisasi data", "matplotlib", "seaborn", "plotly"],
+    "aliases": [
+      "data visualization",
+      "visualisasi data",
+      "matplotlib",
+      "seaborn",
+      "plotly"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "Tableau",
-    "aliases": ["tableau", "tableau desktop", "tableau public"],
+    "aliases": [
+      "tableau",
+      "tableau desktop",
+      "tableau public"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "Power BI",
-    "aliases": ["power bi", "powerbi", "microsoft power bi", "dax"],
+    "aliases": [
+      "power bi",
+      "powerbi",
+      "microsoft power bi",
+      "dax"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "Statistics",
-    "aliases": ["statistics", "statistika", "statistical analysis", "hypothesis testing", "probability"],
+    "aliases": [
+      "statistics",
+      "statistika",
+      "statistical analysis",
+      "hypothesis testing",
+      "probability"
+    ],
     "category": "Data Science & AI"
   },
   {
     "canonical_name": "Docker",
-    "aliases": ["docker", "containerization", "docker-compose", "kontainer"],
+    "aliases": [
+      "docker",
+      "containerization",
+      "docker-compose",
+      "kontainer"
+    ],
     "category": "DevOps & Cloud"
   },
   {
     "canonical_name": "Kubernetes",
-    "aliases": ["kubernetes", "k8s"],
+    "aliases": [
+      "kubernetes",
+      "k8s"
+    ],
     "category": "DevOps & Cloud"
   },
   {
     "canonical_name": "Git",
-    "aliases": ["git", "github", "gitlab", "version control", "vcs"],
+    "aliases": [
+      "git",
+      "github",
+      "gitlab",
+      "version control",
+      "vcs"
+    ],
     "category": "Software Engineering"
   },
   {
     "canonical_name": "CI/CD",
-    "aliases": ["ci/cd", "continuous integration", "github actions", "gitlab ci", "jenkins"],
+    "aliases": [
+      "ci/cd",
+      "continuous integration",
+      "github actions",
+      "gitlab ci",
+      "jenkins"
+    ],
     "category": "DevOps & Cloud"
   },
   {
     "canonical_name": "Linux",
-    "aliases": ["linux", "ubuntu", "bash", "shell scripting", "unix"],
+    "aliases": [
+      "linux",
+      "ubuntu",
+      "bash",
+      "shell scripting",
+      "unix"
+    ],
     "category": "DevOps & Cloud"
   },
   {
     "canonical_name": "AWS",
-    "aliases": ["aws", "amazon web services", "ec2", "s3", "lambda"],
+    "aliases": [
+      "aws",
+      "amazon web services",
+      "ec2",
+      "s3",
+      "lambda"
+    ],
     "category": "DevOps & Cloud"
   },
   {
     "canonical_name": "Google Cloud Platform",
-    "aliases": ["gcp", "google cloud", "google cloud platform", "bigquery"],
+    "aliases": [
+      "gcp",
+      "google cloud",
+      "google cloud platform",
+      "bigquery"
+    ],
     "category": "DevOps & Cloud"
   },
   {
     "canonical_name": "UI/UX Design",
-    "aliases": ["ui/ux", "ui design", "ux design", "desain antarmuka", "user experience"],
+    "aliases": [
+      "ui/ux",
+      "ui design",
+      "ux design",
+      "desain antarmuka",
+      "user experience"
+    ],
     "category": "Design & Product"
   },
   {
     "canonical_name": "Figma",
-    "aliases": ["figma", "figjam"],
+    "aliases": [
+      "figma",
+      "figjam"
+    ],
     "category": "Design & Product"
   },
   {
     "canonical_name": "User Research",
-    "aliases": ["user research", "usability testing", "in-depth interview", "wireframing", "prototyping"],
+    "aliases": [
+      "user research",
+      "usability testing",
+      "in-depth interview",
+      "wireframing",
+      "prototyping"
+    ],
     "category": "Design & Product"
   },
   {
     "canonical_name": "Agile Scrum",
-    "aliases": ["scrum", "agile", "sprint planning", "kanban", "jira"],
+    "aliases": [
+      "scrum",
+      "agile",
+      "sprint planning",
+      "kanban",
+      "jira"
+    ],
     "category": "Product & Management"
   },
   {
     "canonical_name": "Product Management",
-    "aliases": ["product management", "product strategy", "product roadmap", "manajemen produk"],
+    "aliases": [
+      "product management",
+      "product strategy",
+      "product roadmap",
+      "manajemen produk"
+    ],
     "category": "Product & Management"
   },
   {
     "canonical_name": "Software Testing & QA",
-    "aliases": ["qa", "quality assurance", "unit testing", "software testing", "selenium", "cypress", "pytest", "jest"],
+    "aliases": [
+      "qa",
+      "quality assurance",
+      "unit testing",
+      "software testing",
+      "selenium",
+      "cypress",
+      "pytest",
+      "jest"
+    ],
     "category": "Software Engineering"
   },
   {
     "canonical_name": "REST API",
-    "aliases": ["rest api", "restful api", "api development", "postman", "openapi"],
+    "aliases": [
+      "rest api",
+      "restful api",
+      "api development",
+      "postman",
+      "openapi"
+    ],
     "category": "Software Engineering"
+  },
+  {
+    "canonical_name": "SEO",
+    "aliases": [
+      "seo",
+      "search engine optimization",
+      "sem",
+      "google ads"
+    ],
+    "category": "Marketing & Growth"
+  },
+  {
+    "canonical_name": "Google Analytics",
+    "aliases": [
+      "google analytics",
+      "ga4",
+      "web analytics",
+      "meta ads"
+    ],
+    "category": "Marketing & Growth"
+  },
+  {
+    "canonical_name": "Content Marketing",
+    "aliases": [
+      "content marketing",
+      "content strategy",
+      "content creation",
+      "pemasaran konten"
+    ],
+    "category": "Marketing & Growth"
+  },
+  {
+    "canonical_name": "Social Media Strategy",
+    "aliases": [
+      "social media",
+      "social media marketing",
+      "instagram ads",
+      "tiktok ads"
+    ],
+    "category": "Marketing & Growth"
+  },
+  {
+    "canonical_name": "Copywriting",
+    "aliases": [
+      "copywriting",
+      "copywriter",
+      "content writing",
+      "penulisan kreatif"
+    ],
+    "category": "Marketing & Growth"
+  },
+  {
+    "canonical_name": "Financial Reporting",
+    "aliases": [
+      "financial reporting",
+      "laporan keuangan",
+      "financial statement",
+      "audit keuangan"
+    ],
+    "category": "Finance & Accounting"
+  },
+  {
+    "canonical_name": "Accounting",
+    "aliases": [
+      "accounting",
+      "akuntansi",
+      "bookkeeping",
+      "pembukuan",
+      "jurnal akuntansi"
+    ],
+    "category": "Finance & Accounting"
+  },
+  {
+    "canonical_name": "Budgeting",
+    "aliases": [
+      "budgeting",
+      "anggaran",
+      "financial planning",
+      "forecasting keuangan"
+    ],
+    "category": "Finance & Accounting"
+  },
+  {
+    "canonical_name": "Taxation",
+    "aliases": [
+      "taxation",
+      "perpajakan",
+      "pajak",
+      "brevet pajak",
+      "spt"
+    ],
+    "category": "Finance & Accounting"
+  },
+  {
+    "canonical_name": "Talent Acquisition",
+    "aliases": [
+      "talent acquisition",
+      "rekrutmen",
+      "recruitment",
+      "hiring",
+      "interviewing"
+    ],
+    "category": "Human Resources"
+  },
+  {
+    "canonical_name": "Employee Relations",
+    "aliases": [
+      "employee relations",
+      "hubungan industrial",
+      "hr operations",
+      "administrasi hrd"
+    ],
+    "category": "Human Resources"
+  },
+  {
+    "canonical_name": "HR Analytics",
+    "aliases": [
+      "hr analytics",
+      "people analytics",
+      "workforce planning"
+    ],
+    "category": "Human Resources"
+  },
+  {
+    "canonical_name": "Performance Management",
+    "aliases": [
+      "performance management",
+      "kpi",
+      "okr",
+      "penilaian kinerja"
+    ],
+    "category": "Human Resources"
+  },
+  {
+    "canonical_name": "Process Improvement",
+    "aliases": [
+      "process improvement",
+      "lean",
+      "six sigma",
+      "kaizen",
+      "operasional bisnis"
+    ],
+    "category": "Operations & Strategy"
+  },
+  {
+    "canonical_name": "SOP Design",
+    "aliases": [
+      "sop",
+      "standard operating procedure",
+      "business process",
+      "dokumentasi proses"
+    ],
+    "category": "Operations & Strategy"
+  },
+  {
+    "canonical_name": "CRM",
+    "aliases": [
+      "crm",
+      "salesforce",
+      "hubspot",
+      "customer relationship management"
+    ],
+    "category": "Commercial & Sales"
+  },
+  {
+    "canonical_name": "Negotiation",
+    "aliases": [
+      "negotiation",
+      "negosiasi",
+      "b2b sales",
+      "closing sales"
+    ],
+    "category": "Commercial & Sales"
+  },
+  {
+    "canonical_name": "Account Management",
+    "aliases": [
+      "account management",
+      "client management",
+      "key account"
+    ],
+    "category": "Commercial & Sales"
+  },
+  {
+    "canonical_name": "Customer Retention",
+    "aliases": [
+      "customer retention",
+      "customer success",
+      "customer service",
+      "pelayanan pelanggan"
+    ],
+    "category": "Commercial & Sales"
+  },
+  {
+    "canonical_name": "Communication",
+    "aliases": [
+      "communication",
+      "komunikasi",
+      "public speaking",
+      "presentasi"
+    ],
+    "category": "Soft Skills"
+  },
+  {
+    "canonical_name": "Excel",
+    "aliases": [
+      "excel",
+      "microsoft excel",
+      "spreadsheet",
+      "google sheets",
+      "pivot table"
+    ],
+    "category": "Productivity"
   }
 ]

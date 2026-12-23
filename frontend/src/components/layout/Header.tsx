@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { UserProfile, UserRole } from '../../types';
+import { SparkAsterisk } from '../common/SparkDecor';
 import {
   PanelLeftClose,
   PanelLeftOpen,
@@ -128,6 +129,25 @@ export const Header: React.FC<HeaderProps> = ({
             className="xl:hidden flex w-[42px] h-[42px] rounded-[14px] bg-white border border-[#E9EFEF] text-[#0B130F] hover:bg-[#E9EFEF] items-center justify-center shadow-spark-sm transition-colors cursor-pointer"
           >
             <Menu className="w-5 h-5" />
+          </button>
+
+          {/* Header Brand Identity */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('dashboard')}
+            className="flex items-center gap-2.5 pr-1 group cursor-pointer"
+          >
+            <div className="w-9 h-9 rounded-[11px] bg-[#072F1F] flex items-center justify-center shadow-spark-sm group-hover:bg-[#051C12] transition-colors">
+              <SparkAsterisk className="w-[18px] h-[18px] transition-transform duration-300 group-hover:rotate-90" color="#B4F105" />
+            </div>
+            <div className="hidden sm:block text-left">
+              <span className="block text-[1.08rem] font-bold text-[#051C12] tracking-[-0.03em] leading-none">
+                Talenta
+              </span>
+              <span className="block text-[10px] font-medium text-[#6C7E75] mt-0.5 leading-none">
+                Pemetaan Karier
+              </span>
+            </div>
           </button>
 
           {/* Role-Aware Quick Actions */}

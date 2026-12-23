@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TALENTA v2.0 — Interactive Web UI/UX Prototype</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23072F1F'/%3E%3Cg stroke='%23B4F105' stroke-width='5.2' stroke-linecap='round'%3E%3Cline x1='32' y1='14' x2='32' y2='50'/%3E%3Cline x1='16.4' y1='23' x2='47.6' y2='41'/%3E%3Cline x1='47.6' y1='23' x2='16.4' y2='41'/%3E%3C/g%3E%3C/svg%3E" />
+  <title>Talenta — Pemetaan Karier &amp; Pelatihan (Interactive Prototype)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -199,7 +200,7 @@
 <div class="proto-bar">
   <div class="proto-left">
     <span class="proto-pill">INTERACTIVE PROTOTYPE</span>
-    <span>TALENTA Architect v2.0 — Web UI/UX (12 Layar Sinkron Kode)</span>
+    <span>Talenta — Web UI/UX (12 Layar Sinkron Kode)</span>
   </div>
   <div class="proto-controls">
     <span style="color:#879A91;font-size:11px;">Mode Pratinjau:</span>
@@ -218,14 +219,13 @@
       <div>
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
           <div class="sb-logo">✳</div>
-          <strong style="font-size:22px;">TALENTA</strong>
-          <span style="background:var(--lime);color:var(--forest);font-size:11px;font-weight:900;padding:3px 10px;border-radius:99px;">v2.0</span>
+          <strong style="font-size:23px;font-weight:700;letter-spacing:-0.03em;">Talenta</strong>
         </div>
-        <h1 style="font-size:26px;line-height:1.22;margin-bottom:14px;">Sistem Cerdas Pemetaan Karier &amp; Pelatihan Berbasis Hybrid NLP</h1>
-        <p style="font-size:13.5px;color:#A7F3D0;line-height:1.55;">Analisis CV PDF/DOCX dengan Sentence-BERT (all-MiniLM-L6-v2, 384d), sensor privasi PII otomatis, serta rekomendasi kursus terpersonalisasi.</p>
+        <h1 style="font-size:26px;line-height:1.22;margin-bottom:14px;">Pemetaan Karier &amp; Pelatihan Cerdas untuk Masa Depan Anda</h1>
+        <p style="font-size:13.5px;color:#A7F3D0;line-height:1.55;">Unggah CV PDF/DOCX untuk mengetahui posisi karier paling cocok, perlindungan privasi otomatis, serta rekomendasi kursus yang tepat sasaran.</p>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;">
-        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);padding:11px 14px;border-radius:14px;font-size:12.5px;">✓ <strong>Hybrid Matcher:</strong> 60% Lexical Hard-Skills + 40% Semantik SBERT</div>
+        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);padding:11px 14px;border-radius:14px;font-size:12.5px;">✓ <strong>Pencocokan Cerdas:</strong> Menggabungkan keahlian utama &amp; konteks pengalaman Anda</div>
         <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);padding:11px 14px;border-radius:14px;font-size:12.5px;">✓ <strong>Privasi Terjaga:</strong> Email, Nomor HP &amp; NIK otomatis disensor</div>
       </div>
     </div>
@@ -253,7 +253,7 @@
       </div>
 
       <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:14px;padding:12px 14px;font-size:12px;color:var(--forest);margin-top:20px;">
-        <strong>🛡 Privasi Terlindungi:</strong> Nomor HP, Email &amp; NIK pada dokumen CV otomatis disensor sebelum diproses mesin AI.
+        <strong>🛡 Privasi Terlindungi:</strong> Nomor HP, Email &amp; NIK pada dokumen CV otomatis disensor sebelum diproses.
       </div>
     </div>
   </div>
@@ -265,8 +265,8 @@
     <div class="sb-brand">
       <div class="sb-logo">✳</div>
       <div>
-        <div style="font-size:16px;font-weight:900;letter-spacing:-0.02em;">TALENTA <span style="background:var(--lime);color:var(--forest);font-size:10px;padding:2px 7px;border-radius:99px;">v2.0</span></div>
-        <div style="font-size:10.5px;color:#879A91;">Hybrid NLP Career AI</div>
+        <div style="font-size:18px;font-weight:700;letter-spacing:-0.03em;line-height:1.1;">Talenta</div>
+        <div style="font-size:10.5px;color:#879A91;">Pemetaan Karier</div>
       </div>
     </div>
     <div id="sb-menu"></div>
@@ -278,9 +278,18 @@
 
   <div class="main-col">
     <header class="topbar">
-      <div class="search-box">
-        <span>🔍</span>
-        <input id="global-search" placeholder="Cari posisi jabatan, keahlian, atau kursus..." oninput="renderMain()" />
+      <div style="display:flex;align-items:center;gap:16px;flex:1;">
+        <button onclick="setTab('dashboard')" style="display:flex;align-items:center;gap:9px;background:transparent;border:none;cursor:pointer;padding:0;">
+          <div style="width:34px;height:34px;border-radius:10px;background:var(--forest);color:var(--lime);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;">✳</div>
+          <div style="text-align:left;">
+            <div style="font-size:16px;font-weight:700;color:var(--forest-dark);letter-spacing:-0.03em;line-height:1;">Talenta</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:2px;">Pemetaan Karier</div>
+          </div>
+        </button>
+        <div class="search-box">
+          <span>🔍</span>
+          <input id="global-search" placeholder="Cari posisi jabatan, keahlian, atau kursus..." oninput="renderMain()" />
+        </div>
       </div>
       <div class="topbar-right">
         <button class="btn-lime" style="padding:8px 14px;font-size:12px;" id="quick-cta" onclick="handleQuickCta()">+ Cek CV AI</button>
@@ -392,8 +401,8 @@ const MENUS = {
       { id: 'career-path', lbl: '🧭 Jalur Karier', badge: '16' }
     ]},
     { grp: 'KELOLA DATA HRD', items: [
-      { id: 'roles', lbl: '💼 Master Jabatan', badge: 'CRUD' },
-      { id: 'courses', lbl: '🎓 Katalog Kursus', badge: 'CRUD' }
+      { id: 'roles', lbl: '💼 Master Jabatan', badge: 'Kelola' },
+      { id: 'courses', lbl: '🎓 Katalog Kursus', badge: 'Kelola' }
     ]}
   ],
   admin: [
@@ -402,7 +411,7 @@ const MENUS = {
       { id: 'history', lbl: '🕒 Riwayat Evaluasi' }
     ]},
     { grp: 'MASTER DATA ADMIN', items: [
-      { id: 'roles', lbl: '💼 Master Jabatan', badge: 'CRUD' },
+      { id: 'roles', lbl: '💼 Master Jabatan', badge: 'Kelola' },
       { id: 'taxonomy', lbl: '⚙ Kamus Skill', badge: '51' },
       { id: 'courses', lbl: '🎓 Katalog Kursus', badge: '36' },
       { id: 'users', lbl: '👥 Kelola Pengguna', badge: 'Admin' }
@@ -442,7 +451,7 @@ function doLogin() {
   const email = document.getElementById('auth-email').value.toLowerCase();
   const role = email.includes('admin') ? 'admin' : email.includes('hrd') ? 'hrd' : 'employee';
   switchRole(role);
-  showToast('Login JWT berhasil sebagai ' + USER_META[role].roleLbl);
+  showToast('Berhasil masuk sebagai ' + USER_META[role].roleLbl);
 }
 
 function switchRole(role) {
@@ -497,7 +506,7 @@ function runPreset(key) {
   state.tab = 'analysis';
   renderSidebar();
   renderMain();
-  showToast('Simulasi Hybrid NLP dijalankan untuk ' + PRESETS[key].name);
+  showToast('Simulasi kecocokan karier dijalankan untuk ' + PRESETS[key].name);
 }
 
 function renderMain() {
@@ -510,9 +519,9 @@ function renderMain() {
       <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:18px;">
         <div class="spark-hero" style="display:flex;flex-direction:column;justify-content:space-between;">
           <div>
-            <span style="font-size:11px;font-weight:800;color:var(--lime);letter-spacing:0.06em;">HYBRID SEMANTIC–LEXICAL NLP</span>
-            <h2 style="font-size:22px;margin:8px 0;">Pemetaan Karier Cerdas dari CV Anda</h2>
-            <p style="font-size:13px;color:#D1FAE5;line-height:1.5;margin-bottom:18px;">Unggah CV PDF/DOCX dengan sensor PII otomatis untuk melihat Top-3 posisi karier dan rekomendasi kursus.</p>
+            <span style="font-size:11px;font-weight:800;color:var(--lime);letter-spacing:0.06em;">PEMETAAN KARIER CERDAS</span>
+            <h2 style="font-size:22px;margin:8px 0;">Temukan Karier Terbaik dari CV Anda</h2>
+            <p style="font-size:13px;color:#D1FAE5;line-height:1.5;margin-bottom:18px;">Unggah CV PDF/DOCX dengan perlindungan data pribadi otomatis untuk melihat 3 posisi karier terbaik dan rekomendasi kursus.</p>
           </div>
           <div><button class="btn-lime" onclick="setTab('analysis')">⚡ Mulai Cek Kecocokan CV →</button></div>
         </div>
@@ -524,9 +533,9 @@ function renderMain() {
         </div>
       </div>
       <div class="grid-3">
-        <div class="spark-card"><div style="font-size:11.5px;color:var(--muted);font-weight:700;">STANDAR POSISI</div><div style="font-size:26px;font-weight:800;margin:6px 0;">16 Jabatan</div><span class="badge b-ok">RoleVectorCache Aktif</span></div>
-        <div class="spark-card"><div style="font-size:11.5px;color:var(--muted);font-weight:700;">KATALOG PELATIHAN</div><div style="font-size:26px;font-weight:800;margin:6px 0;">36 Kursus</div><span class="badge b-forest">Terpetakan ke 51+ Skill</span></div>
-        <div class="spark-card"><div style="font-size:11.5px;color:var(--muted);font-weight:700;">MESIN AI AKTIF</div><div style="font-size:22px;font-weight:800;color:#15803D;margin:8px 0;">● SBERT 384d</div><span style="font-size:12px;color:var(--muted);">all-MiniLM-L6-v2 + PII Guard</span></div>
+        <div class="spark-card"><div style="font-size:11.5px;color:var(--muted);font-weight:700;">STANDAR POSISI</div><div style="font-size:26px;font-weight:800;margin:6px 0;">16 Jabatan</div><span class="badge b-ok">Siap Digunakan</span></div>
+        <div class="spark-card"><div style="font-size:11.5px;color:var(--muted);font-weight:700;">KATALOG PELATIHAN</div><div style="font-size:26px;font-weight:800;margin:6px 0;">36 Kursus</div><span class="badge b-forest">Mencakup 51+ Keahlian</span></div>
+        <div class="spark-card"><div style="font-size:11.5px;color:var(--muted);font-weight:700;">STATUS SISTEM</div><div style="font-size:22px;font-weight:800;color:#15803D;margin:8px 0;">● Aktif &amp; Siap</div><span style="font-size:12px;color:var(--muted);">Analisis cepat &amp; privasi terjaga</span></div>
       </div>`;
     return;
   }
@@ -535,7 +544,7 @@ function renderMain() {
     const p = PRESETS[state.preset];
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-        <div><h1 style="font-size:24px;">Cek Kecocokan CV &amp; Skill</h1><p style="font-size:13px;color:var(--muted);">Analisis Hybrid NLP (60% Lexical + 40% Semantik SBERT) dengan sensor PII otomatis.</p></div>
+        <div><h1 style="font-size:24px;">Cek Kecocokan CV &amp; Keahlian</h1><p style="font-size:13px;color:var(--muted);">Lihat posisi karier paling sesuai dengan profil Anda secara cepat dan aman.</p></div>
         <div style="display:flex;gap:8px;">
           <button class="btn-light" onclick="runPreset('andi')">Preset: Andi</button>
           <button class="btn-light" onclick="runPreset('salsabila')">Preset: Salsabila</button>
@@ -548,12 +557,12 @@ function renderMain() {
             <h3 style="font-size:15px;margin-bottom:10px;">1. Input CV / Profil Keahlian</h3>
             <div style="border:2px dashed #059669;background:#ECFDF5;border-radius:16px;padding:18px;text-align:center;margin-bottom:14px;">
               <div style="font-size:14px;font-weight:800;color:var(--forest);">📄 ${p.cv}</div>
-              <div style="font-size:12px;color:#047857;margin-top:4px;">✓ Sensor PII Aktif (Email, HP &amp; NIK disensor)</div>
+              <div style="font-size:12px;color:#047857;margin-top:4px;">✓ Privasi Aman (Email, HP &amp; NIK disensor otomatis)</div>
             </div>
             <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">Skill Terdeteksi (${p.skills.length}):</div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">${p.skills.map(s => `<span class="badge b-ok">✓ ${s}</span>`).join('')}</div>
           </div>
-          <button class="btn-primary" style="width:100%;" onclick="showToast('Analisis Hybrid NLP diperbarui (POST /api/analyze)')">Jalankan Analisis Ulang →</button>
+          <button class="btn-primary" style="width:100%;" onclick="showToast('Hasil analisis kecocokan karier berhasil diperbarui')">Jalankan Analisis Ulang →</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:14px;">
           <div class="spark-card" style="border-left:5px solid #059669;">
@@ -562,8 +571,8 @@ function renderMain() {
               <div style="font-size:28px;font-weight:900;color:#047857;">${p.top1.score}%</div>
             </div>
             <div style="display:flex;gap:18px;margin-top:10px;font-size:12.5px;color:#334155;">
-              <span><strong>Lexical (60%):</strong> ${p.top1.lex}%</span>
-              <span><strong>Semantik SBERT (40%):</strong> ${p.top1.sem}%</span>
+              <span><strong>Keahlian Wajib:</strong> ${p.top1.lex}%</span>
+              <span><strong>Kesesuaian Pengalaman:</strong> ${p.top1.sem}%</span>
             </div>
             <div style="display:flex;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
               <span>#2 <strong>${p.top2.title}</strong> (${p.top2.score}%)</span>
@@ -572,12 +581,12 @@ function renderMain() {
             </div>
           </div>
           <div class="spark-card">
-            <h3 style="font-size:14px;margin-bottom:10px;">Competency Matrix &amp; Skill Gap</h3>
+            <h3 style="font-size:14px;margin-bottom:10px;">Rincian Keahlian &amp; Area Pengembangan</h3>
             <div style="margin-bottom:8px;font-size:12.5px;"><strong>Cocok:</strong> ${p.top1.matched.map(s => `<span class="badge b-ok" style="margin:2px;">${s}</span>`).join('')}</div>
             <div style="font-size:12.5px;"><strong>Gap Prioritas:</strong> ${p.top1.gap.map(s => `<span class="badge b-warn" style="margin:2px;">${s}</span>`).join('')}</div>
           </div>
           <div class="spark-card" style="background:#F8FAF9;">
-            <h3 style="font-size:14px;margin-bottom:10px;">Rekomendasi Kursus (IDP Panel)</h3>
+            <h3 style="font-size:14px;margin-bottom:10px;">Rekomendasi Kursus Belajar</h3>
             <div class="grid-2">${p.courses.map(c => `
               <div style="background:#FFFFFF;border:1px solid var(--border);border-radius:14px;padding:12px;">
                 <span class="badge b-ok" style="font-size:10.5px;">${c.platform} • ${c.dur}</span>
@@ -615,8 +624,8 @@ function renderMain() {
     const list = COURSES_DATA.filter(c => !q || c.title.toLowerCase().includes(q) || c.skill.toLowerCase().includes(q));
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div><h1 style="font-size:24px;">Katalog Kursus Pelatihan</h1><p style="font-size:13px;color:var(--muted);">Server-side pagination aktif (X-Total-Count: 36).</p></div>
-        ${state.role !== 'employee' ? `<button class="btn-lime" onclick="showToast('Form tambah kursus dibuka (POST /api/courses)')">+ Tambah Kursus</button>` : `<span class="badge b-forest">X-Total-Count: 36</span>`}
+        <div><h1 style="font-size:24px;">Katalog Kursus Pelatihan</h1><p style="font-size:13px;color:var(--muted);">Pilih materi belajar terkurasi untuk meningkatkan kesiapan karier Anda.</p></div>
+        ${state.role !== 'employee' ? `<button class="btn-lime" onclick="showToast('Form tambah kursus dibuka')">+ Tambah Kursus</button>` : `<span class="badge b-forest">36 Kursus Tersedia</span>`}
       </div>
       <div class="grid-3">${list.map(c => `
         <div class="spark-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
@@ -633,12 +642,12 @@ function renderMain() {
 
   if (state.tab === 'history') {
     el.innerHTML = `
-      <div><h1 style="font-size:24px;">Riwayat Analisis Karier</h1><p style="font-size:13px;color:var(--muted);">Daftar evaluasi tersimpan di database (GET /api/analyze/history).</p></div>
+      <div><h1 style="font-size:24px;">Riwayat Analisis Karier</h1><p style="font-size:13px;color:var(--muted);">Daftar hasil evaluasi karier yang pernah Anda jalankan.</p></div>
       <table class="dt">
-        <thead><tr><th>Waktu</th><th>Kandidat</th><th>Sumber Input</th><th>Top-1 Rekomendasi</th><th>Skor</th><th>Aksi</th></tr></thead>
+        <thead><tr><th>Waktu</th><th>Kandidat</th><th>Sumber Input</th><th>Rekomendasi Utama</th><th>Skor</th><th>Aksi</th></tr></thead>
         <tbody>
-          <tr><td>23 Des 13:40</td><td><strong>Andi Pratama</strong></td><td><span class="badge b-ok">CV PDF (PII Masked)</span></td><td>Backend Software Engineer</td><td><span class="badge b-ok">88.4%</span></td><td><button class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="runPreset('andi')">Muat Ulang</button></td></tr>
-          <tr><td>21 Des 10:15</td><td><strong>Salsabila Putri</strong></td><td><span class="badge b-ok">CV PDF (PII Masked)</span></td><td>Data Analyst</td><td><span class="badge b-ok">91.2%</span></td><td><button class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="runPreset('salsabila')">Muat Ulang</button></td></tr>
+          <tr><td>23 Des 13:40</td><td><strong>Andi Pratama</strong></td><td><span class="badge b-ok">CV PDF (Privasi Aman)</span></td><td>Backend Software Engineer</td><td><span class="badge b-ok">88.4%</span></td><td><button class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="runPreset('andi')">Muat Ulang</button></td></tr>
+          <tr><td>21 Des 10:15</td><td><strong>Salsabila Putri</strong></td><td><span class="badge b-ok">CV PDF (Privasi Aman)</span></td><td>Data Analyst</td><td><span class="badge b-ok">91.2%</span></td><td><button class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="runPreset('salsabila')">Muat Ulang</button></td></tr>
           <tr><td>18 Des 09:05</td><td><strong>Kevin Sanjaya</strong></td><td><span class="badge b-forest">Input Manual</span></td><td>UI/UX Product Designer</td><td><span class="badge b-ok">86.8%</span></td><td><button class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="runPreset('kevin')">Muat Ulang</button></td></tr>
         </tbody>
       </table>`;
@@ -702,8 +711,8 @@ function renderMain() {
   if (state.tab === 'roles') {
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div><h1 style="font-size:24px;">Master Posisi Jabatan (CRUD)</h1><p style="font-size:13px;color:var(--muted);">Setiap perubahan otomatis menyegarkan RoleVectorCache pada backend.</p></div>
-        <button class="btn-lime" onclick="showToast('Modal Tambah Jabatan dibuka (POST /api/roles)')">+ Tambah Jabatan</button>
+        <div><h1 style="font-size:24px;">Master Posisi Jabatan</h1><p style="font-size:13px;color:var(--muted);">Kelola daftar posisi jabatan dan keahlian wajib perusahaan.</p></div>
+        <button class="btn-lime" onclick="showToast('Form Tambah Jabatan dibuka')">+ Tambah Jabatan</button>
       </div>
       <table class="dt">
         <thead><tr><th>Posisi Jabatan</th><th>Divisi / Level</th><th>Required Skills</th><th>Aksi</th></tr></thead>
@@ -721,8 +730,8 @@ function renderMain() {
   if (state.tab === 'taxonomy') {
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div><h1 style="font-size:24px;">Kamus Skill &amp; Sinonim NLP</h1><p style="font-size:13px;color:var(--muted);">Normalisasi singkatan &amp; sinonim keahlian pada ekstraksi CV (51+ entri).</p></div>
-        <button class="btn-lime" onclick="showToast('Modal Tambah Taksonomi dibuka (POST /api/taxonomies)')">+ Tambah Taksonomi</button>
+        <div><h1 style="font-size:24px;">Kamus Keahlian &amp; Sinonim</h1><p style="font-size:13px;color:var(--muted);">Daftar padanan kata &amp; singkatan agar keahlian di CV mudah dikenali.</p></div>
+        <button class="btn-lime" onclick="showToast('Form Tambah Keahlian dibuka')">+ Tambah Keahlian</button>
       </div>
       <table class="dt">
         <thead><tr><th>Skill Kanonik</th><th>Kategori</th><th>Variasi / Sinonim CV</th><th>Aksi</th></tr></thead>
@@ -738,8 +747,8 @@ function renderMain() {
   if (state.tab === 'users') {
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div><h1 style="font-size:24px;">Manajemen Pengguna &amp; RBAC</h1><p style="font-size:13px;color:var(--muted);">Kelola akun resmi Karyawan, HRD, dan Admin Sistem.</p></div>
-        <button class="btn-lime" onclick="showToast('Modal Buat Akun Resmi dibuka (POST /api/auth/users)')">+ Buat Akun Resmi</button>
+        <div><h1 style="font-size:24px;">Manajemen Pengguna &amp; Hak Akses</h1><p style="font-size:13px;color:var(--muted);">Kelola akun resmi Karyawan, HRD, dan Admin Sistem.</p></div>
+        <button class="btn-lime" onclick="showToast('Form Buat Akun Resmi dibuka')">+ Buat Akun Resmi</button>
       </div>
       <table class="dt">
         <thead><tr><th>Pengguna</th><th>Email</th><th>Peran RBAC</th><th>Status</th><th>Aksi</th></tr></thead>

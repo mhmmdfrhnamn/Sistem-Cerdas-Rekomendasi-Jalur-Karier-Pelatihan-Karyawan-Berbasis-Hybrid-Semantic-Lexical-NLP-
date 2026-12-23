@@ -79,22 +79,22 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       case 'roles':
         return {
           title: 'Master Posisi Jabatan',
-          subtitle: 'Tambah, perbarui, atau hapus standar posisi jabatan acuan mesin NLP.',
+          subtitle: 'Tambah, perbarui, atau hapus standar posisi jabatan dan keahlian yang dibutuhkan.',
         };
       case 'taxonomy':
         return {
           title: 'Kamus Kata Kunci & Sinonim',
-          subtitle: 'Kelola normalisasi variasi penulisan dan singkatan keahlian pada CV.',
+          subtitle: 'Kelola daftar istilah dan singkatan keahlian agar mudah dikenali dari CV.',
         };
       case 'users':
         return {
           title: 'Manajemen Pengguna & Hak Akses',
-          subtitle: 'Buat akun resmi HRD/Admin/Karyawan serta atur otorisasi peran RBAC.',
+          subtitle: 'Buat akun resmi HRD/Admin/Karyawan serta atur hak akses masing-masing pengguna.',
         };
       default:
         return {
-          title: 'TALENTA Architect v2.0',
-          subtitle: 'Sistem Cerdas Pemetaan Karier & Pelatihan Karyawan Berbasis NLP.',
+          title: 'Talenta',
+          subtitle: 'Platform Pemetaan Karier & Pelatihan Karyawan.',
         };
     }
   };

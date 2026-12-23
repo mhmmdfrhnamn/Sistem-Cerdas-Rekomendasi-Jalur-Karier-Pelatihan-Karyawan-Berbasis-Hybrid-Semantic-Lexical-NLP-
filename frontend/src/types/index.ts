@@ -71,6 +71,15 @@ export interface AnalysisHistoryItem {
   created_at?: string;
 }
 
+export type CourseProgressStatus = 'not_started' | 'in_progress' | 'completed';
+
+export interface CourseProgressItem {
+  course_id: string;
+  status: CourseProgressStatus;
+  certificate_url?: string | null;
+  updated_at?: string | null;
+}
+
 export interface AnalysisResult {
   record_id?: string;
   candidate_name: string;
@@ -82,6 +91,12 @@ export interface AnalysisResult {
     emails_redacted?: number;
     phones_redacted?: number;
     nik_redacted?: number;
+    social_links_redacted?: number;
+    dob_redacted?: number;
+  } | null;
+  experience_summary?: {
+    estimated_years?: number | null;
+    inferred_level?: string;
   } | null;
   top_recommendations: RoleRecommendation[];
   recommended_courses: Course[];

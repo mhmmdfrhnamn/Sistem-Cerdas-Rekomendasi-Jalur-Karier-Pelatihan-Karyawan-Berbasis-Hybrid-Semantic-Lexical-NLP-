@@ -15,6 +15,7 @@ router = APIRouter(prefix="/analyze", tags=["Analisis & Inferensi Rekomendasi"])
 
 MAX_PDF_BYTES = 5 * 1024 * 1024  # 5 MB
 PDF_MAGIC_HEADER = b"%PDF-"
+DOCX_MAGIC_HEADER = b"PK\x03\x04"
 
 
 @router.post("/resume", response_model=AnalysisResponse)
@@ -35,10 +36,11 @@ async def analyze_pdf_resume(
     5. Penyimpanan riwayat analisis ke database sesuai pemilik akun terautentikasi
     """
     filename = (file.filename or "").strip()
-    if not filename.lower().endswith(".pdf"):
+    lower_name = filename.lower()
+    if not (lower_name.endswith(".pdf") or lower_name.endswith(".docx")):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Format berkas tidak didukung. Harap unggah berkas resume berformat PDF (.pdf).",
+            detail="Format berkas tidak didukung. Harap unggah berkas resume berformat PDF (.pdf) atau Word (.docx).",
         )
 
     content = await file.read(MAX_PDF_BYTES + 1)
@@ -47,31 +49,38 @@ async def analyze_pdf_resume(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Ukuran berkas melebihi batas maksimal 5 MB.",
         )
-    if not content.startswith(PDF_MAGIC_HEADER):
+    if lower_name.endswith(".pdf") and not content.startswith(PDF_MAGIC_HEADER):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Berkas tidak valid: konten bukan dokumen PDF asli (%PDF-).",
         )
+    if lower_name.endswith(".docx") and not content.startswith(DOCX_MAGIC_HEADER):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Berkas tidak valid: konten bukan dokumen Microsoft Word (.docx) asli.",
+        )
 
     clean_candidate_name = (candidate_name or "Kandidat Anonim").strip() or "Kandidat Anonim"
 
-    parse_result = PDFParser.extract_text_from_bytes(content)
+    parse_result = PDFParser.extract_text_from_document(content, filename)
     if parse_result.get("is_scanned"):
         return AnalysisResponse(
             candidate_name=clean_candidate_name,
             is_scanned_pdf=True,
-            warning="Dokumen PDF berupa hasil scan/gambar tanpa lapisan teks. Silakan gunakan fitur input keahlian manual di bawah.",
+            warning=parse_result.get("error") or "Dokumen berupa hasil scan/gambar tanpa lapisan teks. Silakan gunakan fitur input keahlian manual di bawah.",
             total_skills_detected=0,
             extracted_skills=[],
-            pii_redacted_stats={"emails_redacted": 0, "phones_redacted": 0, "nik_redacted": 0},
+            pii_redacted_stats={"emails_redacted": 0, "phones_redacted": 0, "nik_redacted": 0, "social_links_redacted": 0, "dob_redacted": 0},
+            experience_summary=None,
             top_recommendations=[],
             recommended_courses=[],
             inference_time_seconds=0.01,
-            engine_model="PDF Ingestion Guard",
+            engine_model="Document Ingestion Guard",
         )
 
     clean_text = parse_result["clean_text"]
     pii_stats = parse_result.get("pii_stats", {})
+    experience_summary = parse_result.get("experience_summary")
 
     matcher = get_cached_taxonomy_matcher(db)
     tax_result = matcher.extract_skills(clean_text)
@@ -125,6 +134,7 @@ async def analyze_pdf_resume(
         total_skills_detected=len(extracted_skills),
         extracted_skills=extracted_skills,
         pii_redacted_stats=pii_stats,
+        experience_summary=experience_summary,
         top_recommendations=top_recs,
         recommended_courses=match_result["recommended_courses"],
         inference_time_seconds=match_result["inference_time_seconds"],
