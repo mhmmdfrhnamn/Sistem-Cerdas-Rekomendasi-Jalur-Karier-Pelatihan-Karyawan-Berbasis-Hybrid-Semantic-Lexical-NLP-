@@ -44,13 +44,12 @@ def run_seed():
         db.commit()
         logger.info("%d entri kamus keahlian berhasil disimpan.", len(taxonomies_data))
 
-        # 3. Seed Job Roles
+        # 3. Seed Job Roles (idempotent upsert agar aman terhadap FK analysis_records)
         logger.info("[3/6] Memasukkan data master posisi jabatan...")
         roles_path = DATA_SEED_DIR / "seed_roles.json"
         with open(roles_path, "r", encoding="utf-8") as f:
             roles_data = json.load(f)
 
-        db.query(JobRole).delete()
         for item in roles_data:
             role = JobRole(
                 id=item["id"],
@@ -61,17 +60,16 @@ def run_seed():
                 required_skills=item["required_skills"],
                 is_active=True
             )
-            db.add(role)
+            db.merge(role)
         db.commit()
         logger.info("%d posisi jabatan standar industri berhasil disimpan.", len(roles_data))
 
-        # 4. Seed Courses
+        # 4. Seed Courses (idempotent upsert)
         logger.info("[4/6] Memasukkan katalog modul pelatihan upskilling...")
         courses_path = DATA_SEED_DIR / "seed_courses.json"
         with open(courses_path, "r", encoding="utf-8") as f:
             courses_data = json.load(f)
 
-        db.query(Course).delete()
         for item in courses_data:
             course = Course(
                 id=item["id"],
@@ -84,7 +82,7 @@ def run_seed():
                 is_free=item["is_free"],
                 rating=item["rating"]
             )
-            db.add(course)
+            db.merge(course)
         db.commit()
         logger.info("%d modul pelatihan terverifikasi berhasil disimpan.", len(courses_data))
 
