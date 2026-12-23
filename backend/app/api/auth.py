@@ -307,8 +307,8 @@ def require_roles(allowed_roles: List[str]):
 @router.post("/login", response_model=AuthResponse)
 def login_user(
     payload: UserLoginRequest,
-    request: Request = None,
-    response: Response = None,
+    request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ):
     """Masuk menggunakan alamat email dan kata sandi (dilengkapi proteksi rate limiting & HttpOnly cookie)"""
@@ -428,8 +428,8 @@ def reset_password(
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def register_user(
     payload: UserRegisterRequest,
-    request: Request = None,
-    response: Response = None,
+    request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ):
     """Pendaftaran akun publik baru (dilengkapi rate limiting IP & dikunci ke peran 'employee')"""
@@ -555,8 +555,8 @@ def update_current_user_profile(
 @router.put("/change-password")
 def change_current_user_password(
     payload: ChangePasswordRequest,
-    request: Request = None,
-    response: Response = None,
+    request: Request,
+    response: Response,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
