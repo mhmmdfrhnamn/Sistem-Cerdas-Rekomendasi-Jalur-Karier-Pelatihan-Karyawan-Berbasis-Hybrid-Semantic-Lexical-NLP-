@@ -15,6 +15,7 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import type { DemoPresetItem } from './pages/EmployeeDashboardPage';
 
 // Code-Splitting via React.lazy untuk seluruh halaman & modul berat
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 const AuthView = lazy(() =>
   import('./components/auth/AuthView').then((m) => ({ default: m.AuthView }))
 );
@@ -78,12 +79,32 @@ const INITIAL_ANALYTICS_STATS = {
   ai_accuracy_target: '88.5%',
 };
 
-function readTabFromHash(role: UserRole): string {
-  const raw = window.location.hash.replace(/^#\/?/, '').trim();
-  if (raw && ALLOWED_TABS_BY_ROLE[role].includes(raw)) {
-    return raw;
+type PublicPage = 'landing' | 'login' | 'register';
+
+function readPublicPageFromUrl(): PublicPage {
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  const hash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
+  const token = path || hash;
+  if (token === 'login') return 'login';
+  if (token === 'register') return 'register';
+  return 'landing';
+}
+
+function readTabFromUrl(role: UserRole): string {
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '').trim();
+  const hash = window.location.hash.replace(/^#\/?/, '').trim();
+  const candidate = path || hash;
+  if (candidate && ALLOWED_TABS_BY_ROLE[role].includes(candidate)) {
+    return candidate;
   }
   return 'dashboard';
+}
+
+function pushCleanPath(path: string) {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  if (window.location.pathname !== normalized || window.location.hash) {
+    window.history.pushState(null, '', normalized);
+  }
 }
 
 const PageLoader: React.FC = () => (
@@ -113,36 +134,47 @@ export const App: React.FC = () => {
   });
 
   const currentRole: UserRole = currentUser?.role || 'employee';
-  const [activeTab, setActiveTab] = useState<string>(() => readTabFromHash(currentRole));
+  const [publicPage, setPublicPage] = useState<PublicPage>(() => readPublicPageFromUrl());
+  const [activeTab, setActiveTab] = useState<string>(() => readTabFromUrl(currentRole));
   const [globalSearch, setGlobalSearch] = useState<string>('');
   const [courseFilter, setCourseFilter] = useState<string>('');
+
+  const navigatePublic = useCallback((page: PublicPage) => {
+    setPublicPage(page);
+    pushCleanPath(page === 'landing' ? '/' : `/${page}`);
+  }, []);
 
   const handleSafeTabChange = useCallback(
     (nextTab: string) => {
       const safeTab = ALLOWED_TABS_BY_ROLE[currentRole].includes(nextTab) ? nextTab : 'dashboard';
       setActiveTab(safeTab);
-      const targetHash = `#/${safeTab}`;
-      if (window.location.hash !== targetHash) {
-        window.location.hash = targetHash;
-      }
+      pushCleanPath(`/${safeTab}`);
     },
     [currentRole]
   );
 
-  // Sinkronisasi tombol Back/Forward browser & URL bookmark (#/tab)
+  // Sinkronisasi tombol Back/Forward browser & clean URL (/dashboard, /analysis, /login, /)
   useEffect(() => {
-    const onHashChange = () => {
-      setActiveTab(readTabFromHash(currentRole));
+    const onPopState = () => {
+      setPublicPage(readPublicPageFromUrl());
+      setActiveTab(readTabFromUrl(currentRole));
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('hashchange', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('hashchange', onPopState);
+    };
   }, [currentRole]);
 
   useEffect(() => {
+    if (!currentUser) return;
     if (!ALLOWED_TABS_BY_ROLE[currentRole].includes(activeTab)) {
       handleSafeTabChange('dashboard');
+    } else if (window.location.pathname === '/' || window.location.pathname === '/login' || window.location.pathname === '/register') {
+      pushCleanPath(`/${activeTab}`);
     }
-  }, [currentRole, activeTab, handleSafeTabChange]);
+  }, [currentUser, currentRole, activeTab, handleSafeTabChange]);
 
   // Domain Data States
   const [roles, setRoles] = useState<JobRole[]>([]);
@@ -248,9 +280,8 @@ export const App: React.FC = () => {
   const resetSessionState = useCallback(() => {
     setCurrentUser(null);
     setActiveTab('dashboard');
-    if (window.location.hash !== '#/dashboard') {
-      window.location.hash = '#/dashboard';
-    }
+    setPublicPage('landing');
+    pushCleanPath('/');
     setGlobalSearch('');
     setCourseFilter('');
     setIsProfileModalOpen(false);
@@ -325,7 +356,7 @@ export const App: React.FC = () => {
     localStorage.setItem('talenta_token', token);
     setCurrentUser(user);
     setActiveTab('dashboard');
-    window.location.hash = '#/dashboard';
+    pushCleanPath('/dashboard');
     setCandidateName(user.full_name);
     setAnalysisResult(null);
     setSelectedFile(null);
@@ -538,7 +569,19 @@ export const App: React.FC = () => {
     return (
       <ErrorBoundary>
         <Suspense fallback={<PageLoader />}>
-          <AuthView onAuthSuccess={handleAuthSuccess} />
+          {publicPage === 'landing' ? (
+            <LandingPage
+              onStartLogin={() => navigatePublic('login')}
+              onStartRegister={() => navigatePublic('register')}
+            />
+          ) : (
+            <AuthView
+              key={publicPage}
+              initialMode={publicPage}
+              onAuthSuccess={handleAuthSuccess}
+              onBackToLanding={() => navigatePublic('landing')}
+            />
+          )}
         </Suspense>
       </ErrorBoundary>
     );
@@ -587,6 +630,7 @@ export const App: React.FC = () => {
                   totalCoursesCount={totalCoursesCount}
                   totalTaxCount={totalTaxCount}
                   historyCount={historyItems.length}
+                  latestHistory={historyItems[0] || null}
                   defaultPreset={DEMO_PRESETS[0]}
                   onNavigateTab={handleSafeTabChange}
                   onRunPreset={handleLoadPreset}

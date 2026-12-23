@@ -15,10 +15,16 @@ import { SparkAsterisk } from '../common/SparkDecor';
 
 interface AuthViewProps {
   onAuthSuccess: (user: UserProfile, token: string) => void;
+  initialMode?: 'login' | 'register';
+  onBackToLanding?: () => void;
 }
 
-export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+export const AuthView: React.FC<AuthViewProps> = ({
+  onAuthSuccess,
+  initialMode = 'login',
+  onBackToLanding,
+}) => {
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -83,6 +89,15 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthSuccess }) => {
 
       {/* Centered Spark Login Card */}
       <div className="relative z-10 w-full max-w-[470px] bg-white border border-[#E9EFEF] rounded-[24px] p-7 sm:p-10 shadow-spark-lg transition-all">
+        {onBackToLanding && (
+          <button
+            type="button"
+            onClick={onBackToLanding}
+            className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#6C7E75] hover:text-[#072F1F] transition-colors cursor-pointer"
+          >
+            <span>&larr; Kembali ke Beranda</span>
+          </button>
+        )}
         {/* Brand Identity */}
         <div className="flex flex-col items-center text-center mb-6">
           <div className="inline-flex items-center gap-3 mb-2.5">
