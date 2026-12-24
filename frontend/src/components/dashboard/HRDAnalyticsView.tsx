@@ -21,6 +21,10 @@ import {
   ThumbsUp,
 } from 'lucide-react';
 import { SparkAsterisk } from '../common/SparkDecor';
+import {
+  formatCandidateDisplayName,
+  openPrintableHRDReport,
+} from '../../utils/printAnalysisReport';
 
 interface HRDAnalyticsViewProps {
   stats: any;
@@ -89,11 +93,11 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => openPrintableHRDReport(stats, topMissingSkills, recentEvaluations)}
               className="spark-btn-lime w-full !py-2.5 !text-xs"
             >
               <FileSpreadsheet className="w-4 h-4" />
-              <span>Cetak Laporan HRD</span>
+              <span>Unduh / Cetak Laporan HRD (PDF)</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -412,7 +416,8 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
             </thead>
             <tbody className="divide-y divide-[#0B130F]/[0.05] text-[0.85rem]">
               {filteredRows.map((item, idx) => {
-                const candidate = item.candidate_name || item.name || 'Kandidat';
+                const candidate = formatCandidateDisplayName(item.candidate_name || item.name || 'Kandidat');
+                const hasMissing = Array.isArray(item.missing_skills) && item.missing_skills.length > 0;
                 const missingStr = Array.isArray(item.missing_skills)
                   ? item.missing_skills.join(', ') || 'Semua Terpenuhi'
                   : item.gap || '-';
@@ -450,7 +455,13 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
                         {item.status_label || item.status}
                       </span>
                     </td>
-                    <td className="py-4 px-5 text-xs font-semibold text-[#DC2626]">{missingStr}</td>
+                    <td
+                      className={`py-4 px-5 text-xs font-semibold ${
+                        hasMissing ? 'text-[#B45309]' : 'text-[#15803D]'
+                      }`}
+                    >
+                      {missingStr}
+                    </td>
                     <td className="py-4 px-5 text-xs font-mono text-[#6C7E75]">
                       {item.created_at || item.date}
                     </td>
