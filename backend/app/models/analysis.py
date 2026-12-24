@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Float, DateTime, JSON, ForeignKey, Index
+from sqlalchemy import Boolean, Column, String, Text, Float, DateTime, JSON, ForeignKey, Index
 from datetime import datetime, timezone
 from app.database import Base
 
@@ -21,4 +21,6 @@ class AnalysisRecord(Base):
     semantic_score = Column(Float, nullable=False)
     missing_skills = Column(JSON, nullable=False)
     recommended_course_ids = Column(JSON, nullable=False)
+    feedback_helpful = Column(Boolean, nullable=True)
+    feedback_note = Column(Text, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

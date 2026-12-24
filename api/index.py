@@ -16,11 +16,27 @@ if str(BACKEND_DIR) not in sys.path:
 # Default to lightweight TF-IDF mode on Vercel Serverless (250 MB function limit)
 os.environ.setdefault("ENABLE_NEURAL_EMBEDDINGS", "false")
 
+from sqlalchemy import inspect as sa_inspect, text  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.models import User  # noqa: E402
 from app.main import app  # noqa: E402
 
 _BOOTSTRAPPED = False
+
+
+def _ensure_additive_columns() -> None:
+    """Pastikan kolom tambahan terbaru tersedia pada database produksi yang sudah ada (idempoten)."""
+    try:
+        inspector = sa_inspect(engine)
+        if inspector.has_table("analysis_records"):
+            cols = {c["name"] for c in inspector.get_columns("analysis_records")}
+            with engine.begin() as conn:
+                if "feedback_helpful" not in cols:
+                    conn.execute(text("ALTER TABLE analysis_records ADD COLUMN feedback_helpful BOOLEAN"))
+                if "feedback_note" not in cols:
+                    conn.execute(text("ALTER TABLE analysis_records ADD COLUMN feedback_note TEXT"))
+    except Exception as exc:
+        print(f"[vercel-bootstrap] Warning: additive column sync skipped ({exc})", flush=True)
 
 
 def _bootstrap_database_once() -> None:
@@ -29,6 +45,7 @@ def _bootstrap_database_once() -> None:
         return
     try:
         Base.metadata.create_all(bind=engine)
+        _ensure_additive_columns()
         auto_seed = os.getenv("AUTO_SEED_ON_EMPTY", "true").strip().lower() in ("1", "true", "yes", "on")
         if auto_seed:
             db = SessionLocal()

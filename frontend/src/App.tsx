@@ -18,6 +18,7 @@ import type { DemoPresetItem } from './pages/EmployeeDashboardPage';
 // Code-Splitting via React.lazy untuk seluruh halaman & modul berat
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LegalPage = lazy(() => import('./pages/LegalPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const AuthView = lazy(() =>
   import('./components/auth/AuthView').then((m) => ({ default: m.AuthView }))
 );
@@ -81,17 +82,30 @@ const INITIAL_ANALYTICS_STATS = {
   avg_match_score: 0,
 };
 
-type PublicPage = 'landing' | 'login' | 'register' | 'privacy' | 'terms';
+type PublicPage = 'landing' | 'login' | 'register' | 'privacy' | 'terms' | 'not-found';
+
+const KNOWN_APP_TABS = new Set([
+  'dashboard',
+  'analysis',
+  'career-path',
+  'courses',
+  'history',
+  'roles',
+  'taxonomy',
+  'users',
+]);
 
 function readPublicPageFromUrl(): PublicPage {
   const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
   const hash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
   const token = path || hash;
+  if (!token) return 'landing';
   if (token === 'login') return 'login';
   if (token === 'register') return 'register';
   if (token === 'privacy') return 'privacy';
   if (token === 'terms') return 'terms';
-  return 'landing';
+  if (KNOWN_APP_TABS.has(token)) return 'login';
+  return 'not-found';
 }
 
 function readTabFromUrl(role: UserRole): string {
@@ -594,6 +608,11 @@ export const App: React.FC = () => {
               onStartLogin={() => navigatePublic('login')}
               onStartRegister={() => navigatePublic('register')}
               onOpenLegal={(sec) => navigatePublic(sec)}
+            />
+          ) : publicPage === 'not-found' ? (
+            <NotFoundPage
+              onGoHome={() => navigatePublic('landing')}
+              onGoLogin={() => navigatePublic('login')}
             />
           ) : publicPage === 'privacy' || publicPage === 'terms' ? (
             <LegalPage

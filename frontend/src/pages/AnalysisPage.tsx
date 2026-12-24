@@ -11,10 +11,15 @@ import {
   Sliders,
   Check,
   Printer,
+  Download,
+  ThumbsUp,
+  ThumbsDown,
   Zap,
   FileText,
 } from 'lucide-react';
 import { AnalysisResult } from '../types';
+import { apiService } from '../services/api';
+import { openPrintableAnalysisReport } from '../utils/printAnalysisReport';
 import { CompetencyRadar } from '../components/analysis/CompetencyRadar';
 import { ExplainableScoreCard } from '../components/analysis/ExplainableScoreCard';
 import { IDPPrintReport } from '../components/analysis/IDPPrintReport';
@@ -63,6 +68,27 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
 }) => {
   const [newSkillInput, setNewSkillInput] = useState('');
   const [isIDPModalOpen, setIsIDPModalOpen] = useState(false);
+  const [feedbackChoice, setFeedbackChoice] = useState<boolean | null>(null);
+  const [feedbackNote, setFeedbackNote] = useState('');
+  const [feedbackSaved, setFeedbackSaved] = useState(false);
+  const [isSavingFeedback, setIsSavingFeedback] = useState(false);
+
+  const handleSaveFeedback = async (helpful: boolean) => {
+    setFeedbackChoice(helpful);
+    if (!analysisResult?.record_id) {
+      setFeedbackSaved(true);
+      return;
+    }
+    setIsSavingFeedback(true);
+    try {
+      await apiService.submitAnalysisFeedback(analysisResult.record_id, helpful, feedbackNote);
+      setFeedbackSaved(true);
+    } catch {
+      // Tetap tampilkan pilihan agar UX tidak terganggu
+    } finally {
+      setIsSavingFeedback(false);
+    }
+  };
 
   const handleAddSkillClick = () => {
     const trimmed = newSkillInput.trim();
@@ -492,13 +518,23 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
           )}
 
           <div className="spark-card p-6 sm:p-7 space-y-4">
-            <div>
-              <h3 className="text-[1.05rem] font-extrabold text-[#0B130F]">
-                Rekomendasi Kursus Gratis untuk Menutup Skill Gap
-              </h3>
-              <p className="text-xs text-[#6C7E75]">
-                Materi pilihan untuk melengkapi kompetensi yang belum Anda kuasai
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-[1.05rem] font-extrabold text-[#0B130F]">
+                  Rekomendasi Kursus Gratis untuk Menutup Skill Gap
+                </h3>
+                <p className="text-xs text-[#6C7E75]">
+                  Materi pilihan untuk melengkapi kompetensi yang belum Anda kuasai
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openPrintableAnalysisReport(candidateName, analysisResult)}
+                className="spark-btn-light !py-2 !px-3.5 !text-xs self-start sm:self-auto"
+              >
+                <Download className="w-3.5 h-3.5 text-[#072F1F]" />
+                <span>Unduh Laporan (PDF)</span>
+              </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -533,6 +569,57 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Umpan Balik Kualitas Rekomendasi */}
+          <div className="spark-card p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h4 className="text-sm font-extrabold text-[#0B130F]">
+                Apakah rekomendasi karier ini sesuai dengan profilmu?
+              </h4>
+              <p className="text-xs text-[#6C7E75] mt-0.5">
+                {feedbackSaved
+                  ? 'Terima kasih! Masukanmu membantu Talenta menyempurnakan akurasi rekomendasi.'
+                  : 'Penilaianmu membantu kami terus meningkatkan kualitas pemetaan karier.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isSavingFeedback}
+                onClick={() => handleSaveFeedback(true)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                  feedbackChoice === true
+                    ? 'bg-[#072F1F] border-[#072F1F] text-[#B4F105]'
+                    : 'bg-[#F4F6F5] border-[#E2E8DF] text-[#0B130F] hover:bg-[#E2E8DF]'
+                }`}
+              >
+                <ThumbsUp className="w-3.5 h-3.5" />
+                <span>Ya, Membantu</span>
+              </button>
+              <button
+                type="button"
+                disabled={isSavingFeedback}
+                onClick={() => handleSaveFeedback(false)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                  feedbackChoice === false
+                    ? 'bg-[#7F1D1D] border-[#7F1D1D] text-white'
+                    : 'bg-[#F4F6F5] border-[#E2E8DF] text-[#0B130F] hover:bg-[#E2E8DF]'
+                }`}
+              >
+                <ThumbsDown className="w-3.5 h-3.5" />
+                <span>Kurang Sesuai</span>
+              </button>
+              {feedbackChoice !== null && !feedbackSaved && (
+                <input
+                  type="text"
+                  value={feedbackNote}
+                  onChange={(e) => setFeedbackNote(e.target.value)}
+                  placeholder="Catatan singkat (opsional)"
+                  className="px-3 py-1.5 rounded-full border border-[#D4DFD8] text-xs bg-white"
+                />
+              )}
             </div>
           </div>
 

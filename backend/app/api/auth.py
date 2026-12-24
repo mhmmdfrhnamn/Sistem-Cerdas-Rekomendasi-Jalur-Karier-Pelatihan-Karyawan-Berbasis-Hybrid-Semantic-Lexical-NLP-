@@ -18,6 +18,7 @@ from app.config import APP_ENV, SECRET_KEY, is_demo_auth_enabled
 from app.database import get_db
 from app.models import User, AnalysisRecord, AuditLog
 from app.services.audit import record_audit_log
+from app.services.mailer import send_password_reset_email
 from app.services.rate_limiter import HybridLoginRateLimiter, HybridIPActionRateLimiter
 from app.schemas.auth import (
     UserLoginRequest,
@@ -382,8 +383,11 @@ def forgot_password(
     res = {
         "message": "Jika email terdaftar di sistem, instruksi reset kata sandi telah disiapkan (berlaku 15 menit).",
     }
-    if user and APP_ENV != "production":
-        res["dev_reset_token"] = create_password_reset_token(user, expires_minutes=15)
+    if user:
+        reset_token = create_password_reset_token(user, expires_minutes=15)
+        send_password_reset_email(user.email, user.full_name, reset_token)
+        if APP_ENV != "production":
+            res["dev_reset_token"] = reset_token
     return res
 
 
