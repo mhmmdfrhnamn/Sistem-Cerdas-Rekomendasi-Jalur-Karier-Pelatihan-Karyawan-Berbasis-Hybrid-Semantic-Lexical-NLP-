@@ -78,8 +78,8 @@ def get_allowed_origins() -> List[str]:
 
 ALLOWED_ORIGINS = get_allowed_origins()
 
-# Database (normalisasi postgres:// -> postgresql:// untuk kompatibilitas SQLAlchemy 2.0 & Neon/Render)
-_raw_db_url = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'career_ai.db'}").strip()
+# Database (normalisasi postgres:// -> postgresql:// dan hapus tanda kutip tak sengaja)
+_raw_db_url = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'career_ai.db'}").strip().strip("'\"")
 if _raw_db_url.startswith("postgres://"):
     _raw_db_url = "postgresql://" + _raw_db_url[len("postgres://"):]
 DATABASE_URL = _raw_db_url
