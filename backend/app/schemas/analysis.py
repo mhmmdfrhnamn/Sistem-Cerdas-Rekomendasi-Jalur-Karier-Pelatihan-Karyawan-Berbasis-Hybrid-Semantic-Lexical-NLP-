@@ -66,6 +66,21 @@ class ManualSkillsAnalysisRequest(BaseModel):
             raise ValueError("Konteks profil maksimal 10.000 karakter.")
         return v
 
+class AnalysisFeedbackRequest(BaseModel):
+    helpful: bool
+    note: Optional[str] = None
+
+    @field_validator("note")
+    @classmethod
+    def validate_note(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if len(cleaned) > 500:
+            raise ValueError("Catatan umpan balik maksimal 500 karakter.")
+        return cleaned or None
+
+
 class AnalysisHistoryItem(BaseModel):
     id: str
     user_id: Optional[str] = None
@@ -78,6 +93,8 @@ class AnalysisHistoryItem(BaseModel):
     semantic_score: float
     missing_skills: List[str]
     recommended_course_ids: List[str]
+    feedback_helpful: Optional[bool] = None
+    feedback_note: Optional[str] = None
     created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)

@@ -1,15 +1,21 @@
 import uuid
-from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
 from typing import Optional, List
 
 from app.database import get_db
 from app.models import AnalysisRecord, User
-from app.schemas.analysis import AnalysisResponse, ManualSkillsAnalysisRequest, AnalysisHistoryItem
+from app.schemas.analysis import (
+    AnalysisResponse,
+    ManualSkillsAnalysisRequest,
+    AnalysisHistoryItem,
+    AnalysisFeedbackRequest,
+)
 from app.api.auth import get_current_user, get_optional_current_user
 from app.engine.pdf_parser import PDFParser
 from app.engine.taxonomy_matcher import get_cached_taxonomy_matcher
 from app.engine.hybrid_matcher import HybridMatcher
+from app.services.rate_limiter import HybridIPActionRateLimiter
 
 router = APIRouter(prefix="/analyze", tags=["Analisis & Inferensi Rekomendasi"])
 
@@ -17,9 +23,22 @@ MAX_PDF_BYTES = 5 * 1024 * 1024  # 5 MB
 PDF_MAGIC_HEADER = b"%PDF-"
 DOCX_MAGIC_HEADER = b"PK\x03\x04"
 
+_resume_rate_limiter = HybridIPActionRateLimiter(max_requests=15, window_seconds=60)
+_skills_rate_limiter = HybridIPActionRateLimiter(max_requests=30, window_seconds=60)
+
+
+def _extract_client_ip(request: Optional[Request]) -> str:
+    if request is None:
+        return "local"
+    xff = request.headers.get("x-forwarded-for", "").strip()
+    if xff:
+        return xff.split(",")[0].strip() or "local"
+    return request.client.host if request.client else "local"
+
 
 @router.post("/resume", response_model=AnalysisResponse)
 async def analyze_pdf_resume(
+    request: Request,
     file: UploadFile = File(...),
     candidate_name: Optional[str] = Form("Kandidat Anonim", max_length=100),
     alpha_weight: float = Form(0.6, ge=0.0, le=1.0),
@@ -35,6 +54,13 @@ async def analyze_pdf_resume(
     4. Evaluasi kemiripan hibrida (Hybrid Semantic-Lexical Matching)
     5. Penyimpanan riwayat analisis ke database sesuai pemilik akun terautentikasi
     """
+    retry_after = _resume_rate_limiter.consume(_extract_client_ip(request))
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Terlalu banyak permintaan unggah CV. Coba lagi dalam {retry_after} detik.",
+            headers={"Retry-After": str(retry_after)},
+        )
     filename = (file.filename or "").strip()
     lower_name = filename.lower()
     if not (lower_name.endswith(".pdf") or lower_name.endswith(".docx")):
@@ -145,6 +171,7 @@ async def analyze_pdf_resume(
 @router.post("/skills", response_model=AnalysisResponse)
 def analyze_manual_skills(
     payload: ManualSkillsAnalysisRequest,
+    request: Request,
     current_user: Optional[User] = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
@@ -152,6 +179,13 @@ def analyze_manual_skills(
     Endpoint untuk evaluasi langsung berdasarkan daftar keahlian.
     Berguna setelah pengguna mengedit atau menambah tag keahlian secara manual.
     """
+    retry_after = _skills_rate_limiter.consume(_extract_client_ip(request))
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Terlalu banyak permintaan evaluasi keahlian. Coba lagi dalam {retry_after} detik.",
+            headers={"Retry-After": str(retry_after)},
+        )
     if not payload.skills:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -277,3 +311,32 @@ def delete_analysis_history(
     db.delete(record)
     db.commit()
     return {"status": "deleted", "id": record_id}
+
+
+@router.put("/history/{record_id}/feedback")
+def submit_analysis_feedback(
+    record_id: str,
+    payload: AnalysisFeedbackRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Menyimpan umpan balik pengguna terhadap kualitas rekomendasi karier pada riwayat miliknya."""
+    record = db.query(AnalysisRecord).filter(AnalysisRecord.id == record_id).first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Riwayat analisis tidak ditemukan.")
+
+    if current_user.role == "employee" and record.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Akses ditolak: Anda hanya dapat memberi umpan balik pada riwayat milik Anda sendiri.",
+        )
+
+    record.feedback_helpful = payload.helpful
+    record.feedback_note = payload.note
+    db.commit()
+    return {
+        "status": "saved",
+        "record_id": record.id,
+        "feedback_helpful": record.feedback_helpful,
+        "feedback_note": record.feedback_note,
+    }

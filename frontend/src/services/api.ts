@@ -250,6 +250,23 @@ export const apiService = {
     await apiClient.delete(`/analyze/history/${recordId}`);
   },
 
+  async submitAnalysisFeedback(
+    recordId: string,
+    helpful: boolean,
+    note?: string
+  ): Promise<{
+    status: string;
+    record_id: string;
+    feedback_helpful: boolean;
+    feedback_note?: string | null;
+  }> {
+    const response = await apiClient.put(`/analyze/history/${recordId}/feedback`, {
+      helpful,
+      note: note?.trim() || null,
+    });
+    return response.data;
+  },
+
   // === MASTER POSISI JABATAN (CRUD) ===
   async getRoles(
     includeInactive: boolean = false,

@@ -68,6 +68,8 @@ export interface AnalysisHistoryItem {
   semantic_score: number;
   missing_skills: string[];
   recommended_course_ids: string[];
+  feedback_helpful?: boolean | null;
+  feedback_note?: string | null;
   created_at?: string;
 }
 

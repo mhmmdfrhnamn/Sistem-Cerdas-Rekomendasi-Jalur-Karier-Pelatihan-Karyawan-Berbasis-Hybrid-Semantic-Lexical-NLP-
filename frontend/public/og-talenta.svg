@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#051C12"/>
+      <stop offset="60%" stop-color="#072F1F"/>
+      <stop offset="100%" stop-color="#0B3E2A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="85%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#B4F105" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#B4F105" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <!-- Brand Mark -->
+  <g transform="translate(88, 84)">
+    <rect width="64" height="64" rx="18" fill="#123D2B" stroke="#245C45" stroke-width="2"/>
+    <g transform="translate(32, 32)" stroke="#B4F105" stroke-width="4.5" stroke-linecap="round">
+      <line x1="0" y1="-16" x2="0" y2="16"/>
+      <line x1="-13.8" y1="-8" x2="13.8" y2="8"/>
+      <line x1="-13.8" y1="8" x2="13.8" y2="-8"/>
+    </g>
+    <text x="84" y="34" fill="#FFFFFF" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.8">Talenta</text>
+    <text x="84" y="58" fill="#A7C4B5" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="18" font-weight="500">Pemetaan Karier &amp; Pelatihan Cerdas</text>
+  </g>
+  <!-- Headline -->
+  <text x="88" y="255" fill="#FFFFFF" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="54" font-weight="800" letter-spacing="-1.2">Kenali Karier Paling Cocok</text>
+  <text x="88" y="320" fill="#B4F105" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="54" font-weight="800" letter-spacing="-1.2">&amp; Rencana Belajarmu.</text>
+  <text x="88" y="382" fill="#C7DDD1" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="24" font-weight="400">Unggah CV PDF/Word, temukan kecocokan jabatan lintas bidang,</text>
+  <text x="88" y="416" fill="#C7DDD1" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="24" font-weight="400">dan ikuti rekomendasi kursus gratis dengan privasi terlindungi.</text>
+  <!-- Feature Pills -->
+  <g transform="translate(88, 476)" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">
+    <rect x="0" y="0" width="230" height="48" rx="24" fill="#123D2B" stroke="#2B674E"/>
+    <text x="115" y="30" text-anchor="middle" fill="#E8F5EE">21+ Posisi Lintas Bidang</text>
+    <rect x="248" y="0" width="240" height="48" rx="24" fill="#123D2B" stroke="#2B674E"/>
+    <text x="368" y="30" text-anchor="middle" fill="#E8F5EE">44+ Kursus Gratis</text>
+    <rect x="506" y="0" width="270" height="48" rx="24" fill="#B4F105"/>
+    <text x="641" y="30" text-anchor="middle" fill="#051C12">Sensor Data Pribadi Otomatis</text>
+  </g>
+</svg>

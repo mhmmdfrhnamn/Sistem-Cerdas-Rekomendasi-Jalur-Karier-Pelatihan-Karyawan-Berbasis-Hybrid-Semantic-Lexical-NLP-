@@ -18,8 +18,13 @@ import {
   Search,
   ArrowUpRight,
   ArrowDownLeft,
+  ThumbsUp,
 } from 'lucide-react';
 import { SparkAsterisk } from '../common/SparkDecor';
+import {
+  formatCandidateDisplayName,
+  openPrintableHRDReport,
+} from '../../utils/printAnalysisReport';
 
 interface HRDAnalyticsViewProps {
   stats: any;
@@ -54,6 +59,8 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
   const totalEval = stats?.total_evaluations_run ?? allRows.length;
   const qualifiedPct = stats?.qualified_percentage ?? 0;
   const avgGap = stats?.avg_gap_per_candidate ?? 0;
+  const feedbackTotal = stats?.feedback_total ?? 0;
+  const feedbackRate = stats?.feedback_satisfaction_rate ?? 0;
 
   return (
     <div className="space-y-6">
@@ -86,19 +93,19 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => openPrintableHRDReport(stats, topMissingSkills, recentEvaluations)}
               className="spark-btn-lime w-full !py-2.5 !text-xs"
             >
               <FileSpreadsheet className="w-4 h-4" />
-              <span>Cetak Laporan HRD</span>
+              <span>Unduh / Cetak Laporan HRD (PDF)</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* TOP ROW: 3 Balanced White Spark KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* TOP ROW: 4 Balanced White Spark KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Card 1: Total Evaluasi CV */}
         <div className="spark-card p-6 flex flex-col justify-between">
           <div>
@@ -115,7 +122,7 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
             </div>
             <div className="inline-flex items-center gap-1 text-xs font-bold text-[#072F1F]">
               <ArrowUpRight className="w-3.5 h-3.5 text-[#22C55E]" />
-              <span>Tercatat otomatis di SQLite</span>
+              <span>Tercatat otomatis di sistem</span>
             </div>
           </div>
           <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
@@ -181,7 +188,40 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
               <Users className="w-3.5 h-3.5 text-[#072F1F]" />
               Sinkron Web &amp; Mobile
             </span>
-            <span className="text-[#072F1F] font-bold">SQLite Live</span>
+            <span className="text-[#072F1F] font-bold">Data Live</span>
+          </div>
+        </div>
+
+        {/* Card 4: Kepuasan Rekomendasi */}
+        <div className="spark-card p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
+                Kepuasan Rekomendasi
+              </span>
+              <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
+                <ThumbsUp className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2.5">
+              {feedbackTotal > 0 ? `${feedbackRate}%` : '—'}
+            </div>
+            <div className="inline-flex items-center gap-1 text-xs font-bold text-[#072F1F]">
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#22C55E]" />
+              <span>
+                {feedbackTotal > 0
+                  ? `Dari ${feedbackTotal} umpan balik pengguna`
+                  : 'Belum ada umpan balik'}
+              </span>
+            </div>
+          </div>
+          <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
+            <div className="h-2 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#15803D] transition-all duration-500"
+                style={{ width: `${feedbackTotal > 0 ? Math.min(100, Number(feedbackRate)) : 0}%` }}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -376,7 +416,8 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
             </thead>
             <tbody className="divide-y divide-[#0B130F]/[0.05] text-[0.85rem]">
               {filteredRows.map((item, idx) => {
-                const candidate = item.candidate_name || item.name || 'Kandidat';
+                const candidate = formatCandidateDisplayName(item.candidate_name || item.name || 'Kandidat');
+                const hasMissing = Array.isArray(item.missing_skills) && item.missing_skills.length > 0;
                 const missingStr = Array.isArray(item.missing_skills)
                   ? item.missing_skills.join(', ') || 'Semua Terpenuhi'
                   : item.gap || '-';
@@ -414,7 +455,13 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
                         {item.status_label || item.status}
                       </span>
                     </td>
-                    <td className="py-4 px-5 text-xs font-semibold text-[#DC2626]">{missingStr}</td>
+                    <td
+                      className={`py-4 px-5 text-xs font-semibold ${
+                        hasMissing ? 'text-[#B45309]' : 'text-[#15803D]'
+                      }`}
+                    >
+                      {missingStr}
+                    </td>
                     <td className="py-4 px-5 text-xs font-mono text-[#6C7E75]">
                       {item.created_at || item.date}
                     </td>
