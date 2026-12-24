@@ -23,8 +23,8 @@ except ImportError:
         "in", "is", "it", "its", "of", "on", "that", "the", "to", "was", "were",
         "will", "with", "this", "their", "they", "or", "we", "you", "your", "our",
     })
-    TfidfVectorizer = Any  # type: ignore
-    cosine_similarity = None  # type: ignore
+    TfidfVectorizer: Any = None
+    cosine_similarity: Any = None
     _HAS_SKLEARN = False
 
 from app.config import SENTENCE_MODEL_NAME, get_neural_embeddings_setting
@@ -107,6 +107,8 @@ class _PurePythonTfidfIndex:
 
 def _create_tfidf_vectorizer() -> Any:
     """Membuat instance TfidfVectorizer lokal (stateless & thread-safe) dengan stopwords bilingual."""
+    if TfidfVectorizer is None:
+        raise RuntimeError("scikit-learn TfidfVectorizer tidak tersedia pada lingkungan ini.")
     return TfidfVectorizer(
         ngram_range=(1, 2),
         lowercase=True,
