@@ -17,9 +17,9 @@ if str(BACKEND_DIR) not in sys.path:
 os.environ.setdefault("ENABLE_NEURAL_EMBEDDINGS", "false")
 
 from sqlalchemy import inspect as sa_inspect, text  # noqa: E402
-from app.database import Base, SessionLocal, engine  # noqa: E402
-from app.models import User  # noqa: E402
-from app.main import app  # noqa: E402
+from app.database import Base, SessionLocal, engine  # type: ignore[import-not-found]  # noqa: E402
+from app.models import User  # type: ignore[import-not-found]  # noqa: E402
+from app.main import app  # type: ignore[import-not-found]  # noqa: E402
 
 _BOOTSTRAPPED = False
 
@@ -54,7 +54,7 @@ def _bootstrap_database_once() -> None:
             finally:
                 db.close()
             if user_count == 0:
-                from seed import run_seed
+                from seed import run_seed  # type: ignore[import-not-found]
                 run_seed()
         _BOOTSTRAPPED = True
     except Exception as exc:
