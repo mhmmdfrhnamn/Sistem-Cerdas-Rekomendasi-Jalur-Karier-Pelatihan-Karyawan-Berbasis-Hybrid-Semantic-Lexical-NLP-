@@ -53,11 +53,18 @@ def get_analytics_summary(
         func.count(AnalysisRecord.id),
         func.avg(AnalysisRecord.overall_match_score),
         func.sum(case((AnalysisRecord.overall_match_score >= 75.0, 1), else_=0)),
+        func.sum(case((AnalysisRecord.feedback_helpful.isnot(None), 1), else_=0)),
+        func.sum(case((AnalysisRecord.feedback_helpful == True, 1), else_=0)),
     ).one()
     total_analyses = int(agg_row[0] or 0)
     avg_match_score = round(float(agg_row[1] or 0.0), 1) if total_analyses > 0 else 0.0
     qualified_count = int(agg_row[2] or 0)
     qualified_pct = round((qualified_count / total_analyses) * 100, 1) if total_analyses > 0 else 0.0
+    feedback_total = int(agg_row[3] or 0)
+    feedback_helpful_count = int(agg_row[4] or 0)
+    feedback_satisfaction_rate = (
+        round((feedback_helpful_count / feedback_total) * 100, 1) if feedback_total > 0 else 0.0
+    )
 
     missing_counter = Counter()
     matched_counter = Counter()
@@ -125,6 +132,9 @@ def get_analytics_summary(
             "qualified_percentage": qualified_pct,
             "avg_match_score": avg_match_score,
             "top_priority_skill": top_priority_skill,
+            "feedback_total": feedback_total,
+            "feedback_helpful_count": feedback_helpful_count,
+            "feedback_satisfaction_rate": feedback_satisfaction_rate,
             "nlp_engine": EmbeddingEngine().get_status(),
             "role_vector_cache": get_role_cache_status(),
         },

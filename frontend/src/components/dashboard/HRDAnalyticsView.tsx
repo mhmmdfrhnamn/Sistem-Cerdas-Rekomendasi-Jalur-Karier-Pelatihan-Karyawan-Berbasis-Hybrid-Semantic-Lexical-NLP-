@@ -18,6 +18,7 @@ import {
   Search,
   ArrowUpRight,
   ArrowDownLeft,
+  ThumbsUp,
 } from 'lucide-react';
 import { SparkAsterisk } from '../common/SparkDecor';
 
@@ -54,6 +55,8 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
   const totalEval = stats?.total_evaluations_run ?? allRows.length;
   const qualifiedPct = stats?.qualified_percentage ?? 0;
   const avgGap = stats?.avg_gap_per_candidate ?? 0;
+  const feedbackTotal = stats?.feedback_total ?? 0;
+  const feedbackRate = stats?.feedback_satisfaction_rate ?? 0;
 
   return (
     <div className="space-y-6">
@@ -97,8 +100,8 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
         </div>
       </div>
 
-      {/* TOP ROW: 3 Balanced White Spark KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* TOP ROW: 4 Balanced White Spark KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Card 1: Total Evaluasi CV */}
         <div className="spark-card p-6 flex flex-col justify-between">
           <div>
@@ -115,7 +118,7 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
             </div>
             <div className="inline-flex items-center gap-1 text-xs font-bold text-[#072F1F]">
               <ArrowUpRight className="w-3.5 h-3.5 text-[#22C55E]" />
-              <span>Tercatat otomatis di SQLite</span>
+              <span>Tercatat otomatis di sistem</span>
             </div>
           </div>
           <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
@@ -181,7 +184,40 @@ export const HRDAnalyticsView: React.FC<HRDAnalyticsViewProps> = ({
               <Users className="w-3.5 h-3.5 text-[#072F1F]" />
               Sinkron Web &amp; Mobile
             </span>
-            <span className="text-[#072F1F] font-bold">SQLite Live</span>
+            <span className="text-[#072F1F] font-bold">Data Live</span>
+          </div>
+        </div>
+
+        {/* Card 4: Kepuasan Rekomendasi */}
+        <div className="spark-card p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[0.875rem] font-semibold text-[#6C7E75]">
+                Kepuasan Rekomendasi
+              </span>
+              <div className="w-9 h-9 rounded-[12px] bg-[#F4F6F5] text-[#072F1F] flex items-center justify-center">
+                <ThumbsUp className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-[2rem] font-extrabold text-[#0B130F] tracking-tight leading-none mb-2.5">
+              {feedbackTotal > 0 ? `${feedbackRate}%` : '—'}
+            </div>
+            <div className="inline-flex items-center gap-1 text-xs font-bold text-[#072F1F]">
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#22C55E]" />
+              <span>
+                {feedbackTotal > 0
+                  ? `Dari ${feedbackTotal} umpan balik pengguna`
+                  : 'Belum ada umpan balik'}
+              </span>
+            </div>
+          </div>
+          <div className="mt-4 pt-3.5 border-t border-[#E9EFEF]">
+            <div className="h-2 w-full rounded-full bg-[#F4F6F5] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#15803D] transition-all duration-500"
+                style={{ width: `${feedbackTotal > 0 ? Math.min(100, Number(feedbackRate)) : 0}%` }}
+              />
+            </div>
           </div>
         </div>
       </div>

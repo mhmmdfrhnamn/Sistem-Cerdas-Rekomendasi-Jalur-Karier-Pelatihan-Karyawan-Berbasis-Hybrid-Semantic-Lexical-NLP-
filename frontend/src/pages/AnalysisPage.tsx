@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   FileUp,
   CheckCircle2,
@@ -73,7 +73,13 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
   const [feedbackSaved, setFeedbackSaved] = useState(false);
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
 
-  const handleSaveFeedback = async (helpful: boolean) => {
+  useEffect(() => {
+    setFeedbackChoice(null);
+    setFeedbackNote('');
+    setFeedbackSaved(false);
+  }, [analysisResult?.record_id]);
+
+  const handleSaveFeedback = async (helpful: boolean, noteToSave: string = feedbackNote) => {
     setFeedbackChoice(helpful);
     if (!analysisResult?.record_id) {
       setFeedbackSaved(true);
@@ -81,7 +87,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
     }
     setIsSavingFeedback(true);
     try {
-      await apiService.submitAnalysisFeedback(analysisResult.record_id, helpful, feedbackNote);
+      await apiService.submitAnalysisFeedback(analysisResult.record_id, helpful, noteToSave);
       setFeedbackSaved(true);
     } catch {
       // Tetap tampilkan pilihan agar UX tidak terganggu
@@ -611,14 +617,27 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({
                 <ThumbsDown className="w-3.5 h-3.5" />
                 <span>Kurang Sesuai</span>
               </button>
-              {feedbackChoice !== null && !feedbackSaved && (
-                <input
-                  type="text"
-                  value={feedbackNote}
-                  onChange={(e) => setFeedbackNote(e.target.value)}
-                  placeholder="Catatan singkat (opsional)"
-                  className="px-3 py-1.5 rounded-full border border-[#D4DFD8] text-xs bg-white"
-                />
+              {feedbackChoice !== null && (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={feedbackNote}
+                    onChange={(e) => setFeedbackNote(e.target.value)}
+                    placeholder="Tambah catatan singkat (opsional)"
+                    maxLength={200}
+                    className="px-3 py-1.5 rounded-full border border-[#D4DFD8] text-xs bg-white focus:outline-none focus:border-[#072F1F]"
+                  />
+                  {feedbackNote.trim() && (
+                    <button
+                      type="button"
+                      disabled={isSavingFeedback}
+                      onClick={() => handleSaveFeedback(feedbackChoice, feedbackNote)}
+                      className="px-3 py-1.5 rounded-full bg-[#072F1F] text-[#B4F105] text-xs font-bold cursor-pointer hover:bg-[#051C12]"
+                    >
+                      Simpan
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>

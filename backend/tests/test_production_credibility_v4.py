@@ -74,3 +74,29 @@ def test_forgot_password_invokes_mailer():
         res = client.post("/api/auth/forgot-password", json={"email": email})
         assert res.status_code == 200
         assert mock_send.called
+
+
+def test_analyze_skills_rate_limit_enforced():
+    with patch("app.api.analyze._skills_rate_limiter.consume", return_value=42):
+        res = client.post(
+            "/api/analyze/skills",
+            json={"candidate_name": "Spam", "skills": ["Python"], "save_history": False},
+        )
+        assert res.status_code == 429
+        assert res.headers.get("Retry-After") == "42"
+
+
+def test_analytics_summary_includes_feedback_metrics():
+    login_res = client.post(
+        "/api/auth/login",
+        json={"email": "hrd@talenta.ai", "password": "talenta123"},
+    )
+    assert login_res.status_code == 200, login_res.text
+    hrd_headers = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
+    summary = client.get("/api/analytics/summary", headers=hrd_headers)
+    assert summary.status_code == 200, summary.text
+    stats = summary.json()["stats"]
+    assert "feedback_total" in stats
+    assert "feedback_helpful_count" in stats
+    assert "feedback_satisfaction_rate" in stats
+
